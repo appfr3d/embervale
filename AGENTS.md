@@ -2,3 +2,6 @@ Protect the playable Godot 4.7.2 Compatibility build. Read docs/PROGRESS.md and 
 Run scripts/test.sh and scripts/web.sh, check actual browser output and document limitations, device evidence and remaining work. Keep workflows headless, update progress each slice, never commit credentials, engine caches or exports. Do not claim Safari performance from desktop emulation.
 Food comes only from finished farms. Do not restore gatherable food, hunting or fishing income. Keep the zero-food opening and verify training is impossible before farm production.
 Keep the two tree families and visual variation within them. Respect four building levels gated by hall level. Preflight cinema/valley.json after economic changes. Preserve editable shot lists and avoid adding capture staging to gameplay. Update art/regions.gd and art/sprites.png together via scripts/atlas.gd.
+
+## Building asset reviews
+For every new building type, including walls and towers, spawn a **fresh** reviewer with no conversation history. Instruct it to read and follow [agents/asset-reviewer.md](agents/asset-reviewer.md) and provide the building name and in-game screenshot paths. Use one reviewer per type. Record findings and verify adjustments as described in the brief. tests/art_review.gd creates the current comparison views. Extend the capture list for new types.
