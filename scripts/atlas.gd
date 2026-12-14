@@ -5,10 +5,11 @@ func _init()->void:
 	src.convert(Image.FORMAT_RGBA8)
 	var forest:=Image.load_from_file("res://art/forest.png")
 	var actions:=Image.load_from_file("res://art/actions.png")
+	var war:=Image.load_from_file("res://art/war.png")
 	var tiers:=Image.load_from_file("res://art/tiers.png")
 	var regions:Array=[]
-	var sheet:=Image.create(768,3072,false,Image.FORMAT_RGBA8)
-	for i in 64:
+	var sheet:=Image.create(768,3840,false,Image.FORMAT_RGBA8)
+	for i in 80:
 		var s:=src.get_width()/4.0
 		var lo:=Vector2i(roundi(i%4*s),roundi((i/4)*s))
 		var hi:=Vector2i(roundi((i%4+1)*s),roundi((i/4+1)*s))
@@ -18,7 +19,7 @@ func _init()->void:
 			var j:=i%16
 			lo=Vector2i(roundi(j%4*s),roundi((j/4)*s))
 			hi=Vector2i(roundi((j%4+1)*s),roundi((j/4+1)*s))
-			tile=(forest if i<48 else actions).get_region(Rect2i(lo,hi-lo))
+			tile=(forest if i<48 else (actions if i<64 else war)).get_region(Rect2i(lo,hi-lo))
 		elif i>=22 and i<31:
 			tile=tiers.get_region(Rect2i((i-22)%3*418,(i-22)/3*418,418,418))
 		else:

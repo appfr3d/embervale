@@ -181,9 +181,6 @@ func _draw()->void:
 			var angle:=.015*sin(time*.062+p.x*.9+p.y)
 			if active.has(p): angle+=.07*sin(phase*TAU*2.)*exp(-phase*5.)
 			draw_set_transform(base,angle)
-		if i==11:
-			var built:float=world.sites[p]/Sim.BUILD_TIME
-			color.a=.8+.2*built
 		var rect:=Rect2(base-Vector2(w/2,h+lift),Vector2(w,h))
 		if not id:
 			for sid in selected:
@@ -192,12 +189,6 @@ func _draw()->void:
 			sprite(i,Vector2(0,-lift),w,h,color,flip)
 			draw_set_transform(Vector2.ZERO)
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
-		elif i==11:
-			var fraction:float=.34+.66*world.sites[p]/Sim.BUILD_TIME
-			var crop:=Rect2(CELLS[i])
-			crop.position.y+=crop.size.y*(1.-fraction)
-			crop.size.y*=fraction
-			draw_texture_rect_region(SHEET,Rect2(base-Vector2(w/2,h*fraction+lift),Vector2(w,h*fraction)),crop,color)
 		else:
 			sprite(i,base-Vector2(0,lift),w,h,color,flip)
 		if id and sim.units[id].load>0 and i<52:
