@@ -2,16 +2,23 @@
 A scattered people carry embers from a lost capital. Every hall protects a flame. Establish a home, find safe supply lines and cut those of your rivals. A short peaceful opening should teach the same controls used in battle. Favor visible trips, legible silhouettes and orders while paused over high click rates.
 
 ## First valley
-Four stewards and a Hearth Hall begin beside a ford. Choose between a cottage for more beds and saving timber for future expansion. Train with food. Aim to house six stewards and bank a reserve of all four goods. A tap on the world should always have a predictable outcome. Drag explores the camera, sending a steward explores the land. Reveal the cost before commitment. Let players keep building after the objective.
+Four stewards and a Hearth Hall begin beside a ford. Spend 30 timber on a farm and 40 on a cottage or invest early in multiple farms. Train with food. Aim to house six stewards and earn 20 of each good. A tap on the world should always have a predictable outcome. Drag explores the camera, sending a steward explores the land. Reveal the cost before commitment. Let players keep building after the objective.
 
 ## Skirmish target
 Conquest eliminates a realm when it has no hall and no steward able to rebuild. Track allies separately. End when one alliance survives. Later rules can listen to the same elimination and scoring events for monument defence, territory, timed score, economy and survival.
-* Hearth starts with cottage, depot, berry gathering, hunting, militia and stakes. Each worker carries one kind per journey. Cutting trips with specialized lumber, mining and food stores should repay construction on distant groves.
-* Hamlet adds farm, market, archery and watch. Food spent advancing competes with replenishing losses.
+* Hearth starts with cottage, depot, farms, militia and stakes. Each worker carries one kind per journey. Cutting trips with specialized lumber and mining stores should repay construction on distant groves.
+* Hamlet adds market, archery and watch. Food spent advancing competes with replenishing losses.
 * Citadel unlocks stable, siege workshop, stone curtain walls, friendly gates and smith. Spears beat riders, riders close on bows, bows punish infantry and rams punish towers. A connected wall must divert routes. Price the whole drag before building.
 * Crown unlocks fortress, elite and a realm doctrine. Put gathering, building speed and sight at the archive, armour, durability, damage and speed at the smith.
 * Slate Concord uses blue slate and square towers. Costly slow Wardens anchor tough masonry. Keystone reinforces adjacent walls.
 * Rowan Kin use green gables. Fast timber and far-sighted Thornbows trade away armour and wall strength. Canopy paths accelerate travel near trees.
-* Saffron Host use ochre pavilions. Hunting and Windriders favor raids. Remounts speed reinforcement. Poor quarrying makes sieges risky.
+* Saffron Host use ochre pavilions. Fast farm construction and Windriders favor raids. Remounts speed reinforcement. Poor quarrying makes sieges risky.
 
 Provide fast defaults plus per-slot civilization, colour, name, teams, AI difficulty and random options. Expose seed, scale, archetype, abundance, terrain, start goods, age, workers, cap, speed, fog and victory. Remember choices. Warn on costly matches.
+
+
+## Food rule
+Only completed farms provide food. This supersedes wild gathering, hunting and fishing as sources of food. Stewards construct farms but never harvest or carry food. A farm stays productive after its builders leave. Its first 10 food arrive after 100 complete ticks. The 70 opening timber covers both a cottage and farm. A single builder needs eight game seconds on site. Each subsequent simultaneous contributor adds the reciprocal square root of their rank. Training takes seven seconds. This makes farm placement the first production decision and frees builders for material runs.
+
+## Building progression
+The initially humble timber hall progresses through a belfry hall and stone keep to the blue-roofed high hall. Each eight-second upgrade is paid in advance and lets the building function throughout. Multiply the current level by 20 timber, 15 stone and 10 gold for the hall, or 10 timber, 5 stone and 5 gold for a farm or cottage. A building can never exceed the level of the hall. Each hall level gives one tile of sight and shortens training by one second. A farm adds five food per harvest per additional level. A cottage adds two beds per additional level.

@@ -1,0 +1,70 @@
+"""Exercise the real WebAssembly build via Playwright on local Chromium."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from PIL import Image
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+    page=browser.new_page(viewport={'width':1180,'height':760},has_touch=True)
+    errors=[]
+    messages=[]
+    page.on("console",lambda msg:messages.append(msg.text))
+    page.on('pageerror',lambda err:errors.append(str(err)))
+    page.on('console',lambda msg:errors.append(msg.text[:220]) if msg.type=='error' else None)
+    page.goto('http://127.0.0.1:3000')
+    page.wait_for_selector('#status',state='hidden',timeout=60000)
+    page.wait_for_timeout(3400)
+    def shot(name):
+        page.wait_for_timeout(580)
+        path=Path('build',name+'.png')
+        page.screenshot(path=path)
+        return Image.open(path).convert("RGB")
+    def tap(x,y):
+        page.touchscreen.tap(x,y)
+        page.wait_for_timeout(350)
+    start=shot('opening')
+    tap(40,42)
+    menu=shot('menu')
+    assert menu.getpixel((590,323))!=start.getpixel((590,323))
+    tap(590,316)
+    tap(1140,40)
+    page.keyboard.press("Control+1")
+    tap(550,700)
+    tap(835,435)
+    shot('placing')
+    tap(770,700)
+    tap(541,409)
+    tap(242,413)
+    tap(686,375)
+    tap(670,700)
+    tap(640,549)
+    tap(770,700)
+    tap(786,324)
+    tap(884,270)
+    tap(1085,40)
+    tap(1085,40)
+    tap(1140,40)
+    page.wait_for_timeout(6500)
+    shot('working')
+    page.keyboard.press("1")
+    page.wait_for_timeout(400)
+    tap(295,219)
+    page.wait_for_timeout(9600)
+    tap(903,700)
+    tap(675,700)
+    tap(675,700)
+    page.wait_for_timeout(7800)
+    for _ in range(5):
+        if 'Valley settled!' in messages: break
+        tap(675,700)
+        page.wait_for_timeout(4200)
+    shot('challenge')
+    page.set_viewport_size({'width':844,'height':390})
+    shot('phone')
+    page.set_viewport_size({'width':390,'height':844})
+    shot('portrait')
+    page.set_viewport_size({'width':1180,'height':760})
+    shot('later')
+    print(errors,messages[-5:])
+    assert "Valley settled!" in messages
+    assert not errors
+    browser.close()

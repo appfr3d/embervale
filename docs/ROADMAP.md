@@ -1,7 +1,7 @@
 # Implementation sequence and acceptance gates
 0. Bootstrap pinned headless imports, tests, CI, single-thread Web export, private preview and Pages publishing. Gate on real wasm startup.
 1. Paint one cohesive valley. Implement inverse projection, sorting, picking, pan and zoom. Gate on four visible workers and successful touch move.
-2. Build the carry loop and repeat on depletion. Add foundations, cooperative work, beds, queues, rally, repair, stores, hunting, farming, later fishing and garrison. Test no instant credit and no eviction on house loss.
+2. Build the carry loop and repeat on depletion. Add foundations, cooperative work, beds, queues, rally, repair, material stores, farms as the sole food supply and garrison. Test no instant credit and no eviction on house loss.
 3. Seed valley biomes and fair spawn clearings. Validate reachability over hundreds of seeds. Add per-side memory and minimap. Test returning fog hides all enemy changes.
 4. Data tables for scout, militia, spear, blade, bow, horse and siege. Add projectiles, armour, counters, auto targeting, patrol, stop, hold, attack-move, formations, groups and drag walls. Verify closed gate detour and tower fire.
 5. Add utility managers described in ARCHITECTURE, recruitment, defense, recovery, raids and conquest. Require complete unscripted bot matches without hidden information.

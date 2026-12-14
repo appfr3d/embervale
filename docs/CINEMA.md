@@ -1,0 +1,15 @@
+# Directing footage
+The director runs the actual game scene code in Movie Maker mode. It owns a separate clock and overrides input, camera and autosave. Capture orders spend resources, workers travel and construction takes time. No external game footage or stock video is used. The supplied 18-second montage accelerates time and stages extra materials for the upgrades. Describe it as development footage. It does not show a standard starting balance or iOS capture.
+
+## Pipeline
+Install Godot as in README. On Linux without a display also install Xvfb, xauth and Mesa. Run scripts/test.sh to import assets. Run scripts/film.sh cinema/valley.json. The output is build/capture.avi. Copy it aside before the next render. Use scripts/promo.sh for the supplied 18-second edit. It needs Python 3, numpy, FFmpeg with libx264 and drawtext, and the C059 Roman font from fonts-urw-base35 or a TITLE_FONT path. This produces build/Embervale.mp4 with synthesized stereo score and title. The Godot recording can also be used clean in an editor. No font files are redistributed. C059 is a URW Base35 font. See https://github.com/ArtifexSoftware/urw-base35-fonts for licensing.
+
+## Shot list
+Duplicate cinema/valley.json. Set seconds, fps, seed and speed. Optional stock order is timber, stone, gold, food. A camera key is [second, grid x, grid y, zoom at 1280 width]. Interpolation uses smoothstep. Add a fifth value "cut" at the destination for an instant transition. Put keys and action cues in ascending time order. Coordinates refer to the 36×36 grid. Hall is [18,18]. The initial worker IDs are 1 through 4.
+* [time, "Farm", x, y, [worker IDs]] places and builds. Cottage works the same way.
+* Gather, Move, Build and Idle use the same argument order. Build assists a foundation.
+* [time, "upgrade", x, y] starts normal paid work. [time, "train"] queues a steward.
+* [time, "hud", true] toggles the overlay. [time, "select", 18, 18] selects the hall. Use [-1,-1] as the cell to clear, optionally followed by a list of worker IDs.
+* [time, "speed", factor] changes simulation speed independently of the camera.
+
+Preflight with godot --headless --fixed-fps 30 cinema/stage.tscn -- cinema/valley.json. The director reports rejected orders and exits nonzero. Preflight cannot detect poor framing. Review the full cut, particularly the timing of occlusion, UI and cuts. For a store submission, capture a native build on the intended device and check current Apple requirements. Do not represent staged desktop footage as iOS capture.
