@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/web
+scripts/validate.sh
+PATH="$PWD/.tools:$PATH" godot --headless --export-release Web build/web/index.html >build/export.log 2>&1 || { tail -50 build/export.log; exit 1; }
+if grep 'ERROR:' build/export.log; then exit 1; fi
+test -s build/web/index.wasm

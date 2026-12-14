@@ -1,0 +1,2 @@
+# Verification
+Run scripts/test.sh before export. Use fixed seeds, exact inventory and tick assertions. Browser checks should use actual exported HTML and watch console errors. On iPad test cold start, two-finger gestures, rotation, home indicator clearance, background resume, storage after restart and audio activation. Inspect screenshots at tablet landscape and narrow widths. Record build and device. Later run mirrored bot tournaments, flag no deliveries or damage for 120 seconds and retain seed and commands for failures.

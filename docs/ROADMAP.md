@@ -1,0 +1,11 @@
+# Implementation sequence and acceptance gates
+0. Bootstrap pinned headless imports, tests, CI, single-thread Web export, private preview and Pages publishing. Gate on real wasm startup.
+1. Paint one cohesive valley. Implement inverse projection, sorting, picking, pan and zoom. Gate on four visible workers and successful touch move.
+2. Build the carry loop and repeat on depletion. Add foundations, cooperative work, beds, queues, rally, repair, stores, hunting, farming, later fishing and garrison. Test no instant credit and no eviction on house loss.
+3. Seed valley biomes and fair spawn clearings. Validate reachability over hundreds of seeds. Add per-side memory and minimap. Test returning fog hides all enemy changes.
+4. Data tables for scout, militia, spear, blade, bow, horse and siege. Add projectiles, armour, counters, auto targeting, patrol, stop, hold, attack-move, formations, groups and drag walls. Verify closed gate detour and tower fire.
+5. Add utility managers described in ARCHITECTURE, recruitment, defense, recovery, raids and conquest. Require complete unscripted bot matches without hidden information.
+6. Implement four tiers and three realm packages from GAME_DESIGN, technologies, teams and FFA. Compare Relaxed through Expert without subsidies.
+7. Build full setup, slots, autosave, resume, results with score history, music and four mixer controls. Add gestures, portrait layouts, notifications, action help and animation sets. Expand valley to continental, forest, highlands, plains, islands and archipelago with connectivity rules. Verify reload in browser.
+8. Profile tactical battles at 200, 500 and 1000 agents. Inspect path, visibility, FPS, AI, resources and tick overlays. Tune balance, quality levels and safe areas on actual mobile devices. Target 60 fps and 20 ticks/s.
+9. Add Windows and macOS presets, Android SDK packaging and iOS Xcode export, signing outside Git. Test suspension and orientation, smoke-test each package before release.
