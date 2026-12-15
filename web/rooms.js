@@ -48,7 +48,14 @@
     note.textContent=host?"Leave the password blank for an open room.":"Enter the host’s room name or paste an invitation link.";
     if(!host && !roomField.value) roomField.focus();
   }
+  function goodbye(){
+    if(!done&&!hosting&&channel?.open){
+      try{channel.send({type:"leave"})}catch{}
+    }
+  }
+  window.addEventListener("pagehide",goodbye);
   function stop(){
+    goodbye();
     ++generation;
     clearTimeout(timer);
     running=false;done=false;ready="";nextFrame=0;
@@ -119,14 +126,25 @@
     if(c.open)c.send({type:"reject",text});
     setTimeout(()=>c.close(),400);
   }
+  // A tab can disappear without a final WebRTC close event. Remove its
+  // binding once, whether it quit, timed out or signalled transport loss.
+  function departed(c){
+    const idx=connections.get(c);
+    if(!idx||done)return;
+    connections.delete(c);
+    if(running)commands.push([idx,["resign",[],-1,-1,"",0]]);
+    else{config.names[idx]="";announce()}
+  }
   function accept(c,epoch){
     if(!hosting||epoch!==generation||running||peer.connections && Object.keys(peer.connections).length>16){c.close();return}
     let nonce=random(),used=false,deadline=setTimeout(()=>c.close(),18000);
     c.on("open",()=>c.send({type:"hello",protocol,nonce,salt}));
     c.on("data",async data=>{
       if(epoch!==generation||!data||typeof data!=="object")return;
+      if(data.type==="leave"){departed(c);c.close();return}
       if(running){
         const idx=connections.get(c);
+        if(idx && data.type==="ack"){c.silentFrames=0;return}
         if(idx && !done && data.type==="order" && commands.length<72 && validOrder(data.packet)){
           if(commands.filter(row=>row[0]===idx).length<24)commands.push([idx,data.packet]);
         }
@@ -148,11 +166,7 @@
     });
     c.on("close",()=>{
       clearTimeout(deadline);
-      const idx=connections.get(c);
-      if(!idx||epoch!==generation||done)return;
-      connections.delete(c);
-      if(running)commands.push([idx,["resign",[],-1,-1,"",0]]);
-      else{config.names[idx]="";announce()}
+      if(epoch===generation)departed(c);
     });
     c.on("error",()=>c.close());
   }
@@ -167,6 +181,7 @@
             !data.moves.every(row=>Array.isArray(row)&&Number.isInteger(row[0])&&row[0]>=0&&row[0]<config.humans&&validOrder(row[1]))){
             error("Match stopped • lost synchronization");return;
           }
+          if(data.tick%20===0 && c.open)c.send({type:"ack"});
           last=Date.now();nextFrame+=2;
           incoming.push([data.tick,data.moves,data.hash]);
         }
@@ -277,6 +292,10 @@
       else if(channel.open)channel.send({type:"order",packet});
     },
     turn(tick,hash){
+      for(const c of connections.keys()){
+        c.silentFrames=(c.silentFrames||0)+1;
+        if(c.silentFrames>300){departed(c);c.close()}
+      }
       const moves=commands;commands=[];
       for(const c of connections.keys())if(c.open)c.send({type:"frame",tick,moves,hash});
       return JSON.stringify(moves);

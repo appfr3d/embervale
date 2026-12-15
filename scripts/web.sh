@@ -9,6 +9,7 @@ test -s build/web/index.wasm
 # Native form fields keep Safari's keyboard and password handling available.
 # Matchmaking rejects stale client exports before accepting any commands.
 cp art/display.ttf web/peerjs.min.js web/PEERJS-LICENSE.txt build/web/
-version=$(sha256sum build/web/index.pck | cut -c1-20)
+version=$(sha256sum build/web/index.pck web/rooms.js | sha256sum | cut -c1-20)
 sed "s/EV-BUILD/EV-$version/" web/rooms.js >build/web/rooms.js
 sed -i -e '/<\/body>/e cat web/rooms.html' build/web/index.html
+sed -i "s/rooms.js\"/rooms.js?v=$version\"/" build/web/index.html

@@ -26,12 +26,16 @@ def player(key,link):
     # Observe frames at the language bridge without changing their content.
     page.evaluate("""() => {
         const bridge=window.EmberRooms;
-        window.observed={hashes:{},builds:[],closed:false};
+        window.observed={hashes:{},builds:[],closed:false,finished:false,exits:[]};
         function record(tick,moves,hash){
             if(hash)observed.hashes[tick]=hash;
-            for (const [seat,command] of moves)if(command[0]==='build')observed.builds.push(seat)
+            for (const [seat,command] of moves){
+                if(command[0]==='build')observed.builds.push(seat);
+                if(command[0]==='resign')observed.exits.push(seat);
+            }
         }
-        const turn=bridge.turn, take=bridge.takeFrames, stop=bridge.stop;
+        const turn=bridge.turn, take=bridge.takeFrames, stop=bridge.stop, finished=bridge.finished;
+        bridge.finished=()=>{observed.finished=true;finished()};
         bridge.turn=(tick,hash)=>{const text=turn(tick,hash);record(tick,JSON.parse(text),hash);return text};
         bridge.takeFrames=()=>{const text=take();for(const frame of JSON.parse(text))record(...frame);return text};
         bridge.stop=()=>{observed.closed=true;stop()};
@@ -117,10 +121,20 @@ with sync_playwright() as pw:
             third=t.evaluate("window.observed")
             assert not third["closed"] and sorted(third["builds"])==[0,1]
             assert len(third["hashes"])>=2
+            # Use the confirmed exit button for one guest and simulate a
+            # lost connection for the other. Wait through WebRTC recovery.
+            t.touchscreen.tap(31,32)
+            t.wait_for_timeout(900)
+            t.touchscreen.tap(523,313)
+            t.wait_for_timeout(800)
+            t.touchscreen.tap(523,313)
+            t.wait_for_function("observed.closed")
+            h.wait_for_function("observed.exits.includes(2)",timeout=95000)
             t.close()
             g.close()
             g=None
-            h.wait_for_timeout(4900)
+            h.wait_for_function("observed.finished",timeout=95000)
+            assert sorted(h.evaluate("observed.exits"))==[1,2]
             shot(h,"victory")
         assert not errors,errors[:4]
     finally:
