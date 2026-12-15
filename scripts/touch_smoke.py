@@ -1,4 +1,5 @@
 """Touch smoke test for skirmish setup and construction."""
+import sys
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
@@ -6,7 +7,10 @@ with sync_playwright() as pw:
     errors=[]
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.on('console',lambda msg:errors.append(msg.text[:300]) if msg.type=='error' else None)
-    page.goto('http://127.0.0.1:3000')
+    url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000"
+    response = page.goto(url, timeout=60000)
+    assert response and response.ok, f"Unable to load {url}"
+    print("Testing", page.url, flush=True)
     page.wait_for_selector('#status',state='hidden',timeout=60000)
     def shot(name):
         page.wait_for_timeout(1200)

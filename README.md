@@ -1,4 +1,7 @@
 # Embervale
+
+[Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
+
 A mobile-first fantasy RTS built in Godot 4.7.2. Start a conquest against one rival, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, opponent and difficulty choices persist.
 
 ## Win a conquest

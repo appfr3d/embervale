@@ -3,7 +3,7 @@
 
 | Milestone | State | Evidence and limits |
 | --- | --- | --- |
-| 0 | Local pipeline ready | Pinned Godot, tests, single-thread Web export, private server and Pages workflow. GitHub publication requires repository access. |
+| 0 | Live | [GitHub Pages](https://appfr3d.github.io/embervale/) serves the single-thread Godot export. The main branch runs tests and publishes automatically. |
 | 1 | Playable | Illustrated 2D valley, pan, zoom, selection, minimap and touch HUD. |
 | 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, one shared training queue and rally point. No depots or manual repairs yet. |
 | 3 | Playable subset | Seeded 60×60 valley, two rivers, protected fords, independent returning fog, resource snapshots and last-seen structures. One layout family and fixed home regions. |
