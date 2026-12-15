@@ -156,7 +156,7 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	if archers>s.garrison.size()+2 and s.faction!=1: order=["Steward","Ram","Guard","Rider","Archer"]
 	for type in order:
 		if type=="Steward" and workers.size()>=(5 if t.waves>0 else 4): continue
-		if type=="Ram" and rams>=2: continue
+		if type=="Ram" and rams>=(4 if t.waves>=3 else 2): continue
 		if type=="Rider" and archers==0: continue
 		if type=="Guard" and s.levels[s.home]==1 and s.bank[2]<30: continue
 		for p in s.levels:
@@ -202,6 +202,15 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 					if distance<best and u.pos.distance_to(goal)>4.:
 						best=distance
 						target=p
+				# Veterans push through the first breach. Recheck only when the
+				# terrain changes or when first reaching the perimeter.
+				if t.waves>=3 and target!=goal and u.pos.distance_to(goal)<11.:
+					if u.get("breach_revision",-1)!=s.map.changes[0] or u.get("breach_goal")!=goal:
+						u.breach_revision=s.map.changes[0]
+						u.breach_goal=goal
+						var path:Array=s.map.route(s.cell(u),goal,2)
+						u.breach_open=not path.is_empty() and path.size()<=14
+					if u.breach_open: target=goal
 				if not is_same(s.targets.get(id),target): s.War.attack(s,foe,[id],target)
 			elif u.route.is_empty() and not s.targets.has(id):
 				if s.map.visible.has(goal): s.War.attack(s,foe,[id],goal)
@@ -230,6 +239,10 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	if goal==NONE: return
 	var reserve:=2 if t.plan==1 or s.faction==0 else 1
 	var minimum:=3 if rams.size() else (4 if t.plan!=1 else 5)
+	# After repeated sorties, save up for a decisive push. A realm short
+	# of housing or gold can still raid once the regrouping window expires.
+	if t.waves>=3 and s.ticks<t.next_wave+1800:
+		if ready.size()+rams.size()<reserve+10: return
 	if ready.size()<reserve+minimum: return
 	ready.resize(ready.size()-reserve)
 	var party:=ready+rams

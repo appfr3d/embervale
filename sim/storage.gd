@@ -12,7 +12,7 @@ static func pack(s:RefCounted)->Dictionary:
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":8,"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"version":8,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.third: data.third=pack(s.third)
 	f.store_var(data)
@@ -73,4 +73,6 @@ static func load_slot(slot:String)->Sim:
 	for side in s.sides():
 		side.map.nodes=data.nodes
 		restore(side,records[side.seat])
+	# Match the revision used by saved siege routes, including both rivals.
+	if data.has("geometry"): s.map.changes[0]=data.geometry
 	return s

@@ -56,8 +56,10 @@ func ffa()->void:
 	var hp:int=a.health[a.home]
 	s.War.advance(b,s)
 	check(a.health[a.home]<hp and b.memory_owner[a.home]==a.seat,"NPC attacks another NPC")
+	var revision:int=s.map.changes[0]
 	check(Save.save(s,"three"),"save FFA")
 	s=Save.load_slot("three")
+	check(s.map.changes[0]==revision,"restore siege route revision")
 	check(s.map.extent==80 and s.map.layout==3 and s.third.tactics==b.tactics and s.rival.units==a.units and s.third.memory==b.memory,"restore three armies and map")
 	a=s.rival
 	b=s.third
@@ -101,6 +103,15 @@ func sorties()->void:
 	check(a.tactics.squads.get(ram)==b.home,"attack the exposed rival")
 	for id in a.tactics.squads:
 		check(a.units[id].escort and a.units[id].job=="March","coordinated march")
+	# An experienced force should exploit a nearby gap instead of peeling
+	# off to remove every visible wall segment in the loaded town.
+	a.tactics.waves=3
+	a.units[ram].pos=Vector2(b.home+Vector2i(0,7))
+	a.refresh()
+	a.memory[b.home+Vector2i(1,6)]="Wall"
+	a.memory_owner[b.home+Vector2i(1,6)]=b.seat
+	plan.campaign(a,s,4)
+	check(a.targets.get(ram)==b.home,"use the breach")
 	var orders:={}
 	for i in 6:
 		var duel:=Sim.new(31+i)
