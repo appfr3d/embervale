@@ -16,3 +16,14 @@ Use [progress](PROGRESS.md) for implemented portions. Prioritize these within th
 2. Replace fixed scouting destinations with frontier scoring and route around unseen obstacles using last-known terrain. Expand the small AI duel sample into mirrored, multi-seed runs and inspect time to contact.
 3. Repeat the 36-unit archer raid on physical Safari and check sustained temperature and page survival, then improve avoidance, selection and notification handling. Check real browser storage under backgrounding and rotation. Keep the existing skirmish, peaceful challenge and film scripts playable throughout.
 4. Check the new realm silhouettes and crowd fights on hardware. Compare protected archers to exposed groups at equal resource cost. Extend recovery from destroyed sites to repairs of damaged, standing buildings. Add distinct military upgrade tiers within each realm.
+
+## Skirmish variety and fortifications (2026-12-15)
+
+The first pass on these six requests is playable. See [testing](TESTING.md) for checks and [progress](PROGRESS.md) for remaining limits.
+
+- [x] Add more map layouts. Consider an automatic pseudorandom option using reproducible seeds.
+- [x] Offer larger map sizes in the start menu and retain the existing 60×60 size.
+- [x] Let the player choose one or two enemy civilizations at setup.
+- [x] Make the AI less predictable. Vary early scouting routes and timing, adapt attacks to the situation, group rams with escorts instead of sending them one at a time, and build meaningful walls and defenses against late sieges.
+- [x] Reduce tree hitboxes. Reproduce by starting a wall behind a foreground tree, reassigning the steward, then tapping the unfinished segment to resume work. The unfinished wall must receive the tap.
+- [x] Improve the wall artwork to match the detail and quality of the other realm assets. Follow the existing asset review brief for in-game checks.

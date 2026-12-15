@@ -22,6 +22,12 @@ var lock_notice:=""
 var difficulty:=1
 var faction:=0
 var opponent:=1
+var foes:=1
+var map_choice:=0
+var size_choice:=0
+var atlas_open:=false
+var thumbnails:={}
+
 var inspect_result:=false
 const HEADING=preload("res://art/display.ttf")
 const STONE:=Color("211a1b")
@@ -60,15 +66,9 @@ func label(t:String,x:float,y:float,w:float,sz:=16,c:=TEXT,align:=HORIZONTAL_ALI
 	draw_string(face,Vector2(x,y+sz*.35).round(),t,align,w,sz,c)
 
 func wall_icon(center:Vector2,side:float,tint:Color)->void:
-	var unit:=side/55.
-	for j in range(-3,4):
-		var foot:=center+Vector2(j*7,18+j*2)*unit
-		var tip:=foot-Vector2(0,unit*(35 if j else 41))
-		draw_line(foot,tip,Color("321910"),9*unit)
-		draw_line(foot,tip,World.WOOD[game.sim.faction],6*unit)
-		draw_line(foot-Vector2(2,0),tip-Vector2(2,0),World.BARK[game.sim.faction],2*unit)
-		Marks.convex(self,PackedVector2Array([tip+Vector2(-4,0)*unit,tip-Vector2(0,7)*unit,tip+Vector2(4,0)*unit]),Color("f2c07a"))
-		if j==0: draw_rect(Rect2(tip+Vector2(-5,5)*unit,Vector2(10,5)*unit),tint)
+	var realm:=game.sim.faction
+	draw_texture_rect_region(World.PALISADE,Rect2(center-Vector2(side*.45,side*.36),Vector2(side*.88,side*.8)),World.timber_region(realm))
+	draw_texture_rect_region(World.PALISADE,Rect2(center-Vector2(side*.14,side*.53),Vector2(side*.3,side)),World.timber_region(6+realm))
 
 func icon(i:int,x:float,y:float,s:float,realm:=-1)->void:
 	if i==11:
@@ -148,9 +148,9 @@ func _draw()->void:
 		frame(chart)
 		draw_texture_rect(game.minimap,chart.grow(-4),false)
 		zones["map"]=chart
-		for team in [s,s.rival]:
+		for team in s.sides():
 			if team==null: continue
-			var unit:float=(side-8)/V.SIZE
+			var unit:float=(side-8)/s.map.extent
 			var origin:=chart.position+Vector2.ONE*(4+unit*.5)
 			for p in team.health:
 				if team.health[p]>0: Marks.disc(self,origin+Vector2(p)*unit,3.,team.side_color)
@@ -201,11 +201,12 @@ func _draw()->void:
 	elif s.units.size()+s.queued<6 and s.bank[3]>=30: goal="Train at the hall   •   30 food"
 	if s.won: goal="Valley settled!   •   Continue freely"
 	if s.conquest:
-		goal="Scout south across the river"
+		goal="Scout for rival halls" if s.third else "Find the rival Hall"
 		if s.map.farms.is_empty(): goal="Build a farm for food"
 		elif s.cap==5: goal="Build a cottage for beds" if s.bank[0]>=Sim.BUILDINGS.Cottage.timber else "Cut timber for a cottage"
 		elif not s.structures.values().has("Barracks"): goal="Build your barracks"
 		elif s.levels[V.HOME]==1: goal="Upgrade your hall to unlock rams"
+		elif s.third: goal="%d rival Hall%s left"%[s.enemies_left(),"s" if s.enemies_left()>1 else ""]
 		elif s.tactics.has("keep"): goal="Destroy the rival hall"
 		if s.result!="": goal=s.result+"  •  Results"
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
@@ -215,7 +216,7 @@ func _draw()->void:
 	if goal_open:
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
-		label("Scout the southern bank. Break their hall." if s.conquest else "Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
+		label("Scout the map. Destroy every rival Hall." if s.conquest else "Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
 		label("Archers can occupy towers. Rams break walls." if s.conquest else "Deliver 20 of each material. Farms produce food.",pad+6,gr.end.y+45,minf(w-pad*2,355)-12,14)
 		label("Totals    %d wood   %d stone   %d gold   %d food"%s.earned,pad+6,gr.end.y+67,minf(w-pad*2,355)-12,13,GOLD)
 	var bar:=68 if tight else 90
@@ -225,21 +226,25 @@ func _draw()->void:
 	frame(chart)
 	draw_texture_rect(game.minimap,chart.grow(-4),false)
 	zones["map"]=chart
-	var f:float=(ms-8)/V.SIZE
+	var f:float=(ms-8)/s.map.extent
 	var origin:=chart.position+Vector2(4+f*.5,4+f*.5)
 	Marks.disc(self,origin+Vector2(V.HOME)*f,4,GOLD)
 	for p in s.map.sites: Marks.disc(self,origin+Vector2(p)*f,2,GOLD)
 	for u in s.units.values(): Marks.disc(self,origin+u.pos*f,2,Color.WHITE)
 	if s.rival:
-		for p in s.memory: Marks.disc(self,origin+Vector2(p)*f,3,Color("eb6550"))
-		for u in s.rival.units.values():
-			if u.job!="Garrison" and s.map.visible.has(s.rival.cell(u)): Marks.disc(self,origin+u.pos*f,2,Color("ff463d"))
+		for p in s.memory:
+			var owner:=s.opponent(s.memory_owner.get(p,1))
+			if owner: Marks.disc(self,origin+Vector2(p)*f,3,owner.side_color)
+		for ref in s.opponents:
+			var foe:RefCounted=ref.get_ref()
+			for u in foe.units.values():
+				if u.job!="Garrison" and s.map.visible.has(foe.cell(u)): Marks.disc(self,origin+u.pos*f,2,foe.side_color)
 		var military_row:=row+top+8 if portrait else y
 		if not watching: button("army",Rect2(w-pad-94,military_row,94,44),"Army %d"%s.troops(false).size())
 		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
-		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(V.SIZE-1))*f)
+		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(s.map.extent-1))*f)
 	Marks.outline(self,points,TEXT,1.2)
 	var left:=pad if portrait else chart.end.x+10
 	var bw:=minf(740.,w-left-pad)
@@ -248,7 +253,7 @@ func _draw()->void:
 	frame(Rect2(left,y,bw,bar))
 	if watching:
 		label("Siege replay   •   Easy",left+5,y+bar*.34,bw-126,17,GOLD)
-		label("Paused" if paused else ("Storm the southern hall" if game.get("demo").launched else "Gather supplies and train five rams"),left+5,y+bar*.68,bw-126,14)
+		label("Paused" if paused else ("Storm the southern hall" if game.get("demo").launched else "Gather supplies and train six rams"),left+5,y+bar*.68,bw-126,14)
 		button("again",Rect2(left+bw-116,y+8,108,bar-16),"Exit replay")
 		if s.result!="" and not inspect_result: dialog(s)
 		return
@@ -380,7 +385,7 @@ func _draw()->void:
 		frame(Rect2((w-length)/2,y-51,length,38))
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
-		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(V.SIZE*V.SIZE)],0,h/2,w)
+		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if setup or palette or (s.result!="" and not inspect_result):
 		dialog(s)
 		return
@@ -392,7 +397,7 @@ func _draw()->void:
 		y=h/2-157
 		frame(Rect2(x,y,side,314))
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
-		label("River valley    •    Seed %d    •    %d%% explored"%[s.map.seed_value,100*s.map.explored.size()/(V.SIZE*V.SIZE)],x,y+63,side,14,MUTED)
+		label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-30,43),"Resume", "",true)
 		for i in 8:
 			var key:String=["save","load","sound","debug","new","help","auto","slot"][i]
@@ -445,6 +450,8 @@ func dialog(s:Sim)->void:
 				label("Hall "+str(def.hall),anchor,lock_y,width,13,GOLD)
 				zones["locked:"+kind]=r
 			else: zones["plan:"+kind]=r
+	elif setup and atlas_open:
+		map_dialog(x,y,w,unit)
 	elif setup:
 		var crest:=58.*unit
 		if FileAccess.file_exists("user://auto"):
@@ -467,15 +474,52 @@ func dialog(s:Sim)->void:
 			label(realm.name,r.position.x+5,r.position.y+74*unit,r.size.x-10,16,accent if i==faction else TEXT)
 			zones["realm"+str(i)]=r
 		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,Color(Sim.Roster.REALMS[faction].color))
-		button("opponent",Rect2(x+20,y+237*unit,(w-48)/2.,53*unit),Sim.Roster.REALMS[opponent].name,"Opponent")
-		button("difficulty",Rect2(x+w/2+3,y+237*unit,(w-48)/2.,53*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
+		var col:=(w-32.)/4.
+		var map_name:String=V.LANDS[map_choice] if map_choice<4 else "Random"
+		var opponent_name:String=Sim.Roster.REALMS[opponent].name if foes==1 else "Both realms"
+		var side:int=V.SIZES[size_choice]
+		button("map_options",Rect2(x+19,y+233*unit,col-6,58*unit),map_name,"Map")
+		button("size",Rect2(x+19+col,y+233*unit,col-6,58*unit),"%d × %d"%[side,side],"Size")
+		button("opponent",Rect2(x+19+2*col,y+233*unit,col-6,58*unit),opponent_name,"1 rival" if foes==1 else "2 rivals")
+		button("difficulty",Rect2(x+19+3*col,y+233*unit,col-6,58*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
 		button("peace",Rect2(x+20,y+302*unit,w*.35,54*unit),"Settlement","Peaceful")
-		button("start",Rect2(x+28+w*.35,y+302*unit,w*.65-48,54*unit),"Start conquest","Destroy their hall",true)
+		button("start",Rect2(x+28+w*.35,y+302*unit,w*.65-48,54*unit),"Start conquest","Free-for-all" if foes==2 else "Destroy their hall",true)
 	else:
 		icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-43*unit,y+18*unit,86*unit)
 		label(s.result,x,y+133*unit,w,34,GOLD)
-		label("The rival hall has fallen" if s.won else "Your hall has fallen",x,y+174*unit,w,18)
+		label(("Both rival halls have fallen" if s.third else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
 		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
 		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"New match","",true)
+
+func map_dialog(x:float,y:float,w:float,unit:float)->void:
+	var seed_id:int=game.get("fresh_seed")
+	var side:int=V.SIZES[size_choice]
+	var stamp:=Vector3i(seed_id,side,foes)
+	if thumbnails.get("stamp")!=stamp:
+		thumbnails={"stamp":stamp}
+		for i in 4:
+			var sample:=V.new(seed_id,side,i,foes)
+			var image:=Image.create(side,side,false,Image.FORMAT_RGB8)
+			image.fill(Color("95b860"))
+			for p in sample.water_cells: image.set_pixelv(p,Color("419ac0"))
+			for p in sample.nodes:
+				if sample.nodes[p].kind==0: image.set_pixelv(p,Color("295332"))
+			thumbnails[i]=ImageTexture.create_from_image(image)
+	label("Choose a map",x+16,y+39*unit,w-116,22,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+	button("map_back",Rect2(x+w-95,y+15*unit,76,45*unit),"Back")
+	var cell:=(w-34)/2
+	for i in 4:
+		var r:=Rect2(x+20+(i%2)*cell,y+(75+i/2*110)*unit,cell-7,102*unit)
+		frame(r,Color("305644") if i==map_choice else OAK)
+		var span:=minf(80.*unit,r.size.x*.36)
+		var swatch:=Rect2(r.position.x+10,r.get_center().y-span*.5,span,span)
+		draw_rect(swatch.grow(2),EDGE)
+		draw_texture_rect(thumbnails[i],swatch,false)
+		var start:=swatch.end.x+4
+		label(V.LANDS[i],start,r.get_center().y-10,r.end.x-start-6,17,GOLD)
+		label(["Winding fords","Open shores","Dense forest","Wild wetlands"][i],start,r.get_center().y+12,r.end.x-start-6,14,TEXT)
+		zones["land"+str(i)]=r
+	button("reroll",Rect2(x+20,y+301*unit,cell-7,55*unit),"Reroll","Seed %d"%seed_id)
+	button("random_map",Rect2(x+20+cell,y+301*unit,cell-7,55*unit),"Random map","Pick for me",true)

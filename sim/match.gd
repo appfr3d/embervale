@@ -6,6 +6,26 @@ const BUILDINGS=Roster.BUILDINGS
 const ROLES=Roster.ROLES
 const War=preload("res://sim/war.gd")
 var rival:RefCounted
+var third:RefCounted
+var seat:=0
+var opponents:Array[WeakRef]=[]
+var memory_owner:={}
+var eliminated:=false
+var last_hall:=Vector2i.ZERO
+
+func sides()->Array:
+	if third: return [self,rival,third]
+	return [self,rival] if rival else [self]
+
+func opponent(index:int)->RefCounted:
+	for ref in opponents:
+		var other:RefCounted=ref.get_ref()
+		if other and other.seat==index: return other
+	return null
+
+func enemies_left()->int:
+	return int(rival!=null and not rival.eliminated)+int(third!=null and not third.eliminated)
+
 var faction:=0
 var home:=Valley.HOME
 var next_id:=1
@@ -72,7 +92,7 @@ func fortify(ids:Array,cells:Array)->String:
 	for p in cells:
 		if not valid(p,"Wall") or map.route(cell(units[ids[0]]),p,1).is_empty(): return "Wall needs open reachable ground"
 	for p in cells:
-		map.grid.set_point_solid(p)
+		map.block(p)
 		map.sites[p]=0.
 		clear_debris(p)
 		structures[p]="Wall"
@@ -103,8 +123,23 @@ func realm()->Dictionary:
 
 func start_war(which:int,foe:int)->void:
 	conquest=true
-	rival=load("res://sim/match.gd").new(map.seed_value)
-	War.prepare(self,rival,which,foe)
+	faction=which
+	side_color=Color(realm().color)
+	var count:=map.seats.size()-1
+	for i in range(1,count+1):
+		var enemy:RefCounted=load("res://sim/match.gd").new(map.seed_value,map.extent,map.layout,count,map)
+		if i==1: rival=enemy
+		else: third=enemy
+		War.prepare(self,enemy,i,foe if i==1 else 3-which-foe)
+	var teams:=sides()
+	for side in teams:
+		side.cap=5
+		side.bank=[70,0,0,0]
+		side.health={side.home:side.hall_hp()}
+		side.spawn(side.home+Vector2i(-2,0),"Explorer")
+		for other in teams:
+			if other!=side: side.opponents.append(weakref(other))
+		side.refresh()
 
 func troops(include_scouts:bool=true)->Array:
 	var ids:=[]
@@ -189,8 +224,8 @@ func progress_upgrades()->void:
 			event="%s reached level %d"%[kind_at(p),levels[p]]
 
 
-func _init(value:int=73)->void:
-	map=Valley.new(value)
+func _init(value:int=73,side:int=60,style:int=0,opponents:int=1,shared:Valley=null)->void:
+	map=Valley.new(value,side,style,opponents,shared)
 	health[home]=hall_hp()
 	for p in Valley.SPAWN:
 		spawn(p)
@@ -277,14 +312,18 @@ func valid(p:Vector2i,kind:String="Cottage")->bool:
 		if p.distance_to(q)<2 and kind not in ["Wall","Gate"] and kind_at(q) not in ["Wall","Gate"]: return false
 	for u in units.values():
 		if cell(u)==p: return false
-	if rival:
-		for u in rival.units.values():
-			if rival.cell(u)==p: return false
+	for ref in opponents:
+		var enemy:RefCounted=ref.get_ref()
+		if enemy:
+			for u in enemy.units.values():
+				if enemy.cell(u)==p: return false
 	return true
 
 func clear_debris(p:Vector2i)->void:
 	fell.erase(p)
-	if rival: rival.fell.erase(p)
+	for ref in opponents:
+		var enemy:RefCounted=ref.get_ref()
+		if enemy: enemy.fell.erase(p)
 
 func repair_price(p:Vector2i)->Array:
 	var record:Dictionary=fell[p]
@@ -319,12 +358,12 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false)->String:
 	if bank[1]<stone: return "Need %d stone"%stone
 	if bank[2]<cost[2]: return "Need %d gold"%cost[2]
 	var replacing:bool=structures.get(p)=="Wall"
-	map.grid.set_point_solid(p)
+	map.block(p)
 	var accessible:=false
 	for id in ids:
 		if map.route(cell(units[id]),p,1).size(): accessible=true
 	if not accessible:
-		map.grid.set_point_solid(p,replacing)
+		map.block(p,replacing)
 		return "Site out of reach"
 	bank[1]-=stone
 	bank[2]-=cost[2]
@@ -416,26 +455,51 @@ func gather(u:Dictionary)->void:
 		map.nodes.erase(u.goal)
 		vision_nodes.erase(u.goal)
 		sight_version+=1
-		map.grid.set_point_solid(u.goal,false)
+		map.block(u.goal,false)
 	if u.load>=CAPACITY or node.amount==0:
 		u.returning=true
 		plan(u)
 
 func step()->void:
 	if result!="": return
-	if rival:
-		War.think(rival,self)
-		War.advance(self,rival)
-		War.advance(rival,self)
-		rival.economy()
-	economy()
-	if rival:
-		War.observe(self,rival)
-		War.observe(rival,self)
-		if health[home]<=0 or rival.health[rival.home]<=0:
-			result="Victory" if health[home]>0 else "Defeat"
-			won=result=="Victory"
-			event=result
+	if not rival:
+		economy()
+		return
+	var teams:=sides()
+	for side in teams:
+		if side.eliminated or side.health[side.home]<=0: continue
+		var foe:RefCounted=rival if side==self and not rival.eliminated else (third if side==self else self)
+		if not foe: continue
+		if side!=self: War.think(side,self)
+		War.advance(side,foe)
+	for side in teams:
+		if side.eliminated: continue
+		if side.health[side.home]<=0:
+			last_hall=side.home
+			side.eliminated=true
+			if side!=self and third:
+				event=side.realm().name+" has fallen"
+				for p in side.structures.keys():
+					War.bring_down(side,p)
+				side.units.clear()
+				side.targets.clear()
+				for x in range(-1,2):
+					for y in range(-1,2): map.block(side.home+Vector2i(x,y),false)
+				for observer in teams:
+					if observer.tactics.get("keep",NONE)==side.home: observer.tactics.erase("keep")
+					for p in observer.memory_owner.keys():
+						if observer.memory_owner[p]==side.seat:
+							observer.memory.erase(p)
+							observer.memory_owner.erase(p)
+		else: side.economy()
+	for side in teams:
+		if side.eliminated: continue
+		for other in teams:
+			if other!=side and not other.eliminated: War.observe(side,other)
+	if eliminated or enemies_left()==0:
+		won=not eliminated
+		result="Victory" if won else "Defeat"
+		event=result
 
 func economy()->void:
 	ticks+=1
@@ -472,6 +536,7 @@ func economy()->void:
 				continue
 			var speed:float=ROLES[u.role].speed
 			if u.role in ["Rider","Explorer"]: speed*=realm().horse
+			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed
 			u.pos=u.pos.move_toward(dest,speed/20.0)
 			if u.pos==dest: u.route.pop_front()
 			if cell(u)!=before: dirty=true
@@ -500,7 +565,7 @@ func economy()->void:
 				var kind:=kind_at(u.goal)
 				levels[u.goal]=restoring.get(u.goal,1)
 				if restoring.erase(u.goal): health[u.goal]=capacity(u.goal)
-				if kind=="Gate": map.gates[u.goal]=true
+				if kind=="Gate": map.open_gate(u.goal)
 				cap+=BUILDINGS[kind].beds+(2*(levels[u.goal]-1) if kind=="Cottage" else 0)
 				event=kind+" complete"
 				dirty=true
@@ -518,5 +583,5 @@ func spawn_cell(at:Vector2i)->Vector2i:
 		for y in range(radius,-radius-1,-1):
 			for x in range(-radius,radius+1):
 				var p:=at+Vector2i(x,y)
-				if Valley.BOUNDS.has_point(p) and not map.grid.is_point_solid(p) and not busy.has(p): return p
+				if map.bounds.has_point(p) and not map.grid.is_point_solid(p) and not busy.has(p): return p
 	return home+Vector2i(2,0)

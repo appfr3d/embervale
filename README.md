@@ -2,15 +2,20 @@
 
 [Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
 
-A mobile-first fantasy RTS built in Godot 4.7.2. Start a conquest against one rival, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, opponent and difficulty choices persist.
+A mobile-first fantasy RTS built in Godot 4.7.2. Start a conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+
+## Set up a match
+* Tap the map name to see four generated previews. River Valley has fords, Mirror Lakes has open banks, Wildwood has dense forests and Frontier has irregular wetlands. **Reroll** changes the seed for all four. **Random map** lets the game choose. The pause menu shows the active map and seed.
+* Tap **Size** to cycle through 60×60, 80×80 and 100×100. The smaller maps keep scouting trips shorter.
+* Tap the rival name to cycle between the two other realms and **Both realms**. The latter starts a three-way free-for-all. Both rivals use the selected difficulty and can fight each other.
 
 ## Win a conquest
-Choose a realm and tap **Start conquest**. Destroy the rival hall before losing yours. Begin with four stewards, one explorer, 70 timber and no food.
+Choose a realm and tap **Start conquest**. Destroy every rival Hall before losing yours. Begin with four stewards, one explorer, 70 timber and no food.
 
 1. Select a steward, tap **Build → Farm**, tap clear ground and confirm. Send a second steward to chop trees. Two full timber deliveries cover the difference between your starting stock and a farm plus a cottage. A finished farm yields 10 food every 10 game seconds. A cottage adds four beds.
-2. Send stewards to trees, stone and gold. **Scout** selects the explorer. Cross the southern river at an open ford to find the rival. The minimap is a square projection of the tilted map. The enemy settlement is toward its lower right.
+2. Send stewards to trees, stone and gold. **Scout** selects the explorer. The minimap is a square projection of the tilted map. Search the far corner in a duel or scout east and south in a free-for-all.
 3. Build a barracks for guards or a range for archers. Select the finished building to recruit. Guards counter riders, riders counter archers and archers counter guards. The Hall trains stewards and explorers in order. Every barracks, range, stable and forge trains in parallel, including two buildings of the same type. Select a building to see its current recruit and waiting count. The population display adds reserved beds to living units, so **5+2/9** means five units and two orders with two beds still available.
-4. Choose **Wall** and drag a line of up to 12 posts. Confirm the timber total. Choose **Build → Gate** and tap a wall segment or open ground. The gate costs 28 timber. A wall dragged across a gate skips it. Doors swing for friendly traffic and enemies stay blocked even during passage. Build a watchtower for 50 timber and 25 stone. Select an archer and tap the tower to staff it. An empty tower grants vision only. Select an occupied tower to release the archer.
+4. Choose **Wall** and drag a line of up to 12 posts. To resume an interrupted build behind a tree, select a steward and tap the unfinished wall. Tap the trunk to chop wood. Confirm the timber total. Choose **Build → Gate** and tap a wall segment or open ground. The gate costs 28 timber. A wall dragged across a gate skips it. Doors swing for friendly traffic and enemies stay blocked even during passage. Build a watchtower for 50 timber and 25 stone. Select an archer and tap the tower to staff it. An empty tower grants vision only. Select an occupied tower to release the archer.
 5. Upgrade the hall to level two to build a stable for riders or forge for rams. Rams cost 35 timber, 20 gold and 30 food. Protect them with guards. Tap **Army** to select field troops and **Advance** to engage en route. Tap the visible enemy hall to focus the assault. Hold keeps units within their attack range.
 
 Stewards automatically defend against visible enemies up to three cells away, then resume interrupted work. They will not automatically leave through gates or strike through walls. Locked buildings show their Hall requirement. Red cost numbers mean a resource is short.

@@ -2,22 +2,23 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D grain : repeat_enable,filter_linear;
 uniform sampler2D sight : repeat_disable,filter_linear;
-uniform float phase;
+uniform float extent=60.;
+uniform sampler2D coast : repeat_disable,filter_linear;
 uniform float water_time;
 uniform sampler2D meadow : repeat_enable,filter_linear;
 
-// Both rivers have fixed corridors. Skip sand, paths and wave math in the
+// Use the baked shore distance to skip sand, paths and wave math in the
 // meadow, and skip the whole terrain calculation under unexplored fog.
 vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
-	vec2 lawn=floor(uv*vec2(3840.,2160.));
+	vec2 lawn=floor(uv*vec2(64.,36.)*extent);
 	vec3 blades=texture(meadow,fract(lawn/384.)).rgb;
 	float light=.5+.22*sin(q.x*.52+sin(q.y))+.16*cos(q.y*.9-q.x*.3)+.12*n.r;
 	vec3 grass=blades*vec3(.73,.84,.79)+vec3(.028,.016,.069);
 	grass=mix(grass,vec3(.45,.64,.245),.25);
 	grass*=.83+light*.31;
 	vec2 b=q-18.;
-	float bank=q.y>28.?33.:11.;
-	bool riverside=abs(q.y-bank)<3.5;
+	float shore=(texture(coast,(q+.5)/extent).r-.5)*6.;
+	bool riverside=shore<1.1;
 	bool roadside=abs(b.x-1.5)<2. || abs(b.y-1.)<2. || dot(b,b)<6.25;
 	if(!riverside && !roadside) return grass;
 	float t=texture(grain,fract(pix/47.)).r;
@@ -32,8 +33,7 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 		col=mix(grass,sand,1.-smoothstep(.28,.8,path+rough));
 	}
 	if(!riverside) return col;
-	float river=abs(q.y-bank-sin(q.x*.44+phase)*1.25);
-	float dist=max(river,2.75-min(abs(q.x-(q.y>28.?43.:13.)),abs(q.x-27.)))+rough*.47;
+	float dist=max(0.,shore+1.34+rough*.47);
 	col=mix(col,sand*1.06,1.-smoothstep(1.46,1.97,dist));
 	if(dist<1.32){
 		float waves=texture(grain,fract(pix*vec2(.006,.058)+vec2(water_time*.035,water_time*.014))).g;
@@ -44,12 +44,12 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 }
 
 void fragment(){
-	vec2 pix=floor(UV*vec2(1920.,960.));
+	vec2 pix=floor(UV*vec2(32.,16.)*extent);
 	vec2 d=pix/vec2(32.,16.);
-	vec2 g=vec2(d.y+d.x-30.,d.y-d.x+30.);
+	vec2 g=vec2(d.y+d.x-extent*.5,d.y-d.x+extent*.5);
 	vec3 n=texture(grain,fract(pix/256.)).rgb;
-	float edge=min(min(g.x,g.y),min(60.-g.x,60.-g.y));
-	float f=texture(sight,(g+(n.rg-.5)*.68)/60.).r*smoothstep(0.,1.,edge);
+	float edge=min(min(g.x,g.y),min(extent-g.x,extent-g.y));
+	float f=texture(sight,(g+(n.rg-.5)*.68)/extent).r*smoothstep(0.,1.,edge);
 	vec3 fog=vec3(.046,.089,.133);
 	vec3 col=fog;
 	if(f>0.) col=mix(fog,terrain(UV,pix,g-.5,n),smoothstep(.0,.99,f));

@@ -5,7 +5,7 @@ A scattered people carry embers from a lost capital. Every hall protects a flame
 Four stewards and a Hearth Hall begin beside a ford. Spend 40 timber on a farm, then gather 20 more timber to afford a 50-timber cottage. Train with food. Aim to house six stewards and earn 20 of each good. A tap on the world should always have a predictable outcome. Drag explores the camera, sending a steward explores the land. Reveal the cost before commitment. Let players keep building after the objective.
 
 ## Current skirmish
-Conquest ends immediately when a hall reaches zero health. One NPC and the player spend the same costs. Begin with four stewards, an explorer and five beds. Raise food first, then commit to recruitment, defenses or a level-two siege economy. The opponent can lose workers and buildings. The archer tower requires a stationed unit. Palisades block both armies. See README.md for the counter cycle, costs and controls.
+A realm falls when its Hall reaches zero health. Losing your own Hall ends the match. In a three-way match, the first defeated rival leaves ruins and its army disbands. You win when neither opponent has a standing Hall. Each NPC and the player spend the same costs. Begin with four stewards, an explorer and five beds. Raise food first, then commit to recruitment, defenses or a level-two siege economy. The opponent can lose workers and buildings. The archer tower requires a stationed unit. Palisades block both armies. See README.md for the counter cycle, costs and controls.
 
 ## Future expansion
 Track allies separately. End when one alliance survives. Later rules can listen to the same elimination and scoring events for monument defence, territory, timed score, economy and survival.

@@ -40,10 +40,10 @@ func advance()->void:
 						s.order([id],"Gather",p)
 						break
 		if not s.queues.has(FORGE):
-			if s.levels.has(FORGE) and s.troops(false).filter(func(id:int)->bool:return s.units[id].role=="Ram").size()<5:
+			if s.levels.has(FORGE) and s.troops(false).filter(func(id:int)->bool:return s.units[id].role=="Ram").size()<6:
 				s.train("Ram",FORGE)
 			elif s.levels.has(BARRACKS) and s.levels.has(FORGE) and not s.queues.has(BARRACKS): s.train("Guard",BARRACKS)
-		if not launched and s.troops(false).size()>=5:
+		if not launched and s.troops(false).size()>=6:
 			launched=true
 			assault_tick=tick
 			s.order(s.troops(),"Move",Vector2i(47,48))

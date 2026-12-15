@@ -3,47 +3,41 @@ const R=preload("res://sim/roster.gd")
 const KEEP:=Vector2i(49,49)
 const FORD:=Vector2i(43,33)
 
-static func prepare(a:RefCounted,b:RefCounted,first:int,second:int)->void:
-	b.home=KEEP
+static func prepare(a:RefCounted,b:RefCounted,index:int,realm:int)->void:
+	b.seat=index
+	b.home=a.map.seats[index]
 	b.units.clear()
-	b.next_id=1
+	# Keep old duel IDs for existing save games. FFA IDs distinguish both opponents.
+	b.next_id=1 if a.map.seats.size()==2 else 1+index*100000
 	b.map.explored.clear()
 	b.vision_nodes.clear()
-	b.levels={KEEP:1}
+	b.levels={b.home:1}
 	b.conquest=true
-	a.faction=first
-	b.faction=second
-	a.side_color=Color(a.realm().color)
-	b.side_color=Color("ff5147")
-	for side in [a,b]:
-		side.bank=[70,0,0,0]
-		side.health={side.home:side.hall_hp()}
+	b.faction=realm
+	b.side_color=Color("ff5147" if index==1 else "d38bff")
 	var m:RefCounted=a.map
-	# Reserve a large second clearing connected to both southern crossings.
-	for x in range(42,58):
-		for y in range(42,57):
-			var p:=Vector2i(x,y)
+	for x in range(-7,9):
+		for y in range(-7,8):
+			var p:Vector2i=b.home+Vector2i(x,y)
+			if m.water(p): continue
 			m.nodes.erase(p)
-			m.grid.set_point_solid(p,abs(x-49)<=1 and abs(y-49)<=1)
-	for x in [44,45]:
-		for y in range(48,52): m.add_node(Vector2i(x,y),0,32+y%8)
-	m.add_node(Vector2i(52,45),1,4)
-	m.add_node(Vector2i(53,45),2,5)
-	b.map.nodes=m.nodes
-	b.map.grid=m.grid
+			m.grid.set_point_solid(p,absi(x)<=1 and absi(y)<=1)
+	for x in [-5,-4]:
+		for y in range(-1,3): m.add_node(b.home+Vector2i(x,y),0,32+posmod(b.home.y+y,8))
+	m.add_node(b.home+Vector2i(3,-4),1,4)
+	m.add_node(b.home+Vector2i(4,-4),2,5)
 	for offset in [Vector2i(-1,2),Vector2i(1,2),Vector2i(2,0),Vector2i(2,-2)]:
-		b.spawn(KEEP+offset)
-	for side in [a,b]:
-		side.cap=5
-		side.spawn(side.home+Vector2i(-2,0),"Explorer")
-		side.refresh()
+		b.spawn(b.home+offset)
 
 static func observe(s:RefCounted,other:RefCounted)->void:
 	for p in s.memory.keys():
-		if s.map.visible.has(p) and not other.health.has(p): s.memory.erase(p)
+		if s.memory_owner.get(p,other.seat)==other.seat and s.map.visible.has(p) and not other.health.has(p):
+			s.memory.erase(p)
+			s.memory_owner.erase(p)
 	for p in other.health:
 		if s.map.visible.has(p):
 			s.memory[p]=other.kind_at(p)
+			s.memory_owner[p]=other.seat
 			if p==other.home and not s.tactics.has("keep"):
 				s.tactics.keep=p
 				s.event="Rival hall discovered"
@@ -55,6 +49,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 		cell=enemy.cell(enemy.units[key])
 	else: cell=key
 	if not s.map.visible.has(cell) and (key is int or not s.memory.has(cell)): return
+	if key is Vector2i: s.memory_owner[key]=enemy.seat
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		if s.units[id].role=="Explorer": continue
@@ -72,6 +67,7 @@ static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 		var end:=goal+Vector2i(n%3-1,n/3) if ids.size()>1 else goal
 		var path:Array=s.map.route(s.cell(u),end,0)
 		if path.is_empty(): path=s.map.route(s.cell(u),goal,2)
+		if path.is_empty(): path=s.map.partial(s.cell(u),goal)
 		if path.is_empty(): continue
 		u.job="March"
 		u.goal=goal
@@ -115,15 +111,18 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 		e.health[key]=maxi(0,e.health[key]-dmg)
 		if e.health[key]==0:
 			s.razed+=1
-			e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
-			e.restoring.erase(key)
-			e.queues.erase(key)
-			e.rallies.erase(key)
-			if e.tactics.has("calls"): e.tactics.calls.erase(key)
-			if key!=e.home: destroy(e,key)
-			else: e.upgrades.erase(key)
+			bring_down(e,key)
 		elif key==e.home and e.ticks%3==0: e.event="Your hall is under attack!"
 	s.impacts.append([s.ticks,from,to])
+
+static func bring_down(e:RefCounted,key:Vector2i)->void:
+	e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
+	e.restoring.erase(key)
+	e.queues.erase(key)
+	e.rallies.erase(key)
+	if e.tactics.has("calls"): e.tactics.calls.erase(key)
+	if key!=e.home: destroy(e,key)
+	else: e.upgrades.erase(key)
 
 static func destroy(e:RefCounted,p:Vector2i)->void:
 	if e.garrison.has(p): e.station(p,[])
@@ -131,11 +130,22 @@ static func destroy(e:RefCounted,p:Vector2i)->void:
 	for table in [e.levels,e.upgrades,e.health,e.structures,e.map.farms,e.map.sites]: table.erase(p)
 	e.map.gates.erase(p)
 	e.gate_motion.erase(p)
-	e.map.grid.set_point_solid(p,false)
+	e.map.block(p,false)
 	e.refresh()
 
 # Reserve melee positions on the accessible rim of a hall. Each participant
 # pays for one route when assigned, then follows it until arrival or blockage.
+static func closest_defense(s:RefCounted,e:RefCounted,pos:Vector2)->Vector2i:
+	var best:=INF
+	var target:=Vector2i(-1,-1)
+	for p in s.memory:
+		if s.memory[p] not in ["Wall","Gate"] or s.memory_owner.get(p)!=e.seat: continue
+		var d:=pos.distance_squared_to(p)
+		if d<best and s.map.visible.has(p):
+			target=p
+			best=d
+	return target
+
 static func approach(s:RefCounted,u:Dictionary,p:Vector2i)->bool:
 	var taken:={}
 	for other in s.units.values():
@@ -158,10 +168,33 @@ static func approach(s:RefCounted,u:Dictionary,p:Vector2i)->bool:
 		return true
 	return false
 
-static func advance(s:RefCounted,e:RefCounted)->void:
+# Keep a single combat clock per actor. In a three-way fight, choose a
+# visible enemy before acquiring a target and retain the owner while chasing.
+static func closest_side(s:RefCounted,fallback:RefCounted,pos:Vector2,radius:float,buildings:bool)->RefCounted:
+	if s.opponents.size()<2: return fallback
+	var chosen:=fallback
+	for ref in s.opponents:
+		var other:RefCounted=ref.get_ref()
+		if not other or other.eliminated or other.health[other.home]<=0: continue
+		var key:Variant=nearest(s,other,pos,radius,buildings)
+		if key==null: continue
+		radius=pos.distance_to(other.units[key].pos if key is int else Vector2(key))
+		chosen=other
+	return chosen
+
+static func target_side(s:RefCounted,fallback:RefCounted,key:Variant)->RefCounted:
+	if s.opponents.size()<2: return fallback
+	if key is Vector2i: return s.opponent(s.memory_owner.get(key,fallback.seat))
+	for ref in s.opponents:
+		var other:RefCounted=ref.get_ref()
+		if other and other.units.has(key): return other
+	return fallback
+
+static func advance(s:RefCounted,primary:RefCounted)->void:
 	while s.impacts.size() and s.impacts.front()[0]+8<s.ticks: s.impacts.pop_front()
 	for p in s.levels:
 		if not s.garrison.has(p) or s.ticks%16!=0: continue
+		var e:=closest_side(s,primary,Vector2(p),8.,false)
 		var intruder:Variant=nearest(s,e,Vector2(p),8.,false)
 		if intruder!=null:
 			var sentry:Dictionary=s.units[s.garrison[p]]
@@ -170,18 +203,28 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 			sentry.left=aim.x<aim.y
 			hit(s,e,Vector2(p),intruder,16+s.levels[p]*3)
 	for id in s.units:
-		if e.health[e.home]<=0: return
+		if primary.health[primary.home]<=0 and s.opponents.size()==1: return
+		var e:RefCounted=primary
 		var u:Dictionary=s.units[id]
+		if s.targets.has(id): e=target_side(s,primary,s.targets[id])
+		if e==null or e.eliminated or e.health[e.home]<=0:
+			s.targets.erase(id)
+			if u.has("defense"): resume_work(s,u)
+			continue
 		u.cool=maxi(0,u.cool-1)
 		var stats:Dictionary=R.ROLES[u.role]
 		if u.role=="Explorer": continue
+		if u.job in ["Chasing","Approach"] and not s.targets.has(id) and u.route.is_empty(): s.idle(u)
 		if u.role=="Steward" and (u.has("defense") or not s.targets.has(id)):
+			if not u.has("defense") and (u.id+s.ticks)%5==0:
+				e=closest_side(s,primary,u.pos,3.,false)
 			self_defense(s,e,u)
 			continue
 		if not s.targets.has(id):
 			if u.job not in ["Idle","March","Hold"] or (id+s.ticks)%5!=0: continue
 			var radius:float=stats.reach if u.job=="Hold" else stats.sight
-			var enemy:Variant=nearest(s,e,u.pos,radius,u.role!="Steward")
+			e=closest_side(s,primary,u.pos,radius,true)
+			var enemy:Variant=nearest(s,e,u.pos,radius,true)
 			if enemy==null: continue
 			s.targets[id]=enemy
 		var target:Variant=s.targets[id]
@@ -196,8 +239,12 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 			if not s.map.visible.has(target):
 				if not s.memory.has(target):
 					s.targets.erase(id)
-				elif u.route.is_empty():
+				elif u.route.is_empty() and s.ticks>=u.get("retry",0):
 					u.route=s.map.route(s.cell(u),target,2)
+					if u.route.is_empty(): u.route=s.map.partial(s.cell(u),target)
+					if u.route.is_empty():
+						u.retry=s.ticks+30
+						s.targets.erase(id)
 					u.job="Chasing"
 				continue
 			if not e.health.has(target):
@@ -208,7 +255,13 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 				reach+=1.4
 				if stats.reach<2.:
 					if u.job=="Approach" and not u.route.is_empty(): continue
-					if u.pos.distance_to(pos)>reach and approach(s,u,target): continue
+					if u.pos.distance_to(pos)>reach:
+						if approach(s,u,target): continue
+						var breach:=closest_defense(s,e,u.pos)
+						if breach.x>=0:
+							s.targets[id]=breach
+							u.route=[]
+							continue
 		if target is int and reach<2. and u.pos.distance_to(pos)<=reach and not clear_line(s.map,s.cell(u),e.cell(e.units[target])):
 			s.targets.erase(id)
 			continue
@@ -276,82 +329,9 @@ static func sweep(s:RefCounted,e:RefCounted,origin:Vector2,aim:Vector2,primary:i
 	for id in [first,second]:
 		if id!=-1: hit(s,e,origin,id,damage)
 
+const Strategy=preload("res://sim/strategy.gd")
 static func think(s:RefCounted,e:RefCounted)->void:
-	if s.ticks%25: return
-	var workers:Array=s.workers()
-	var count:={}
-	for p in s.structures: count[s.kind_at(p)]=count.get(s.kind_at(p),0)+1
-	var needed:=""
-	if not count.has("Farm"): needed="Farm"
-	elif s.cap<=s.units.size()+s.queued+1 and not s.structures.keys().any(func(p:Vector2i)->bool:return s.kind_at(p)=="Cottage" and not s.levels.has(p)): needed="Cottage"
-	elif not count.has("Barracks"): needed="Barracks"
-	elif count.Farm<2: needed="Farm"
-	elif not count.has("Watchtower") and s.bank[1]>=R.BUILDINGS.Watchtower.stone: needed="Watchtower"
-	elif not count.has("Range"): needed="Range"
-	elif s.ticks>=[13200,10800,8400,6000,4800][s.tactics.get("difficulty",2)] and s.tactics.has("keep") and s.levels[s.home]>1 and s.bank[1]>=R.BUILDINGS.Forge.stone and not count.has("Forge"): needed="Forge"
-	elif not count.has("Stable") and s.faction==2 and s.levels[s.home]>1: needed="Stable"
-	var builder:int=-1
-	if needed!="" and s.bank[0]>=R.BUILDINGS[needed].timber:
-		for id in workers:
-			if s.units[id].job=="Idle" or (builder<0 and s.units[id].job=="Gather"): builder=id
-		if builder>=0:
-			for offset in [Vector2i(-1,-3),Vector2i(2,-3),Vector2i(4,0),Vector2i(4,3),Vector2i(1,3),Vector2i(-3,-2),Vector2i(6,1),Vector2i(6,-2),Vector2i(-3,3),Vector2i(4,-4),Vector2i(0,5),Vector2i(5,-4),Vector2i(-4,-3),Vector2i(0,6)]:
-				var p:Vector2i=s.home+offset
-				if s.valid(p) and s.build([builder],p,needed)=="Foundation placed": break
-	for id in workers:
-		var u:Dictionary=s.units[id]
-		if u.job!="Idle": continue
-		var want:=0
-		if id==2 and s.bank[1]<70: want=1
-		if id==3 and s.bank[2]<40: want=2
-		var best:=9999.
-		var source:=Vector2i(-1,-1)
-		for p in s.map.visible:
-			if not s.map.nodes.has(p): continue
-			var distance:float=s.home.distance_to(p)+(0 if s.map.nodes[p].kind==want else 30)
-			if distance<best:
-				best=distance
-				source=p
-		if source.x>=0: s.order([id],"Gather",source)
-	# Independent cooldowns let a replacement steward train during a raid.
-	if not s.tactics.has("calls"): s.tactics.calls={}
-	var delay:int=[460,320,210,150,100][s.tactics.get("difficulty",2)]
-	for type in ["Steward","Ram","Rider","Archer","Guard"]:
-		if type=="Steward" and workers.size()>=4: continue
-		for p in s.levels:
-			if s.units.size()+s.queued>=s.cap: break
-			if s.kind_at(p)!=R.ROLES[type].from or s.queues.has(p): continue
-			if s.ticks<s.tactics.calls.get(p,0): continue
-			if type=="Archer" and needed!="" and s.bank[0]<R.BUILDINGS[needed].timber+R.ROLES.Archer.cost[0]: continue
-			s.train(type,p)
-			if s.queues.has(p): s.tactics.calls[p]=s.ticks+delay
-	if s.ticks>2600 and s.levels[s.home]<2: s.upgrade(s.home)
-	if s.ticks>1700 and not count.has("Wall") and s.bank[0]>=7*R.BUILDINGS.Wall.timber and workers.size():
-		s.fortify([workers[0]],s.wall_cells(s.home+Vector2i(-3,-5),s.home+Vector2i(3,-5)))
-	for point in s.levels:
-		if s.kind_at(point)=="Watchtower" and not s.garrison.has(point):
-			for id in s.troops(false):
-				if s.units[id].role=="Archer":
-					if s.units[id].job!="Station": s.station(point,[id])
-					break
-	var army:Array=s.troops(false)
-	var threat:Variant=nearest(s,e,s.home,8,false)
-	if threat!=null:
-		attack(s,e,army,threat)
-		return
-	for id in s.troops():
-		if s.units[id].role=="Explorer" and s.units[id].job=="Idle" and not s.tactics.has("keep"):
-			var waypoint:Vector2i=Vector2i(43,30) if s.home==KEEP else Vector2i(43,39)
-			if s.map.explored.has(waypoint): waypoint=Vector2i(20,18) if s.home==KEEP else Vector2i(47,47)
-			s.order([id],"Move",waypoint)
-	if army.size()>=4 and s.ticks>=[9600,7500,5400,4200,3300][s.tactics.get("difficulty",2)]:
-		s.tactics.offensive=true
-	if s.tactics.get("offensive",false):
-		for id in army:
-			if s.units[id].job=="Idle" and not s.targets.has(id):
-				var goal:Vector2i=s.tactics.get("keep",Vector2i(43,30) if s.home==KEEP else Vector2i(43,39))
-				if (s.units[id].role=="Ram" or s.map.visible.has(goal)) and s.memory.has(goal): attack(s,e,[id],goal)
-				else: march(s,[id],goal)
+	Strategy.update(s,e)
 
 # Supercover the short path, including both cells at a diagonal corner.
 # Even a friendly gate counts as the boundary of a steward's defensive area.
@@ -412,7 +392,7 @@ static func self_defense(s:RefCounted,e:RefCounted,u:Dictionary)->void:
 		if u.route.is_empty() or u.goal!=e.cell(enemy):
 			u.goal=e.cell(enemy)
 			# Use the closed grid and never take a detour through a gate.
-			var path:Array=s.map.find_route(s.cell(u),u.goal,0)
+			var path:Array=s.map.grid.get_id_path(s.cell(u),u.goal)
 			if path.is_empty() or path.size()>5:
 				resume_work(s,u)
 				return

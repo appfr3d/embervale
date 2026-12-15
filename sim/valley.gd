@@ -1,7 +1,22 @@
 extends RefCounted
 const SIZE := 60
 const HOME := Vector2i(18,18)
-const BOUNDS := Rect2i(0,0,SIZE,SIZE)
+const SIZES:=[60,80,100]
+const LANDS:=["River Valley","Mirror Lakes","Wildwood","Frontier"]
+var extent:int
+var bounds:Rect2i
+var layout:int
+var seats:Array[Vector2i]=[HOME]
+var lakes:Array[Vector3]=[]
+var marsh:=FastNoiseLite.new()
+var water_cells:={}
+var corridors:={}
+# Shared geometry revision, private reachability (each realm has its own gates).
+var changes:=[0]
+var checked:=-1
+var connected:={}
+
+
 const SPAWN := [Vector2i(17,20),Vector2i(19,20),Vector2i(20,18),Vector2i(20,16)]
 const START := [Vector2i(13,19),Vector2i(16,23),Vector2i(20,14)]
 const NAMES := ["Timber","Stone","Gold","Food"]
@@ -19,14 +34,68 @@ var flowers := {}
 func river(x: float) -> float:
 	return 11.0 + sin(x*0.44 + seed_value%4)*1.25
 
-func water(p: Vector2i) -> bool:
-	if p.y>28: return absf(p.y-river(p.x)-22.)<1.34 and abs(p.x-27)>1 and abs(p.x-43)>1
-	if p in START: return false
-	return absf(p.y-river(p.x)) < 1.34 and abs(p.x-13)>1 and abs(p.x-27)>1
+func water(p:Vector2i)->bool:
+	return water_cells.has(p)
 
-func _init(value: int) -> void:
+# Signed shoreline distance in cells. The renderer samples the same field.
+func shore(p:Vector2)->float:
+	var d:=9.
+	if layout==0:
+		var south:=p.y>extent*.47
+		var bank:=river(p.x)+(extent*.55-11. if south else 0.)
+		var ford:=minf(absf(p.x-(extent-17. if south else 13.)),absf(p.x-extent*.45))
+		d=maxf(absf(p.y-bank)-1.34,1.41-ford)
+	elif layout==3:
+		d=(.25-marsh.get_noise_2d(p.x,p.y))*8.
+	else:
+		for lake in lakes:
+			d=minf(d,p.distance_to(Vector2(lake.x,lake.y))-lake.z)
+		d+=marsh.get_noise_2d(p.x,p.y)*1.7
+	if d<2.:
+		for seat in seats:
+			d=maxf(d,(6.25 if seat==HOME else 8.4)-p.distance_to(seat))
+		if layout or extent!=SIZE or seats.size()==3:
+			# A broad causeway links every start to the interior.
+			for seat in seats:
+				var a:=Vector2(seat)
+				var b:=Vector2.ONE*extent*.5
+				d=maxf(d,1.65-p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b)))
+	return d
+
+func _init(value:int,side:int=SIZE,style:int=0,opponents:int=1,shared:RefCounted=null)->void:
 	seed_value=value
-	grid.region=BOUNDS
+	extent=side
+	layout=style
+	bounds=Rect2i(0,0,side,side)
+	if opponents==2:
+		seats.append(Vector2i(side-11,15))
+		seats.append(Vector2i(roundi(side*.53),side-11))
+	else:
+		seats.append(Vector2i(side-11,side-11))
+	marsh.seed=value
+	marsh.frequency=.073
+	if shared:
+		grid=shared.grid
+		changes=shared.changes
+		nodes=shared.nodes
+		water_cells=shared.water_cells
+		lakes=shared.lakes
+		return
+	var features:=RandomNumberGenerator.new()
+	features.seed=value+31
+	if style==1 or style==2:
+		for i in (5 if style==1 else 9):
+			var center:=Vector2.ONE*side*.5+Vector2.from_angle(i*2.4+value%7)*side*features.randf_range(.18,.43)
+			lakes.append(Vector3(center.x,center.y,side*features.randf_range(.07,.145)*(1. if style==1 else .48)))
+	if style or side!=SIZE or opponents==2:
+		for seat in seats:
+			var start:=Vector2(seat)
+			var end:=Vector2.ONE*side*.5
+			for i in side:
+				var cell:=Vector2i(start.lerp(end,i/float(side)).round())
+				for x in range(-1,2):
+					for y in range(-1,2): corridors[cell+Vector2i(x,y)]=true
+	grid.region=bounds
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
@@ -35,18 +104,23 @@ func _init(value: int) -> void:
 	var forest:=FastNoiseLite.new()
 	forest.seed=value
 	forest.frequency=0.105
-	for x in SIZE:
-		for y in SIZE:
+	for x in extent:
+		for y in extent:
 			var p:=Vector2i(x,y)
+			if shore(Vector2(p))<0.: water_cells[p]=true
 			if water(p) or (abs(x-18)<=1 and abs(y-18)<=1):
 				grid.set_point_solid(p)
 				continue
 			if rng.randf()<0.12:
 				flowers[p]=rng.randf_range(10,20)
 			# Keep the fords and a guaranteed ring around the starting economy clear.
-			if p.distance_to(HOME)<6.3 or abs(x-13)<=1 or abs(x-27)<=1 or y==18 or abs(y-44)<=1 or abs(x-43)<=1:
-				continue
-			if forest.get_noise_2d(x,y)>0.14 and rng.randf()<0.77:
+			if p.distance_to(HOME)<6.3 or corridors.has(p): continue
+			if corridors.is_empty():
+				if abs(x-13)<=1 or abs(x-27)<=1 or y==18 or abs(y-44)<=1 or abs(x-43)<=1: continue
+			elif layout==0:
+				var south:=y>extent*.47
+				if absf(y-river(x)-(extent*.55-11. if south else 0.))<4. and minf(absf(x-(extent-17. if south else 13.)),absf(x-extent*.45))<2.: continue
+			if forest.get_noise_2d(x,y)>(.025 if layout==2 else (.26 if layout==1 else .14)) and rng.randf()<0.77:
 				add_node(p,0,rng.randi_range(2,3))
 			elif rng.randf()<0.052:
 				var k:=rng.randi_range(1,2)
@@ -102,7 +176,7 @@ func reveal(sources:Array)->void:
 				var half:=floori(sqrt(radius*radius-x*x))
 				for y in range(-half,half+1):
 					var p:=center+Vector2i(x,y)
-					if BOUNDS.has_point(p): area[p]=true
+					if bounds.has_point(p): area[p]=true
 		next[key]=area
 		visible.merge(area)
 	explored.merge(visible)
@@ -116,6 +190,38 @@ func can_step(a:Vector2i,b:Vector2i)->bool:
 	if a.x==b.x or a.y==b.y: return true
 	return not blocked(Vector2i(a.x,b.y)) and not blocked(Vector2i(b.x,a.y))
 
+func block(p:Vector2i,solid:=true)->void:
+	grid.set_point_solid(p,solid)
+	changes[0]+=1
+
+func open_gate(p:Vector2i)->void:
+	gates[p]=true
+	checked=-1
+
+# A closed curtain can strand an entire attacking army. Cache the reachable
+# side after the first failed search instead of running A* to every Hall edge.
+func remember_area(from:Vector2i)->void:
+	connected.clear()
+	checked=changes[0]
+	var todo:Array[Vector2i]=[from]
+	connected[from]=true
+	var i:=0
+	while i<todo.size():
+		var p:=todo[i]
+		i+=1
+		for dir in [Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]:
+			var q:Vector2i=p+dir
+			if bounds.has_point(q) and not connected.has(q) and not grid.is_point_solid(q):
+				connected[q]=true
+				todo.append(q)
+
+func partial(a:Vector2i,b:Vector2i)->Array:
+	for gate in gates: grid.set_point_solid(gate,false)
+	var path:=grid.get_id_path(a,b,true)
+	for gate in gates: grid.set_point_solid(gate,true)
+	if path.size()<2: return []
+	return path
+
 func route(a:Vector2i,b:Vector2i,radius:int)->Array:
 	# Synchronous, no yields. Only the querying realm's completed gates open.
 	if gates.is_empty(): return find_route(a,b,radius)
@@ -125,17 +231,19 @@ func route(a:Vector2i,b:Vector2i,radius:int)->Array:
 	return path
 
 func find_route(a: Vector2i,b: Vector2i,radius: int) -> Array:
-	if not BOUNDS.has_point(b):
+	if not bounds.has_point(b):
 		return []
 	var choices:Array[Vector2i]=[]
 	for x in range(-radius,radius+1):
 		for y in range(-radius,radius+1):
 			var p:=b+Vector2i(x,y)
-			if BOUNDS.has_point(p) and not grid.is_point_solid(p):
+			if bounds.has_point(p) and not grid.is_point_solid(p):
 				choices.append(p)
 	choices.sort_custom(func(l:Vector2i,r:Vector2i)->bool: return a.distance_squared_to(l)<a.distance_squared_to(r))
 	for p in choices:
+		if checked==changes[0] and connected.has(a)!=connected.has(p): continue
 		var path:=grid.get_id_path(a,p)
-		if path.size():
-			return path
+		if path.size(): return path
+		if not grid.is_point_solid(a) and (checked!=changes[0] or not connected.has(a)):
+			remember_area(a)
 	return []

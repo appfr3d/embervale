@@ -4,7 +4,7 @@ const FIELDS=["levels","upgrades","units","bank","earned","ticks","cap","won","f
 const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
-	var data:={"restoring":s.restoring,"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
+	var data:={"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -12,13 +12,16 @@ static func pack(s:RefCounted)->Dictionary:
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":7,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"version":8,"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
+	if s.third: data.third=pack(s.third)
 	f.store_var(data)
 	f.flush()
 	return f.get_error()==OK
 
 static func restore(s:RefCounted,data:Dictionary)->void:
+	s.memory_owner=data.get("owners",{})
+	s.eliminated=data.get("eliminated",false)
 	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])
 	for key in MAP_FIELDS: s.map.set(key,data[key])
@@ -46,22 +49,28 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 			for p in s.levels:
 				if s.producer(p): s.rallies[p]=data.rally
 	for p in s.map.sites:
-		s.map.grid.set_point_solid(p)
-		if s.levels.has(p) and s.kind_at(p)=="Gate": s.map.gates[p]=true
+		s.map.block(p)
+		if s.levels.has(p) and s.kind_at(p)=="Gate": s.map.open_gate(p)
 	s.refresh()
 
 static func load_slot(slot:String)->Sim:
 	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
 	if not f: return null
 	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version") not in [5,6,7]: return null
-	var s:=Sim.new(data.seed)
+	if not data is Dictionary or data.get("version") not in [5,6,7,8]: return null
+	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2 if data.has("third") else 1)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
-	for p in s.map.nodes: s.map.grid.set_point_solid(p,false)
+	for p in s.map.nodes: s.map.block(p,false)
 	s.map.nodes=data.nodes
-	for p in s.map.nodes: s.map.grid.set_point_solid(p)
-	if s.rival:
-		s.rival.map.nodes=data.nodes
-		restore(s.rival,data.enemy)
-	restore(s,data.player)
+	for p in s.map.nodes: s.map.block(p)
+	# A survivor may have built over the footprint of a fallen Hall.
+	# Release all old footprints before applying any surviving sites.
+	var records:=[data.player,data.get("enemy",{}),data.get("third",{})]
+	for side in s.sides():
+		if records[side.seat].get("eliminated",false):
+			for x in range(-1,2):
+				for y in range(-1,2): s.map.block(side.home+Vector2i(x,y),false)
+	for side in s.sides():
+		side.map.nodes=data.nodes
+		restore(side,records[side.seat])
 	return s

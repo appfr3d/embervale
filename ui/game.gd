@@ -54,6 +54,10 @@ func _ready()->void:
 	hud.faction=settings.get_value("game","realm",0)
 	hud.opponent=settings.get_value("game","foe",1)
 	hud.difficulty=settings.get_value("game","difficulty",1)
+	hud.map_choice=clampi(settings.get_value("game","map",0),0,4)
+	hud.size_choice=clampi(settings.get_value("game","size",0),0,2)
+	hud.foes=clampi(settings.get_value("game","foes",1),1,2)
+	fresh_seed=randi_range(1,99999)
 	hud.setup=true
 	preview_realm()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -73,6 +77,9 @@ func persist()->void:
 	settings.set_value("game","realm",hud.faction)
 	settings.set_value("game","foe",hud.opponent)
 	settings.set_value("game","difficulty",hud.difficulty)
+	settings.set_value("game","map",hud.map_choice)
+	settings.set_value("game","size",hud.size_choice)
+	settings.set_value("game","foes",hud.foes)
 	settings.save("user://preferences.cfg")
 
 func chime(hz:int)->void:
@@ -144,7 +151,7 @@ func _process(delta:float)->void:
 					refresh_hud=true
 					choose([])
 					hud.box_mode=false
-					if sim.won: camera=project(sim.rival.home)
+					if sim.won: camera=project(sim.last_hall)
 					elapsed=0
 					break
 				elapsed=maxf(0.,elapsed-.05)
@@ -181,7 +188,7 @@ func choose(ids:Array,point:=Sim.NONE)->void:
 	candidate=Sim.NONE
 
 func navigate(p:Vector2)->void:
-	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*V.SIZE-Vector2(.5,.5)))
+	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
 	new_pending=false
@@ -190,6 +197,7 @@ func reset(s:Sim)->void:
 	redraw_needed=true
 	sim=s
 	hud.setup=false
+	hud.atlas_open=false
 	hud.palette=false
 	hud.inspect_result=false
 	choose([1])
@@ -229,6 +237,10 @@ func command(key:String)->void:
 			preview_realm()
 		elif key=="pause": hud.paused=not hud.paused
 		return
+	if key.begins_with("land"):
+		hud.map_choice=int(key[-1])
+		hud.atlas_open=false
+		return
 	if key.begins_with("realm"):
 		hud.faction=int(key[-1])
 		preview_realm()
@@ -256,14 +268,26 @@ func command(key:String)->void:
 			preview_realm()
 		"difficulty": hud.difficulty=(hud.difficulty+1)%5
 		"opponent":
-			hud.opponent=(hud.opponent+1)%3
-			if hud.opponent==hud.faction: hud.opponent=(hud.opponent+1)%3
+			if hud.foes==2:
+				hud.foes=1
+				hud.opponent=(hud.faction+1)%3
+			elif hud.opponent==(hud.faction+1)%3: hud.opponent=(hud.faction+2)%3
+			else: hud.foes=2
+		"map_options": hud.atlas_open=true
+		"size": hud.size_choice=(hud.size_choice+1)%3
+		"reroll": fresh_seed=randi_range(1,99999)
+		"map_back": hud.atlas_open=false
+		"random_map":
+			hud.map_choice=4
+			hud.atlas_open=false
 		"start","peace":
 			persist()
-			var match_state:=Sim.new(fresh_seed)
+			var style:=hud.map_choice if hud.map_choice<4 else fresh_seed%4
+			var match_state:=Sim.new(fresh_seed,V.SIZES[hud.size_choice],style,hud.foes if key=="start" else 1)
 			if key=="start":
 				match_state.start_war(hud.faction,hud.opponent)
 				match_state.rival.tactics.difficulty=hud.difficulty
+				if match_state.third: match_state.third.tactics.difficulty=hud.difficulty
 			else:
 				match_state.faction=hud.faction
 				match_state.side_color=Color(match_state.realm().color)
@@ -378,13 +402,25 @@ func command(key:String)->void:
 func pick_at(local:Vector2,right:=false)->Variant:
 	var hit:Variant=null
 	var hall:Variant=null
+	var tree:Variant=null
+	var site:Variant=null
+	var nearest:=INF
 	for i in range(picks.size()-1,-1,-1):
 		var item:Array=picks[i]
 		if not item[0].has_point(local): continue
 		if item[2]!=0:
 			if right and item[2]>0: continue
 			return item
-		var side:RefCounted=sim.rival if item[3] else sim
+		var side:RefCounted=item[4] if item.size()>4 else (sim.rival if item[3] else sim)
+		if not item[3] and sim.map.nodes.has(item[1]) and sim.map.nodes[item[1]].kind==0:
+			if tree==null: tree=item
+			continue
+		if not item[3] and sim.map.sites.get(item[1],Sim.BUILD_TIME)<Sim.BUILD_TIME:
+			var d:=local.distance_squared_to(project(item[1])-Vector2(0,10))
+			if d<nearest:
+				site=item
+				nearest=d
+			continue
 		if side!=null and item[1]==side.home:
 			var box:Rect2=item[0]
 			var uv:Vector2=(local-box.position)/box.size
@@ -392,8 +428,9 @@ func pick_at(local:Vector2,right:=false)->Variant:
 				hall=item
 			continue
 		if hit==null: hit=item
+	if site!=null: return site
 	if hit!=null: return hit
-	return hall
+	return hall if hall!=null else tree
 
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
@@ -415,6 +452,8 @@ func tap(point:Vector2,right:=false)->void:
 	var hit:Variant=pick_at(local,right)
 	# A tree canopy or adjacent post often overlaps a breach. Give an
 	# intentional tap on its ground tile priority over other scenery.
+	if sim.map.sites.get(p,Sim.BUILD_TIME)<Sim.BUILD_TIME and (hit==null or hit[2]==0):
+		hit=null
 	if sim.fell.has(p) and (hit==null or hit[2]==0):
 		choose([],p)
 		rubble_focus=true
@@ -426,13 +465,14 @@ func tap(point:Vector2,right:=false)->void:
 			rubble_focus=true
 			return
 		if hit[3]:
+			var enemy:RefCounted=hit[4]
 			if not selected.is_empty():
 				if selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
 					hud.say("Explorers scout. Send your army to attack.")
 					return
-				Sim.War.attack(sim,sim.rival,selected,-hit[2] if hit[2] else p)
-				hud.say("Attacking "+(sim.rival.kind_at(p) if not hit[2] else "enemy"))
-			elif sim.rival.health.has(p): hud.say("%s  •  %d HP"%[sim.rival.kind_at(p),sim.rival.health[p]])
+				Sim.War.attack(sim,enemy,selected,-hit[2] if hit[2] else p)
+				hud.say("Attacking "+(enemy.kind_at(p) if not hit[2] else "enemy"))
+			elif enemy.health.has(p): hud.say("%s  •  %d HP"%[enemy.kind_at(p),enemy.health[p]])
 			return
 		if hit[2]:
 			if not sim.units.has(hit[2]): return
@@ -446,7 +486,7 @@ func tap(point:Vector2,right:=false)->void:
 			last_tap=Time.get_ticks_msec()
 			chime(520)
 			return
-	if not V.BOUNDS.has_point(p): return
+	if not sim.map.bounds.has_point(p): return
 	var job:="Move"
 	if attack_move and selected.size():
 		Sim.War.march(sim,selected,p)
@@ -552,6 +592,7 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_SPACE: command("pause")
 			return
 		if hud.setup:
+			if e.keycode==KEY_ESCAPE: hud.atlas_open=false
 			if e.keycode==KEY_ENTER: command("start")
 			return
 		if e.keycode==KEY_ESCAPE:
