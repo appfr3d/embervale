@@ -14,21 +14,42 @@ func run()->void:
 	g.selected=[]
 	s.units[4].pos=Vector2(21,15)
 	s.units[4].prev=s.units[4].pos
-	for type in ["Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall"]:
+	for type in ["Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall","Gate","QuarterGate","HalfGate","OpenGate","LeftGate","LeftOpenGate","GateSite","WallSite","CottageSite","FarmSite","RangeSite","BarracksSite","StableSite","WatchtowerSite","ForgeSite"]:
+		s.units[3].pos=Vector2(20,18)
+		s.units[3].prev=s.units[3].pos
+		s.map.farms.clear()
+		s.gate_motion.clear()
 		s.structures.clear()
 		s.garrison.clear()
 		s.levels={s.home:1}
 		s.map.sites.clear()
 		var ps:=[Vector2i(22,18)]
 		if type=="Wall": ps=[Vector2i(22,16),Vector2i(22,17),Vector2i(22,18),Vector2i(22,19),Vector2i(23,19),Vector2i(24,19),Vector2i(18,22)]
+		if "Gate" in type or type=="WallSite":
+			var dir:=Vector2i.DOWN if type.begins_with("Left") else Vector2i.RIGHT
+			for n in [-2,-1,1,2]: ps.append(Vector2i(22,18)+dir*n)
+			var travel:=0.
+			if "Open" in type: travel=1.
+			if type=="HalfGate": travel=.5
+			if type=="QuarterGate": travel=.25
+			s.gate_motion[ps[0]]=Vector3(travel,travel,0.)
+			if "Open" in type:
+				s.units[3].pos=Vector2(22,18)
+				s.units[3].prev=s.units[3].pos
 		for p in s.health.keys():
 			if p!=s.home: s.health.erase(p)
 		for p in ps:
-			s.structures[p]="Watchtower" if type=="Occupied" else type
+			s.structures[p]="Watchtower" if type=="Occupied" else type.trim_suffix("Site")
+			if "Gate" in type or type=="WallSite":
+				s.structures[p]="Gate" if "Gate" in type and p==ps[0] else "Wall"
+			if type=="FarmSite": s.map.farms[p]=0
 			if type=="Occupied": s.garrison[p]=5
 			s.health[p]=s.capacity(p)
-			s.levels[p]=1
-			s.map.sites[p]=s.BUILD_TIME
+			if type.ends_with("Site") and (p==ps[0] or type=="WallSite"):
+				s.map.sites[p]=s.BUILD_TIME*.54
+			else:
+				s.levels[p]=1
+				s.map.sites[p]=s.BUILD_TIME
 		g.camera=g.project(Vector2(19,18))
 		g.zoom=2
 		g.update_view(0)

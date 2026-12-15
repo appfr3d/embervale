@@ -16,11 +16,12 @@ const REALMS=[
 ]
 const BUILDINGS={
 	"Wall":{"timber":5,"sprite":11,"beds":0,"hp":220},
-	"Cottage":{"timber":40,"sprite":25,"beds":4,"hp":190},
-	"Farm":{"timber":30,"sprite":28,"beds":0,"hp":165},
-	"Barracks":{"timber":40,"sprite":64,"beds":0,"hp":265,"train":"Guard"},
-	"Range":{"timber":40,"sprite":65,"beds":0,"hp":225,"train":"Archer"},
-	"Watchtower":{"timber":35,"stone":15,"sprite":66,"beds":0,"hp":235},
-	"Stable":{"timber":50,"sprite":67,"beds":0,"hp":245,"train":"Rider"},
-	"Forge":{"timber":45,"stone":10,"sprite":77,"beds":0,"hp":260,"train":"Ram"}
+	"Cottage":{"site":80,"timber":40,"sprite":25,"beds":4,"hp":190},
+	"Farm":{"site":81,"timber":30,"sprite":28,"beds":0,"hp":165},
+	"Barracks":{"site":82,"timber":40,"sprite":64,"beds":0,"hp":265,"train":"Guard"},
+	"Range":{"site":83,"timber":40,"sprite":65,"beds":0,"hp":225,"train":"Archer"},
+	"Watchtower":{"site":84,"timber":35,"stone":15,"sprite":66,"beds":0,"hp":235},
+	"Stable":{"site":85,"hall":2,"timber":50,"sprite":67,"beds":0,"hp":245,"train":"Rider"},
+	"Gate":{"timber":20,"sprite":87,"site":88,"beds":0,"hp":290},
+	"Forge":{"site":86,"hall":2,"timber":45,"stone":10,"sprite":77,"beds":0,"hp":260,"train":"Ram"}
 }

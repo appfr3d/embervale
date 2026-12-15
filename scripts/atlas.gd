@@ -7,14 +7,28 @@ func _init()->void:
 	var actions:=Image.load_from_file("res://art/actions.png")
 	var war:=Image.load_from_file("res://art/war.png")
 	var tiers:=Image.load_from_file("res://art/tiers.png")
+	var sites:=Image.load_from_file("res://art/sites.png")
+	var strikes:=Image.load_from_file("res://art/strikes.png")
 	var regions:Array=[]
-	var sheet:=Image.create(768,3840,false,Image.FORMAT_RGBA8)
-	for i in 80:
+	var sheet:=Image.create(1280,2240,false,Image.FORMAT_RGBA8)
+	for i in 108:
 		var s:=src.get_width()/4.0
 		var lo:=Vector2i(roundi(i%4*s),roundi((i/4)*s))
 		var hi:=Vector2i(roundi((i%4+1)*s),roundi((i/4+1)*s))
 		var tile:Image
 		if i<16: tile=src.get_region(Rect2i(lo,hi-lo))
+		elif i>=92:
+			var n:=i-92
+			var rows:=[0,293,610,902,1254]
+			var cols:=[0,312,616 if n>=12 else 632,954,1254]
+			lo=Vector2i(cols[n%4],rows[n/4])
+			hi=Vector2i(cols[n%4+1],rows[n/4+1])
+			tile=strikes.get_region(Rect2i(lo,hi-lo))
+		elif i>=89:
+			regions.append(Rect2i())
+			continue
+		elif i>=80:
+			tile=sites.get_region(Rect2i((i-80)%3*418,(i-80)/3*418,418,418))
 		elif i>=32:
 			var j:=i%16
 			lo=Vector2i(roundi(j%4*s),roundi((j/4)*s))
@@ -35,9 +49,9 @@ func _init()->void:
 				if minf(c.r,c.b)>c.g*1.4+0.09 and c.r>0.24:
 					tile.set_pixel(x,y,Color.TRANSPARENT)
 		tile=tile.get_region(tile.get_used_rect())
-		var factor:=188.0/maxi(tile.get_width(),tile.get_height())
+		var factor:=156.0/maxi(tile.get_width(),tile.get_height())
 		tile.resize(roundi(tile.get_width()*factor),roundi(tile.get_height()*factor),Image.INTERPOLATE_LANCZOS)
-		var dest:=Vector2i(i%4,i/4)*192+Vector2i((192-tile.get_width())/2,190-tile.get_height())
+		var dest:=Vector2i(i%8,i/8)*160+Vector2i((160-tile.get_width())/2,158-tile.get_height())
 		sheet.blit_rect(tile,Rect2i(Vector2i.ZERO,tile.get_size()),dest)
 		regions.append(Rect2i(dest,tile.get_size()))
 	sheet.save_png("res://art/sprites.png")

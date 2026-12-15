@@ -20,8 +20,26 @@ Godot 4.7.2 on the two-vCPU Linux Cloud workspace, native headless movement only
 The animated Web export completed the touch challenge in Chromium. The test checked for the settlement event and browser errors. Still test on Safari hardware before drawing conclusions about mobile frame rates. Native Movie Maker produced the 18-second H.264/AAC promo through scripts/film.sh and scripts/promo.sh.
 
 ## Conquest acceptance
-scripts/test.sh also checks the southern crossing, tests/defenses.gd, tests/conquest.gd and both shot lists. The defense fixture isolates a target and checks an empty tower, garrison fire, evacuation, wall blocking, queue persistence, fog and defeat. The conquest case runs ordinary player commands with no bonus stock. On seed 73, Slate Concord vs Easy Rowan Kin, five rams departed at 216 game seconds. The opponent had a wall and a stationed archer. The opposing hall fell to zero at 244 seconds with seven units trained and two lost.
+scripts/test.sh also checks the southern crossing, tests/defenses.gd, tests/conquest.gd and both shot lists. The defense fixture isolates a target and checks an empty tower, garrison fire, evacuation, wall blocking, queue persistence, fog and defeat. The conquest case runs ordinary player commands with no bonus stock. On seed 73, Slate Concord vs Easy Rowan Kin, five rams departed at 213 game seconds. The opponent had a wall and a stationed archer. The opposing hall fell to zero at 244 seconds with seven units trained and four lost.
 
 With the Web build served locally, run `python3 scripts/touch_smoke.py` for setup, construction and compact views. Run `python3 scripts/replay.py` to tap Watch, check for the victory event and inspect build/victory.png and build/ruins.png. Watch runs at a target 12×, subject to browser performance. Headless tests run as quickly as possible. Neither changes in-game production time.
 
-For a longer simulation run `godot --headless -s tests/rivals.gd`. Both sides use the same planner at Expert. Seeds 73, 42 and 109 ended after 626, 452 and 283 game seconds respectively, with both sides training troops and earning all four resources. These three duels are a stall check, not a statistical balance study.
+For a longer simulation run `godot --headless -s tests/rivals.gd`. Both sides use the same planner at Expert. Seeds 73, 42 and 109 ended after 499, 341 and 269 game seconds respectively, with both sides training troops and earning all four resources. These three duels are a stall check, not a statistical balance study.
+
+## Mobile and gate release
+Run `godot --headless -s tests/profile.gd` and `godot --headless -s tests/benchmark.gd` without concurrent browser or movie workloads. These sample runs on the same Linux Cloud computer compare commit 013dcf6 with this gate release. Each scenario ran once per build. Combat changes slightly changed the siege workload.
+
+| Native headless measurement | Prior | Updated |
+| --- | ---: | ---: |
+| Siege mean tick | 366 µs | 261 µs |
+| Siege p95 tick | 1165 µs | 717 µs |
+| Visibility rebuild at siege end | 734 µs | 307 µs |
+| 200 movers mean tick | 2.7 ms | 0.9 ms |
+| 500 movers mean tick | 5.8 ms | 2.4 ms |
+| 1000 movers mean tick | 11.7 ms | 4.5 ms |
+
+The sight cache trades some RAM for speed. Native memory increased by 623 KiB during the new siege, compared with 311 KiB previously. Run `godot --headless -s tests/soak.gd` for six victories with minute-by-minute save and reload followed by 30 minutes of peaceful simulation. The run covered 3264 game seconds and reported 26760 KiB of Godot static memory at the end of each siege. This measurement excludes graphics, browser overhead and other process allocations.
+
+Use `python3 scripts/profile_web.py` against the served build. Chromium with software WebGL, a simulated 844×390 viewport and device scale factor 3 reported a drawing buffer of 2532×1170 before and 844×390 after. The pixel count per frame fell by 89%. Browser callback timing is sensitive to the host load. These checks cannot establish device heat, Safari stability or the cause of the reported phone crash.
+
+Run `python3 scripts/gate_touch.py` to capture wall dragging, gate placement and autosave restoration. Check the screenshots under build/touch-*.png. tests/gates.gd checks permissions, crossed obstacles, animation, selection of defensive targets and resuming work. Use tests/animations.gd on a display to render each attack phase.

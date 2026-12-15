@@ -15,6 +15,23 @@ var muster:Array=[]
 var result:=""
 var targets:={}
 var garrison:={}
+# Vector3 stores previous and current hinge travel, then close deadline.
+# Traversal permission is independent from the door's visible angle.
+var gate_motion:={}
+func swing_gates()->void:
+	for p in map.gates:
+		var state:Vector3=gate_motion.get(p,Vector3.ZERO)
+		for u in units.values():
+			if u.job=="Garrison": continue
+			var d:float=u.pos.distance_squared_to(p)
+			if d<.83 or (d<6.25 and p in u.route):
+				state.z=ticks+10
+				break
+		state.x=state.y
+		state.y=move_toward(state.y,1.0 if state.z>ticks else 0.0,0.125)
+		gate_motion[p]=state
+
+
 var lines:={}
 func station(p:Vector2i,ids:Array)->String:
 	if not levels.has(p) or kind_at(p)!="Watchtower": return "Finish the tower first"
@@ -35,7 +52,9 @@ func wall_cells(start:Vector2i,end:Vector2i)->Array:
 	var cells:=[]
 	var d:=end-start
 	var step:=Vector2i(signi(d.x),0) if absi(d.x)>absi(d.y) else Vector2i(0,signi(d.y))
-	for n in mini(12,maxi(absi(d.x),absi(d.y))+1): cells.append(start+step*n)
+	for n in mini(12,maxi(absi(d.x),absi(d.y))+1):
+		var at:=start+step*n
+		if structures.get(at)!="Gate": cells.append(at)
 	return cells
 
 func fortify(ids:Array,cells:Array)->String:
@@ -47,6 +66,7 @@ func fortify(ids:Array,cells:Array)->String:
 	for p in cells:
 		map.grid.set_point_solid(p)
 		map.sites[p]=0.
+		fell.erase(p)
 		structures[p]="Wall"
 		health[p]=capacity(p)
 		bank[0]-=5
@@ -198,10 +218,21 @@ func train(role:String="Steward",at:Vector2i=NONE)->String:
 	queued=muster.size()
 	return role+" queued"
 
+func unlocked(kind:String)->bool:
+	return levels[home]>=BUILDINGS[kind].get("hall",1)
+
+func gate_flipped(p:Vector2i)->bool:
+	var weight:=0
+	for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+		if structures.get(p+d) in ["Wall","Gate"]: weight+=1 if d.x==0 else -1
+	return weight>0
+
 func valid(p:Vector2i,kind:String="Cottage")->bool:
-	if not map.visible.has(p) or map.grid.is_point_solid(p) or p.distance_to(home)<3: return false
+	if not map.visible.has(p) or p.distance_to(home)<3 or not unlocked(kind): return false
+	if kind=="Gate" and structures.get(p)=="Wall" and not upgrades.has(p): return true
+	if map.grid.is_point_solid(p): return false
 	for q in map.sites:
-		if p.distance_to(q)<2 and kind!="Wall" and kind_at(q)!="Wall": return false
+		if p.distance_to(q)<2 and kind not in ["Wall","Gate"] and kind_at(q) not in ["Wall","Gate"]: return false
 	for u in units.values():
 		if cell(u)==p: return false
 	if rival:
@@ -212,26 +243,31 @@ func valid(p:Vector2i,kind:String="Cottage")->bool:
 func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
 	var price:int=BUILDINGS[kind].timber
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
-	if conquest and kind in ["Forge","Stable"] and levels[home]<2: return "Upgrade the hall to level 2"
+	if not unlocked(kind): return "Upgrade the hall to level 2"
 	if not valid(p,kind) or ids.is_empty(): return "Choose open, visible ground"
 	if bank[0]<price: return "Need %d timber"%price
 	var stone:int=BUILDINGS[kind].get("stone",0)
 	if bank[1]<stone: return "Need %d stone"%stone
+	var replacing:bool=structures.get(p)=="Wall"
 	map.grid.set_point_solid(p)
 	var accessible:=false
 	for id in ids:
 		if map.route(cell(units[id]),p,1).size(): accessible=true
 	if not accessible:
-		map.grid.set_point_solid(p,false)
+		map.grid.set_point_solid(p,replacing)
 		return "Site out of reach"
 	bank[1]-=stone
+	if replacing: levels.erase(p)
+	fell.erase(p)
 	structures[p]=kind
 	health[p]=capacity(p)
 	bank[0]-=price
 	if kind=="Farm": map.farms[p]=0
 	map.sites[p]=0.0
 	for u in units.values():
-		if p in u.route: plan(u)
+		if p in u.route:
+			if targets.has(u.id): u.route=[]
+			else: plan(u)
 	order(ids,"Build",p)
 	return "Foundation placed"
 
@@ -243,6 +279,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 		if u.role!="Steward" and job in ["Gather","Build","Deliver"]: continue
 		if u.job=="Garrison": continue
 		lines.erase(id)
+		u.erase("defense")
 		targets.erase(id)
 		if job=="Deliver" and u.load==0: continue
 		if job=="Gather" and (not map.nodes.has(p) or not map.visible.has(p)): continue
@@ -360,12 +397,12 @@ func economy()->void:
 					u.goal=next
 					plan(u)
 					break
-		if u.job in ["Idle","Hold","Garrison"]: continue
+		if u.job in ["Idle","Hold","Garrison"] or (u.has("defense") and u.route.is_empty()): continue
 		if not u.route.is_empty():
 			var before:=cell(u)
 			var dest:=Vector2(u.route[0])
 			if dest.x!=u.pos.x or dest.y!=u.pos.y: u.left=dest.x-u.pos.x<dest.y-u.pos.y
-			if map.grid.is_point_solid(Vector2i(dest)):
+			if not map.can_step(before,Vector2i(dest)):
 				if targets.has(u.id): u.route=[]
 				else: plan(u)
 				continue
@@ -398,10 +435,12 @@ func economy()->void:
 			if map.sites[u.goal]>=BUILD_TIME:
 				var kind:=kind_at(u.goal)
 				levels[u.goal]=1
+				if kind=="Gate": map.gates[u.goal]=true
 				cap+=BUILDINGS[kind].beds
 				event=kind+" complete"
 				dirty=true
 		else: idle(u)
+	if not map.gates.is_empty(): swing_gates()
 	if dirty: refresh()
 	if not conquest and not won and units.size()>=6 and earned.min()>=20:
 		won=true

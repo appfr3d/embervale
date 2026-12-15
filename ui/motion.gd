@@ -40,3 +40,13 @@ static func leaves(canvas:CanvasItem,at:Vector2,age:float)->void:
 		var t:=fposmod(age/45.+i/3.,1.)
 		var leaf:=at+Vector2(cos(i+t*5.)*13.+t*12.,t*40.)
 		canvas.draw_rect(Rect2(leaf.round(),Vector2(3,2)),Color(.93,.81,.24,1.-t))
+
+const ATTACK_START={"Steward":92,"Guard":96,"Archer":100,"Rider":104}
+const ATTACK_HEIGHT=[35,39,32,33,37,44,34,36,36,36,37,37,47,52,42,47]
+const ATTACK_SHIFT=[2,-3,6,5,1,-1,10,6,3,5,7,6,0,0,5,1]
+
+static func attack_pose(u:Dictionary,delay:int)->int:
+	if not u.cool or not ATTACK_START.has(u.role) or u.route.size(): return -1
+	var t:int=delay-u.cool
+	if t>=12: return -1
+	return ATTACK_START[u.role]+mini(3,t/3)

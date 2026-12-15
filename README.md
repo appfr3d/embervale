@@ -10,8 +10,10 @@ Choose a realm and tap **Start conquest**. Destroy the rival hall before losing 
 1. Select a steward, tap **Build → Farm**, tap clear ground and confirm. Use another steward to build a cottage. A finished farm yields 10 food every 10 game seconds. A cottage adds four beds.
 2. Send stewards to trees, stone and gold. **Scout** selects the explorer. Cross the southern river at an open ford to find the rival. The minimap is a square projection of the tilted map. The enemy settlement is toward its lower right.
 3. Build a barracks for guards or a range for archers. Select the finished building to recruit. Guards counter riders, riders counter archers and archers counter guards. All production shares one queue.
-4. Choose **Wall** and drag a line of up to 12 posts. Confirm the timber total. Leave a gap for your troops. Build a watchtower for 35 timber and 15 stone. Select an archer and tap the tower to staff it. An empty tower grants vision only. Select an occupied tower to release the archer.
+4. Choose **Wall** and drag a line of up to 12 posts. Confirm the timber total. Choose **Build → Gate** and tap a wall segment or open ground. The gate costs 20 timber. A wall dragged across a gate skips it. Doors swing for friendly traffic and enemies stay blocked even during passage. Build a watchtower for 35 timber and 15 stone. Select an archer and tap the tower to staff it. An empty tower grants vision only. Select an occupied tower to release the archer.
 5. Upgrade the hall to level two to build a stable for riders or forge for rams. Rams cost 35 timber, 20 gold and 30 food. Protect them with guards. Tap **Army** to select field troops and **Advance** to engage en route. Tap the visible enemy hall to focus the assault. Hold keeps units within their attack range.
+
+Stewards automatically defend against visible enemies up to three cells away, then resume interrupted work. They will not automatically leave through gates or strike through walls. Locked buildings show their Hall requirement. Red cost numbers mean a resource is short.
 
 Slate Concord has durable guards and halls. Rowan Kin gathers timber quickly and has stronger archers and longer sight. Saffron Host has faster riders and explorers and stronger riders. Five difficulty settings change AI production and attack schedules, with identical starting banks.
 
@@ -27,7 +29,7 @@ Tap the flagged timber hall and train two stewards for 30 food each. Deliver at 
 * Tap or click a steward, then tap a destination or resource. Right-click also orders. Double-tap for nearby units of the same type. With the hall selected, tap open land for a rally point.
 * Drag to pan, pinch or scroll to zoom. Tap or drag on the minimap. Use Select then drag a rectangle, or Shift-drag. Shift-click toggles selection. Ctrl + number stores a group. Number recalls it.
 * Arrows pan. H jumps home. I cycles idle workers. F plans a farm. B opens construction in conquest or plans a peaceful cottage. D sends cargo home. Space pauses while keeping orders open. Escape cancels placement or opens the menu. F3 shows paths, obstacles and counters.
-* The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every minute of game time. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
+* On touch devices leaving the game requests a pause and autosave. Use **Resume** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every minute of game time. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
 
 ## Run on x86-64 Linux
 From this directory with bash, curl, unzip, sha256sum, Python 3 and Git installed, run

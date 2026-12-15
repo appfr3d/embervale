@@ -8,7 +8,7 @@ const CELLS=preload("res://art/regions.gd").CELLS
 # One logical width per sprite. Preserve the source aspect ratio at every zoom.
 const WIDTHS=[188,101,87,68,66,68,112,16,20,28,26,94,18,18,18,18,
 	64,83,93,67,78,75,157,165,175,93,107,114,106,116,123,0,
-	87,78,94,79,90,72,84,76,60,63,74,58,73,52,62,77]+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]+[124,115,90,116,24,30,27,51,25,35,34,54,57,105,145,40]
+	87,78,94,79,90,72,84,76,60,63,74,58,73,52,62,77]+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]+[124,115,90,116,24,30,27,51,25,35,34,54,57,105,145,40,94,106,124,115,84,116,105,65,65,0,0,0]
 
 func height(i:int)->float:
 	return float(WIDTHS[i])*CELLS[i].size.y/CELLS[i].size.x
@@ -32,6 +32,8 @@ var screen:=Vector2.ZERO
 var material_ground:=ShaderMaterial.new()
 var fog:=ImageTexture.new()
 var revision:=-1
+var mask:=Image.create(V.SIZE,V.SIZE,false,Image.FORMAT_R8)
+var mini:=Image.create(V.SIZE,V.SIZE,false,Image.FORMAT_RGBA8)
 var picks:Array=[]
 var debug:=false
 var minimap:=ImageTexture.new()
@@ -69,8 +71,7 @@ func zoom_at(point:Vector2,amount:float)->void:
 
 func refresh_fog()->void:
 	revision=sim.sight_version
-	var mask:=Image.create(V.SIZE,V.SIZE,false,Image.FORMAT_R8)
-	var mini:=Image.create(V.SIZE,V.SIZE,false,Image.FORMAT_RGBA8)
+	mask.fill(Color.BLACK)
 	mini.fill(INK)
 	for p in sim.map.explored:
 		var live:bool=sim.map.visible.has(p)
@@ -80,8 +81,12 @@ func refresh_fog()->void:
 		if sim.vision_nodes.has(p):
 			c=Color.GRAY if sim.vision_nodes[p]==4 else (GOLD if sim.vision_nodes[p]==5 else Color("326040"))
 		mini.set_pixelv(p,c if live else c.darkened(.55))
-	fog.set_image(mask)
-	minimap.set_image(mini)
+	if fog.get_width()==0:
+		fog.set_image(mask)
+		minimap.set_image(mini)
+	else:
+		fog.update(mask)
+		minimap.update(mini)
 	material_ground.set_shader_parameter("sight",fog)
 	material_ground.set_shader_parameter("phase",float(sim.map.seed_value%4))
 
@@ -89,6 +94,7 @@ func update_view(delta:float)->void:
 	if screen!=get_viewport_rect().size: resize()
 	if sim.sight_version!=revision: refresh_fog()
 	camera=project(inverse(camera).clamp(Vector2.ZERO,Vector2.ONE*(V.SIZE-1)))
+	material_ground.set_shader_parameter("water_time",float(sim.ticks)/20.)
 	scale=Vector2.ONE*zoom
 	position=(screen/2-camera*zoom).round()
 	marker=maxf(0,marker-delta)
@@ -119,34 +125,46 @@ func _draw()->void:
 		if u.route.is_empty() and u.job in ["Gather","Build"]: active[u.goal]=u.id
 	var view:=Rect2(camera-screen/(2*zoom),screen/zoom).grow(200)
 	var world:=sim.map
-	for p in world.explored:
-		var pos:=project(p)
-		if not view.has_point(pos): continue
-		var live:bool=world.visible.has(p)
-		if sim.vision_nodes.has(p):
-			things.append([pos.y,pos,sim.vision_nodes[p],p,0,live])
-		elif world.flowers.has(p) and absf(p.y-world.river(p.x))<2.5 and not world.grid.is_point_solid(p):
-			var w:float=world.flowers[p]
-			sprite(7,pos,w,w,Color.WHITE if live else Color(.4,.4,.4))
-		if debug and world.grid.is_point_solid(p): diamond(p,Color.CORAL)
+	var corners:=[inverse(view.position),inverse(view.end),inverse(Vector2(view.position.x,view.end.y)),inverse(Vector2(view.end.x,view.position.y))]
+	var low:=Vector2i(maxi(0,floori(corners[0].x)),maxi(0,floori(corners[3].y)))
+	var high:=Vector2i(mini(V.SIZE,ceili(corners[1].x)+1),mini(V.SIZE,ceili(corners[2].y)+1))
+	for x in range(low.x,high.x):
+		for y in range(low.y,high.y):
+			var p:=Vector2i(x,y)
+			if not world.explored.has(p): continue
+			var pos:=project(p)
+			if not view.has_point(pos): continue
+			var live:bool=world.visible.has(p)
+			if sim.vision_nodes.has(p):
+				things.append([pos.y,pos,sim.vision_nodes[p],p,0,live])
+			elif world.flowers.has(p) and absf(p.y-world.river(p.x))<2.5 and not world.grid.is_point_solid(p):
+				var w:float=world.flowers[p]
+				sprite(7,pos,w,w,Color.WHITE if live else Color(.4,.4,.4))
+			if debug and world.grid.is_point_solid(p): diamond(p,Color.CORAL)
 	for side in [sim,sim.rival]:
 		if side==null: continue
 		var hostile:bool=side!=sim
 		for p in side.fell:
-			if world.visible.has(p):
+			if world.visible.has(p) and view.has_point(project(p)):
 				var at:=project(p)
 				sprite(78,at+Vector2(0,15),102,84)
 				Motion.smoke(self,at-Vector2(8,30),time)
 		for p in side.health:
 			if side.health[p]<=0 or (hostile and not world.visible.has(p)): continue
 			var pos:=project(p)
-			things.append([pos.y,pos,side.art_at(p) if side.levels.has(p) else 11,p,0,true,hostile])
+			if not view.has_point(pos): continue
+			var kind:String=side.kind_at(p)
+			var building:int=side.art_at(p) if side.levels.has(p) else Sim.BUILDINGS[kind].get("site",11)
+			things.append([pos.y,pos,building,p,0,true,hostile])
 		for u in side.units.values():
 			if u.job=="Garrison" or (hostile and not world.visible.has(side.cell(u))): continue
 			var pos:=project(u.prev.lerp(u.pos,blend))
-			var frame:int=Sim.ROLES[u.role].art
-			if u.role=="Steward": frame=Motion.pose(u,time)
-			elif frame!=76 and (u.cool>Sim.ROLES[u.role].delay-7 or (u.route.size() and int(time/4)%2==0)): frame+=4
+			if not view.has_point(pos): continue
+			var frame:int=Motion.attack_pose(u,Sim.ROLES[u.role].delay)
+			if frame<0:
+				frame=Sim.ROLES[u.role].art
+				if u.role=="Steward": frame=Motion.pose(u,time)
+				elif frame!=76 and u.route.size() and int(time/4)%2==0: frame+=4
 			things.append([pos.y+1,pos,frame,side.cell(u),-u.id if hostile else u.id,true,hostile])
 			if debug and not hostile:
 				var prev:=pos
@@ -159,7 +177,7 @@ func _draw()->void:
 		var i:int=item[2]
 		if i==11 and item.size()>6:
 			var owner_side:RefCounted=sim.rival if item[6] else sim
-			if owner_side.levels.has(item[3]) and owner_side.kind_at(item[3])=="Wall":
+			if owner_side.kind_at(item[3])=="Wall":
 				wall_shadow(owner_side,item[3],item[6])
 				if focus==item[3]: diamond(item[3],GOLD)
 				continue
@@ -179,15 +197,19 @@ func _draw()->void:
 		var hostile:bool=item.size()>6 and item[6]
 		var side:RefCounted=sim.rival if hostile else sim
 		var actor:Dictionary=side.units[absi(id)] if id else {}
-		var h:float=Motion.ACTION_HEIGHTS[i-48] if i>=48 and i<64 else height(i)
-		if i>=68 and id: h=47. if actor.role=="Rider" else (31. if i==76 else 37.)
+		var site:bool=not id and item.size()>6 and not side.levels.has(p)
+		var h:=0.
+		if i>=92: h=Motion.ATTACK_HEIGHT[i-92]
+		elif i>=48 and i<64: h=Motion.ACTION_HEIGHTS[i-48]
+		elif i>=68 and id: h=47. if actor.role=="Rider" else (31. if i==76 else 37.)
+		else: h=height(i)
 		var w:float=h*CELLS[i].size.x/CELLS[i].size.y if i>=48 else WIDTHS[i]
-		var wall:bool=not id and item.size()>6 and side.levels.has(p) and side.kind_at(p)=="Wall"
+		var wall:bool=i==11
 		if wall:
 			w=39
 			h=47
 		var lift:=0.
-		var flip:=false
+		var flip:bool=i in [87,88] and gate_mirror(side,p,hostile)
 		var color:=Color.WHITE if item[5] else Color(.42,.47,.54)
 		if i in [64,77]: color=Color(1.,.96,.87)
 		if hostile: color=Color(1,.68,.62)
@@ -195,7 +217,9 @@ func _draw()->void:
 		if id:
 			var u:Dictionary=actor
 			flip=u.left
-			if i>=68:
+			if i>=92:
+				base.x+=Motion.ATTACK_SHIFT[i-92]*(-1 if flip else 1)
+			elif i>=68:
 				lift=absf(sin(time*.34))*2.5 if u.route.size() else 0.
 				if u.cool>Sim.ROLES[u.role].delay-5: base.x+=-4 if flip else 4
 			elif i>=52:
@@ -205,8 +229,9 @@ func _draw()->void:
 			else: lift=roundf(sin(time*.14+id)*.7)
 			if id in selected:
 				draw_colored_polygon(PackedVector2Array([base+Vector2(-5,-47),base+Vector2(5,-47),base+Vector2(0,-41)]),GOLD)
-		elif i==6 or i in [28,29,30]: lift=-26.
+		elif i==6 or i in [28,29,30,81]: lift=-26.
 		elif wall: lift=-6.
+		elif i in [87,88]: lift=-8.
 		elif i>=64 or i in [0,1,11] or i in [22,23,24,25,26,27]: lift=-18.
 		elif i in [2,3] or i>=16: lift=-6.
 		else: lift=-9.
@@ -219,8 +244,13 @@ func _draw()->void:
 		var rect:=Rect2(base-Vector2(w/2,h+lift),Vector2(w,h))
 		if not id:
 			for sid in selected:
-				if item[0]>project(sim.units[sid].pos).y and rect.has_point(project(sim.units[sid].pos)-Vector2(0,18)): color.a=.48
-		if wall:
+				if sim.units.has(sid) and item[0]>project(sim.units[sid].pos).y and rect.has_point(project(sim.units[sid].pos)-Vector2(0,18)): color.a=.48
+		if i in [87,88] and not site:
+			var state:Vector3=side.gate_motion.get(p,Vector3.ZERO)
+			draw_gate(base,flip,color,lerpf(state.x,state.y,blend))
+		elif site and (wall or i==88):
+			timber_site(base,i==88,gate_mirror(side,p,hostile))
+		elif wall:
 			palisade(side,p,hostile)
 		elif not id and i>=32 and i<48:
 			sprite(i,Vector2(0,-lift),w,h,color,flip)
@@ -229,12 +259,14 @@ func _draw()->void:
 		else:
 			sprite(i,base-Vector2(0,lift),w,h,color,flip)
 		if i==66 and side.garrison.has(p):
-			sprite(70,base-Vector2(0,h*.48),18,23,color)
+			var archer:Dictionary=side.units.get(side.garrison[p],{})
+			var pose:=Motion.attack_pose(archer,Sim.ROLES.Archer.delay) if not archer.is_empty() else -1
+			sprite(70 if pose<0 else pose,base-Vector2(0,h*.48),20,23,color,archer.get("left",false))
 		if id and actor.load>0 and (i<52 or i>=64):
 			sprite(12+actor.kind,base+Vector2(-6 if flip else 6,-7-lift),14,14)
 		if not id and item[5]:
 			if active.has(p):
-				var debris:=Color("e5bd71") if i>=32 or i==11 else (GOLD if i==5 else Color("d4d8e5"))
+				var debris:=Color("e5bd71") if i>=32 or site else (GOLD if i==5 else Color("d4d8e5"))
 				Motion.chips(self,base-Vector2(0,10),phase,debris)
 			if i==5: Motion.sparkle(self,base-Vector2(9,20),maxf(0.,sin(time*.08+p.x)*8.-7.))
 			if i in [1,26,27]: Motion.smoke(self,base-Vector2(w*.29,h-20),time)
@@ -249,9 +281,10 @@ func _draw()->void:
 		if not id and sim.upgrades.has(p):
 			draw_rect(Rect2(base-Vector2(32,1),Vector2(64,6)),INK)
 			draw_rect(Rect2(base-Vector2(31,0),Vector2(62*(1.-float(sim.upgrades[p])/Sim.UPGRADE_TIME),4)),SKY)
-		if i==11 and not wall:
-			draw_rect(Rect2(base-Vector2(32,1),Vector2(64,6)),INK)
-			draw_rect(Rect2(base-Vector2(31,0),Vector2(62*side.map.sites[p]/Sim.BUILD_TIME,4)),GOLD)
+		if site:
+			var half:=14 if wall else 29
+			draw_rect(Rect2(base-Vector2(half,1),Vector2(2*half,6)),INK)
+			draw_rect(Rect2(base-Vector2(half-1,0),Vector2((2*half-2)*side.map.sites[p]/Sim.BUILD_TIME,4)),GOLD)
 		if sim.conquest and item.size()>6:
 			var life:float=actor.hp if id else side.health[p]
 			var maximum:float=actor.max_hp if id else side.capacity(p)
@@ -272,7 +305,7 @@ func _draw()->void:
 			Motion.sparkle(self,end,1.-absf(t-.65)*3.)
 	if sim.rival:
 		for p in sim.memory:
-			if world.visible.has(p): continue
+			if world.visible.has(p) or not view.has_point(project(p)): continue
 			if sim.memory[p]=="Wall":
 				for n in range(-2,3): post(project(p)+Vector2(n*5,n*3),30,true)
 				continue
@@ -282,10 +315,11 @@ func _draw()->void:
 		for p in wall_line:
 			diamond(p,GOLD if sim.valid(p,"Wall") else Color.RED)
 	elif placing and candidate!=Sim.NONE:
-		var tint:=Color("adff97") if sim.valid(candidate) else Color("ff6257")
+		var tint:=Color("adff97") if sim.valid(candidate,blueprint) else Color("ff6257")
 		diamond(candidate,tint)
 		var building:int=Sim.BUILDINGS[blueprint].sprite
-		sprite(building,project(candidate)+Vector2(0,26 if blueprint=="Farm" else 18),WIDTHS[building],height(building),Color(tint,.65))
+		if blueprint=="Gate": draw_gate(project(candidate),sim.gate_flipped(candidate),Color(tint,.65))
+		else: sprite(building,project(candidate)+Vector2(0,26 if blueprint=="Farm" else 18),WIDTHS[building],height(building),Color(tint,.65))
 
 func wall_shadow(side:RefCounted,p:Vector2i,hostile:bool)->void:
 	var at:=project(p)+Vector2(6,3)
@@ -303,9 +337,9 @@ func palisade(side:RefCounted,p:Vector2i,hostile:bool)->void:
 	for dir in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.UP,Vector2i.LEFT]:
 		var next:Vector2i=p+dir
 		if hostile and not sim.map.visible.has(next): continue
-		if not side.levels.has(next) or side.kind_at(next)!="Wall": continue
+		if side.structures.get(next) not in ["Wall","Gate"]: continue
 		links+=1
-		for n in range(1,4):
+		for n in range(1,3 if side.kind_at(next)=="Gate" else 4):
 			post(center.lerp(project(next),n/6.),30+n%2)
 	if links==0:
 		for n in [-2,-1,1,2]: post(center+Vector2(n*5,n*3),30)
@@ -325,3 +359,56 @@ func post(at:Vector2,height_px:int,memory:=false)->void:
 	draw_colored_polygon(PackedVector2Array([tip,tip-Vector2(0,6),tip+Vector2(3,0)]),Color("ab6631"))
 	draw_rect(Rect2(tip+Vector2(0,4+posmod(int(point.x+point.y),7)),Vector2(1,9)),Color("713321"))
 	draw_rect(Rect2(point-Vector2(4,9),Vector2(8,3)),Color("382935"))
+
+func draw_gate(at:Vector2,mirror:bool,tint:Color,travel:float=0.)->void:
+	# Rotate each leaf around its fixed post in map space. Project the hinge
+	# and free edge separately so the crossbars recede with the doors.
+	var sign_x:float=-1. if mirror else 1.
+	var theta:=smoothstep(0.,1.,travel)*2.23
+	var across:=Vector2(sign_x,RISE/32.)
+	var back:=Vector2(sign_x,-RISE/32.)
+	var atlas:=Vector2(SHEET.get_size())
+	var source:=Vector2(CELLS[87].position)
+	for leaf in [-1.,1.]:
+		var hinge:Vector2=at+Vector2(0,-2.5)+across*leaf*16.3
+		var end:Vector2=hinge+(back*sin(theta)-across*leaf*cos(theta))*16.5
+		var rise:=Vector2(0,40.)
+		var edge:=Vector2(0,35.)
+		var u:=36. if leaf<0 else 104.
+		var v:=124. if leaf<0 else 144.
+		var uv:=PackedVector2Array([(source+Vector2(u,v))/atlas,(source+Vector2(70,134))/atlas,(source+Vector2(70,66))/atlas,(source+Vector2(u,v-68))/atlas])
+		var light:=tint.darkened(.28*absf(sin(theta)))
+		draw_colored_polygon(PackedVector2Array([hinge-rise,end-rise,end-edge+Vector2.DOWN,hinge-edge+Vector2.DOWN]),Color("83411e")*light)
+		if absf(end.x-hinge.x)>.12:
+			draw_polygon(PackedVector2Array([hinge,end,end-edge,hinge-edge]),PackedColorArray([light]),uv,SHEET)
+		draw_line(end-rise,end,Color("492414")*tint,2.0)
+		draw_line(hinge-rise,end-rise,Color("edac52")*tint,1.25)
+	# Fixed lintel and jambs occlude the hinges as the leaves swing inward.
+	draw_set_transform_matrix(Transform2D(Vector2(1,-.24 if mirror else .24),Vector2.DOWN,at.round()))
+	sprite(88,Vector2(0,8),WIDTHS[88],height(88)*1.12,tint,mirror)
+	draw_set_transform(Vector2.ZERO)
+
+func gate_mirror(side:RefCounted,p:Vector2i,hostile:bool)->bool:
+	if not hostile: return side.gate_flipped(p)
+	var score:=0
+	for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT]:
+		if sim.map.visible.has(p+d) and side.structures.get(p+d) in ["Wall","Gate"]:
+			score+=1 if d.x==0 else -1
+	return score>0
+
+func timber_site(at:Vector2,gate:bool,mirror:bool)->void:
+	var axis:=Vector2(-1 if mirror else 1,.56)
+	var span:=17 if gate else 11
+	for n in [-1,1]:
+		var foot:Vector2=at+axis*n*span
+		var timber:=Vector2(0,40 if gate else 18)
+		draw_line(foot,foot-timber,Color("3e2318"),10)
+		draw_line(foot-Vector2(1,0),foot-timber-Vector2(1,0),Color("ae602e"),6)
+		draw_rect(Rect2(foot-timber-Vector2(5,2),Vector2(10,4)),Color("f0be70"))
+	if gate:
+		draw_line(at-axis*span-Vector2(0,32),at+axis*span-Vector2(0,5),Color("4e271c"),7)
+		draw_line(at-axis*span-Vector2(0,33),at+axis*span-Vector2(0,6),Color("d78543"),4)
+	for n in 3:
+		var root:=at+Vector2(-5,4-n*4)
+		draw_line(root-axis*12,root+axis*12,Color("542a1e"),5)
+		draw_line(root-axis*12-Vector2.UP,root+axis*12-Vector2.UP,Color("d58d4c"),2)

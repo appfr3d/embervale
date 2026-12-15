@@ -29,7 +29,7 @@ func advance()->void:
 		s.order([2],"Gather",V.START[1])
 	if tick%20==0:
 		if s.levels[s.home]==1 and s.levels.has(BARRACKS): s.upgrade(s.home)
-		if plans.size() and s.units.has(2) and s.units[2].job!="Build":
+		if plans.size() and s.units.has(2) and s.units[2].job not in ["Build","Defending"]:
 			var job:Array=plans[0]
 			if s.build([2],job[0],job[1])=="Foundation placed":
 				plans.pop_front()

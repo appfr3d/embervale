@@ -4,7 +4,7 @@ const FIELDS=["levels","upgrades","units","bank","earned","ticks","training","qu
 const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
-	var data:={}
+	var data:={"gate_motion":s.gate_motion}
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -19,9 +19,12 @@ static func save(s:Sim,slot:String)->bool:
 	return f.get_error()==OK
 
 static func restore(s:RefCounted,data:Dictionary)->void:
+	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])
 	for key in MAP_FIELDS: s.map.set(key,data[key])
-	for p in s.map.sites: s.map.grid.set_point_solid(p)
+	for p in s.map.sites:
+		s.map.grid.set_point_solid(p)
+		if s.levels.has(p) and s.kind_at(p)=="Gate": s.map.gates[p]=true
 	s.refresh()
 
 static func load_slot(slot:String)->Sim:

@@ -12,6 +12,6 @@
 
 ## Next acceptance gates after the first conquest build
 Use [progress](PROGRESS.md) for implemented portions. Prioritize these within the milestones above.
-1. Exercise tower evacuation, connected walls, open and closed gates and genuine multi-cell footprints with workers on both sides. Review each new structure separately before shipping.
+1. Keep tower, wall and gate regressions passing as multi-cell footprints are introduced. Review each new structure separately before shipping.
 2. Replace fixed scouting destinations with frontier scoring and route around unseen obstacles using last-known terrain. Expand the small AI duel sample into mirrored, multi-seed runs and inspect time to contact.
 3. Profile on physical Safari, then improve avoidance, selection and notification handling. Check real browser storage under backgrounding and rotation. Keep the existing skirmish, peaceful challenge and film scripts playable throughout.

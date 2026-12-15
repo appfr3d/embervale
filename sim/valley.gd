@@ -7,6 +7,8 @@ const START := [Vector2i(13,19),Vector2i(16,23),Vector2i(20,14)]
 const NAMES := ["Timber","Stone","Gold","Food"]
 var seed_value: int
 var nodes := {}
+# The common collision grid always has closed gates between route requests.
+var gates:={}
 var grid := AStarGrid2D.new()
 var visible := {}
 var explored := {}
@@ -80,18 +82,49 @@ func add_node(p: Vector2i,k: int,sprite: int) -> void:
 	nodes[p]={"kind":k,"sprite":sprite,"amount":[70,100,90][k]}
 	grid.set_point_solid(p)
 
-func reveal(sources: Array) -> void:
+# Cache only the disks used on the last refresh. Shared occupied cells
+# contribute one disk, and abandoned scouting positions leave the cache.
+var disks:={}
+func reveal(sources:Array)->void:
+	var next:={}
 	visible.clear()
-	for s in sources:
-		var r:int=s[1]
-		for x in range(-r,r+1):
-			for y in range(-r,r+1):
-				var p:Vector2i=s[0]+Vector2i(x,y)
-				if x*x+y*y<=r*r and BOUNDS.has_point(p):
-					visible[p]=true
-					explored[p]=true
+	for source in sources:
+		var center:Vector2i=source[0]
+		var radius:int=source[1]
+		var key:=Vector3i(center.x,center.y,radius)
+		if next.has(key): continue
+		var area:Dictionary
+		if disks.has(key):
+			area=disks[key]
+		else:
+			area={}
+			for x in range(-radius,radius+1):
+				var half:=floori(sqrt(radius*radius-x*x))
+				for y in range(-half,half+1):
+					var p:=center+Vector2i(x,y)
+					if BOUNDS.has_point(p): area[p]=true
+		next[key]=area
+		visible.merge(area)
+	explored.merge(visible)
+	disks=next
 
-func route(a: Vector2i,b: Vector2i,radius: int) -> Array:
+func blocked(p:Vector2i)->bool:
+	return grid.is_point_solid(p) and not gates.has(p)
+
+func can_step(a:Vector2i,b:Vector2i)->bool:
+	if blocked(b): return false
+	if a.x==b.x or a.y==b.y: return true
+	return not blocked(Vector2i(a.x,b.y)) and not blocked(Vector2i(b.x,a.y))
+
+func route(a:Vector2i,b:Vector2i,radius:int)->Array:
+	# Synchronous, no yields. Only the querying realm's completed gates open.
+	if gates.is_empty(): return find_route(a,b,radius)
+	for gate in gates: grid.set_point_solid(gate,false)
+	var path:=find_route(a,b,radius)
+	for gate in gates: grid.set_point_solid(gate,true)
+	return path
+
+func find_route(a: Vector2i,b: Vector2i,radius: int) -> Array:
 	if not BOUNDS.has_point(b):
 		return []
 	var choices:Array[Vector2i]=[]

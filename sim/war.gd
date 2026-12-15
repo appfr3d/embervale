@@ -58,6 +58,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		if s.units[id].role=="Explorer": continue
+		s.units[id].erase("defense")
 		s.idle(s.units[id])
 		s.targets[id]=key
 
@@ -66,6 +67,7 @@ static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		var u:Dictionary=s.units[id]
+		u.erase("defense")
 		s.targets.erase(id)
 		var end:=goal+Vector2i(n%3-1,n/3) if ids.size()>1 else goal
 		var path:Array=s.map.route(s.cell(u),end,0)
@@ -106,6 +108,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 			e.losses+=1
 			e.units.erase(key)
 			e.targets.erase(key)
+			e.lines.erase(key)
 			e.refresh()
 	else:
 		to=Vector2(key)
@@ -122,6 +125,8 @@ static func destroy(e:RefCounted,p:Vector2i)->void:
 	if e.garrison.has(p): e.station(p,[])
 	if e.kind_at(p)=="Cottage" and e.levels.has(p): e.cap-=4+2*(e.levels[p]-1)
 	for table in [e.levels,e.upgrades,e.health,e.structures,e.map.farms,e.map.sites]: table.erase(p)
+	e.map.gates.erase(p)
+	e.gate_motion.erase(p)
 	e.map.grid.set_point_solid(p,false)
 	for i in range(e.muster.size()-1,-1,-1):
 		if e.muster[i][1]==p:
@@ -159,16 +164,24 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 	for p in s.levels:
 		if not s.garrison.has(p) or s.ticks%16!=0: continue
 		var intruder:Variant=nearest(s,e,Vector2(p),8.,false)
-		if intruder!=null: hit(s,e,Vector2(p),intruder,16+s.levels[p]*3)
+		if intruder!=null:
+			var sentry:Dictionary=s.units[s.garrison[p]]
+			sentry.cool=R.ROLES.Archer.delay
+			var aim:Vector2=e.units[intruder].pos-Vector2(p)
+			sentry.left=aim.x<aim.y
+			hit(s,e,Vector2(p),intruder,16+s.levels[p]*3)
 	for id in s.units:
 		if e.health[e.home]<=0: return
 		var u:Dictionary=s.units[id]
 		u.cool=maxi(0,u.cool-1)
 		var stats:Dictionary=R.ROLES[u.role]
 		if u.role=="Explorer": continue
+		if u.role=="Steward" and (u.has("defense") or not s.targets.has(id)):
+			self_defense(s,e,u)
+			continue
 		if not s.targets.has(id):
 			if u.job not in ["Idle","March","Hold"] or (id+s.ticks)%5!=0: continue
-			var radius:float=stats.reach if u.job=="Hold" or u.role=="Steward" else stats.sight
+			var radius:float=stats.reach if u.job=="Hold" else stats.sight
 			var enemy:Variant=nearest(s,e,u.pos,radius,u.role!="Steward")
 			if enemy==null: continue
 			s.targets[id]=enemy
@@ -197,6 +210,9 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 				if stats.reach<2.:
 					if u.job=="Approach" and not u.route.is_empty(): continue
 					if u.pos.distance_to(pos)>reach and approach(s,u,target): continue
+		if target is int and reach<2. and u.pos.distance_to(pos)<=reach and not clear_line(s.map,s.cell(u),e.cell(e.units[target])):
+			s.targets.erase(id)
+			continue
 		if u.pos.distance_to(pos)>reach:
 			if u.job=="Hold":
 				s.targets.erase(id)
@@ -298,3 +314,75 @@ static func think(s:RefCounted,e:RefCounted)->void:
 				var goal:Vector2i=s.tactics.get("keep",Vector2i(43,30) if s.home==KEEP else Vector2i(43,39))
 				if s.map.visible.has(goal) and s.memory.has(goal): attack(s,e,[id],goal)
 				else: march(s,[id],goal)
+
+# Supercover the short path, including both cells at a diagonal corner.
+# Even a friendly gate counts as the boundary of a steward's defensive area.
+static func clear_line(m:RefCounted,a:Vector2i,b:Vector2i)->bool:
+	if m.grid.is_point_solid(a): return false
+	var d:Vector2i=(b-a).abs()
+	var step:Vector2i=(b-a).sign()
+	var x:=0
+	var y:=0
+	while x<d.x or y<d.y:
+		var delta:=(2*x+1)*d.y-(2*y+1)*d.x
+		if delta==0 and (m.grid.is_point_solid(a+Vector2i(step.x,0)) or m.grid.is_point_solid(a+Vector2i(0,step.y))): return false
+		if delta<=0:
+			a.x+=step.x
+			x+=1
+		if delta>=0:
+			a.y+=step.y
+			y+=1
+		if m.grid.is_point_solid(a): return false
+	return true
+
+static func resume_work(s:RefCounted,u:Dictionary)->void:
+	var task:Dictionary=u.defense
+	s.targets.erase(u.id)
+	u.erase("defense")
+	u.job=task.job
+	u.goal=task.goal
+	u.returning=task.returning
+	if u.job=="Hold": u.route=[]
+	else: s.plan(u)
+
+static func self_defense(s:RefCounted,e:RefCounted,u:Dictionary)->void:
+	if not u.has("defense"):
+		if (u.id+s.ticks)%5 or u.job not in ["Idle","Hold","Gather","Build","Deliver"]: return
+		var distance:float=R.ROLES.Steward.reach if u.job=="Hold" else 3.0
+		var best:=-1
+		for v in e.units.values():
+			var d:float=u.pos.distance_to(v.pos)
+			if d>distance or v.job=="Garrison" or not s.map.visible.has(e.cell(v)): continue
+			if not clear_line(s.map,s.cell(u),e.cell(v)): continue
+			distance=d
+			best=v.id
+		if best<0: return
+		u.defense={"job":u.job,"goal":u.goal,"returning":u.returning,"anchor":u.pos}
+		u.job="Defending"
+		u.returning=false
+		u.route=[]
+		s.targets[u.id]=best
+	var id:int=s.targets.get(u.id,-1)
+	var enemy:Dictionary=e.units.get(id,{})
+	if enemy.is_empty() or enemy.job=="Garrison" or not s.map.visible.has(e.cell(enemy)) or u.defense.anchor.distance_to(enemy.pos)>3.25 or not clear_line(s.map,s.cell(u),e.cell(enemy)):
+		resume_work(s,u)
+		return
+	if u.pos.distance_to(enemy.pos)>R.ROLES.Steward.reach:
+		if u.defense.job=="Hold":
+			resume_work(s,u)
+			return
+		if u.route.is_empty() or u.goal!=e.cell(enemy):
+			u.goal=e.cell(enemy)
+			# Use the closed grid and never take a detour through a gate.
+			var path:Array=s.map.find_route(s.cell(u),u.goal,0)
+			if path.is_empty() or path.size()>5:
+				resume_work(s,u)
+				return
+			if u.pos==Vector2(path[0]): path.pop_front()
+			u.route=path
+		return
+	u.route=[]
+	u.left=enemy.pos.x-u.pos.x<enemy.pos.y-u.pos.y
+	if not u.cool:
+		u.cool=R.ROLES.Steward.delay
+		hit(s,e,u.pos,id,R.ROLES.Steward.damage)

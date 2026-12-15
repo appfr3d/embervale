@@ -14,6 +14,10 @@ var last:=Vector2.ZERO
 var zone:=""
 var elapsed:=0.
 var audio:=AudioStreamPlayer.new()
+var sounds:={}
+var touch_screen:=false
+var suspended:=false
+var redraw_needed:=true
 var groups:Dictionary={}
 var last_tap:=0
 var new_pending:=false
@@ -24,7 +28,14 @@ var settings:=ConfigFile.new()
 
 func _ready()->void:
 	if OS.has_feature("web"):
-		get_window().content_scale_factor=maxf(1.,float(JavaScriptBridge.eval("window.devicePixelRatio || 1")))
+		touch_screen=bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0"))
+		var ratio:float=JavaScriptBridge.eval("document.querySelector('canvas').width / Math.max(1,document.querySelector('canvas').clientWidth)")
+		get_window().content_scale_factor=maxf(1.,roundf(ratio*100.)/100.)
+	else:
+		touch_screen=OS.has_feature("mobile")
+	if touch_screen:
+		Engine.max_fps=30
+		OS.low_processor_usage_mode=true
 	super()
 	settings.load("user://preferences.cfg")
 	hud.muted=settings.get_value("game","muted",false)
@@ -52,6 +63,10 @@ func persist()->void:
 
 func chime(hz:int)->void:
 	if hud.muted: return
+	if sounds.has(hz):
+		audio.stream=sounds[hz]
+		audio.play()
+		return
 	var stream:=AudioStreamWAV.new()
 	stream.mix_rate=16000
 	stream.format=AudioStreamWAV.FORMAT_8_BITS
@@ -61,10 +76,26 @@ func chime(hz:int)->void:
 		var t:=n/16000.
 		data[n]=int(32*sin(TAU*t*hz)*exp(-25*t)+16*sin(TAU*t*hz*1.5)*exp(-32*t))&255
 	stream.data=data
+	sounds[hz]=stream
 	audio.stream=stream
 	audio.play()
 
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if touch_screen and is_node_ready() and not suspended:
+			suspended=true
+			if not demo and not hud.setup and sim.result=="" and sim.ticks>0:
+				Storage.save(sim,"auto")
+				hud.paused=true
+	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
+		suspended=false
+		redraw_needed=true
+
 func _process(delta:float)->void:
+	if suspended: return
+	if touch_screen and (hud.setup or hud.palette or hud.menu or hud.paused or sim.result!=""):
+		if not redraw_needed and screen==get_viewport_rect().size and not boxing and hud.timeout<=0 and marker<=0 and not Input.get_vector("ui_left","ui_right","ui_up","ui_down"): return
+	redraw_needed=false
 	hud.timeout-=delta
 	if not hud.menu and not hud.setup and not hud.palette:
 		camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
@@ -93,7 +124,8 @@ func _process(delta:float)->void:
 			hud.say(sim.event)
 			if not demo: chime(880 if sim.won else 660)
 			sim.event=""
-	selected=selected.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
+	for i in range(selected.size()-1,-1,-1):
+		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison": selected.remove_at(i)
 	update_view(delta)
 	hud.box=Rect2(origin,last-origin).abs() if boxing else Rect2()
 	hud.queue_redraw()
@@ -143,7 +175,11 @@ func command(key:String)->void:
 		hud.faction=int(key[-1])
 		if hud.opponent==hud.faction: hud.opponent=(hud.faction+1)%3
 		return
+	if key.begins_with("locked:"):
+		hud.lock_notice=key.substr(7)+" needs Hall level "+str(Sim.BUILDINGS[key.substr(7)].hall)
+		return
 	if key.begins_with("plan:"):
+		if not sim.unlocked(key.substr(5)): return
 		blueprint=key.substr(5)
 		hud.palette=false
 		candidate=Sim.NONE
@@ -181,6 +217,7 @@ func command(key:String)->void:
 			if crew.is_empty(): hud.say("Select a steward to build")
 			else:
 				choose(crew)
+				hud.lock_notice=""
 				hud.palette=true
 		"army":
 			if sim.troops(false).is_empty(): hud.say("Train soldiers at a barracks or range")
@@ -265,6 +302,15 @@ func tap(point:Vector2,right:=false)->void:
 	if sim.result!="" or demo: return
 	if placing:
 		if blueprint=="Wall": wall_line=sim.wall_cells(p,p)
+		elif blueprint=="Gate" and sim.structures.get(p)!="Wall":
+			var at:=(point-screen/2)/zoom+camera
+			var best:=25.
+			for q in sim.structures:
+				if sim.kind_at(q)!="Wall": continue
+				var d:=at.distance_to(project(q)-Vector2(0,16))
+				if d<best:
+					p=q
+					best=d
 		candidate=p
 		return
 	var local:=(point-screen/2)/zoom+camera
@@ -368,6 +414,7 @@ func finish(point:Vector2,right:=false)->void:
 		elif hud.action(point)==zone: command(zone)
 
 func _input(e:InputEvent)->void:
+	redraw_needed=true
 	if e is InputEventScreenTouch:
 
 		if e.pressed:

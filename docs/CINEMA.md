@@ -16,3 +16,6 @@ Preflight with godot --headless --fixed-fps 30 cinema/stage.tscn -- cinema/valle
 
 ## Siege of the Southern Hall
 Run `scripts/film.sh cinema/siege.json`, then `scripts/promo.sh siege`. The output is build/Embervale-Siege.mp4, 18 seconds at 1280×720 and 30 fps with the original score. The siege uses the same paid orders as Watch Siege. A seek action takes the requested game second and fast-forwards by executing every intervening tick. Seek forward only. The edit cuts out long production intervals and accelerates some shots. This is Linux gameplay footage with the HUD hidden, suitable as a preview clip. Check platform-specific submission rules separately.
+
+## Gate close-up
+Use `xvfb-run -a godot --fixed-fps 30 --write-movie build/gate.avi cinema/passage.tscn` on headless Linux. The shot stages an existing wall and two travelers and issues actual move orders in both directions. It has no HUD or soundtrack. Encode with `ffmpeg -i build/gate.avi -an -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart build/Gate.mp4`.
