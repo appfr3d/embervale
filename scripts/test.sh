@@ -10,3 +10,5 @@ for test in suite defenses conquest; do
 done
 timeout 60 godot --headless --fixed-fps 30 cinema/stage.tscn -- cinema/valley.json 2>&1 | tee build/preflight.log
 if grep -E 'ERROR:|SCRIPT ERROR' build/preflight.log; then exit 1; fi
+timeout 60 godot --headless --fixed-fps 30 cinema/stage.tscn -- cinema/siege.json 2>&1 | tee build/siege-preflight.log
+if grep -E 'ERROR:|SCRIPT ERROR' build/siege-preflight.log; then exit 1; fi

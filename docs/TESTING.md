@@ -18,3 +18,10 @@ Godot 4.7.2 on the two-vCPU Linux Cloud workspace, native headless movement only
 | 1000 | 12.7 | 10.5 | 27.4 |
 
 The animated Web export completed the touch challenge in Chromium. The test checked for the settlement event and browser errors. Still test on Safari hardware before drawing conclusions about mobile frame rates. Native Movie Maker produced the 18-second H.264/AAC promo through scripts/film.sh and scripts/promo.sh.
+
+## Conquest acceptance
+scripts/test.sh also checks the southern crossing, tests/defenses.gd, tests/conquest.gd and both shot lists. The defense fixture isolates a target and checks an empty tower, garrison fire, evacuation, wall blocking, queue persistence, fog and defeat. The conquest case runs ordinary player commands with no bonus stock. On seed 73, Slate Concord vs Easy Rowan Kin, five rams departed at 216 game seconds. The opponent had a wall and a stationed archer. The opposing hall fell to zero at 244 seconds with seven units trained and two lost.
+
+With the Web build served locally, run `python3 scripts/touch_smoke.py` for setup, construction and compact views. Run `python3 scripts/replay.py` to tap Watch, check for the victory event and inspect build/victory.png and build/ruins.png. Watch runs at a target 12×, subject to browser performance. Headless tests run as quickly as possible. Neither changes in-game production time.
+
+For a longer simulation run `godot --headless -s tests/rivals.gd`. Both sides use the same planner at Expert. Seeds 73, 42 and 109 ended after 626, 452 and 283 game seconds respectively, with both sides training troops and earning all four resources. These three duels are a stall check, not a statistical balance study.

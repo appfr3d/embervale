@@ -76,6 +76,7 @@ func _process(delta:float)->void:
 				else: sim.step()
 				if sim.won and not previously_won: print("Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
+					placing=false
 					if sim.won: camera=project(sim.rival.home)
 					elapsed=0
 					break
@@ -175,7 +176,12 @@ func command(key:String)->void:
 			sim.order(selected,"Idle",Sim.NONE)
 			for id in selected: sim.units[id].job="Hold"
 		"release": hud.say(sim.station(focus,[]))
-		"build": hud.palette=true
+		"build":
+			var crew:=selected.filter(func(id:int)->bool:return sim.units[id].role=="Steward")
+			if crew.is_empty(): hud.say("Select a steward to build")
+			else:
+				choose(crew)
+				hud.palette=true
 		"army":
 			if sim.troops(false).is_empty(): hud.say("Train soldiers at a barracks or range")
 			else: choose(sim.troops(false))
@@ -273,6 +279,9 @@ func tap(point:Vector2,right:=false)->void:
 		p=hit[1]
 		if hit[3]:
 			if not selected.is_empty():
+				if selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
+					hud.say("Explorers scout. Send your army to attack.")
+					return
 				Sim.War.attack(sim,sim.rival,selected,-hit[2] if hit[2] else p)
 				hud.say("Attacking "+(sim.rival.kind_at(p) if not hit[2] else "enemy"))
 			elif sim.rival.health.has(p): hud.say("%s  •  %d HP"%[sim.rival.kind_at(p),sim.rival.health[p]])
@@ -291,6 +300,12 @@ func tap(point:Vector2,right:=false)->void:
 			return
 	if not V.BOUNDS.has_point(p): return
 	var job:="Move"
+	if attack_move and selected.size():
+		Sim.War.march(sim,selected,p)
+		attack_move=false
+		cursor=p
+		marker=1.
+		return
 	if p==V.HOME:
 		if not right:
 			command("hall")
@@ -312,12 +327,6 @@ func tap(point:Vector2,right:=false)->void:
 			marker=1
 			cursor=p
 		else: choose([],p)
-		return
-	if attack_move and job=="Move":
-		Sim.War.march(sim,selected,p)
-		attack_move=false
-		cursor=p
-		marker=1.
 		return
 	if sim.order(selected,job,p):
 		cursor=p

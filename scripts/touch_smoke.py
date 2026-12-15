@@ -23,6 +23,8 @@ with sync_playwright() as pw:
     tap(835,435)
     tap(770,700)
     shot("scaffold")
+    page.wait_for_timeout(3500)
+    shot("progress")
     page.set_viewport_size({'width':844,'height':390})
     shot("small")
     print(errors[:10])

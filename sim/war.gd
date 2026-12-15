@@ -54,7 +54,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 		if not enemy.units.has(key): return
 		cell=enemy.cell(enemy.units[key])
 	else: cell=key
-	if not s.map.visible.has(cell) and not s.memory.has(cell): return
+	if not s.map.visible.has(cell) and (key is int or not s.memory.has(cell)): return
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		if s.units[id].role=="Explorer": continue
@@ -114,6 +114,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 			s.razed+=1
 			e.fell[key]=e.ticks
 			if key!=e.home: destroy(e,key)
+			else: e.upgrades.erase(key)
 		elif key==e.home and e.ticks%3==0: e.event="Your hall is under attack!"
 	s.impacts.append([s.ticks,from,to])
 
@@ -129,6 +130,30 @@ static func destroy(e:RefCounted,p:Vector2i)->void:
 	e.queued=e.muster.size()
 	e.refresh()
 
+# Reserve melee positions on the accessible rim of a hall. Each participant
+# pays for one route when assigned, then follows it until arrival or blockage.
+static func approach(s:RefCounted,u:Dictionary,p:Vector2i)->bool:
+	var taken:={}
+	for other in s.units.values():
+		if other.id==u.id: continue
+		if other.job=="Approach": taken[other.goal]=true
+		elif other.route.is_empty(): taken[s.cell(other)]=true
+	var options:Array[Vector2i]=[]
+	for x in range(-2,3):
+		for y in range(-2,3):
+			if maxi(absi(x),absi(y))!=2: continue
+			var q:=p+Vector2i(x,y)
+			if not taken.has(q) and not s.map.grid.is_point_solid(q): options.append(q)
+	options.sort_custom(func(a:Vector2i,b:Vector2i)->bool:return u.pos.distance_squared_to(a)<u.pos.distance_squared_to(b))
+	for q in options:
+		var path:Array=s.map.route(s.cell(u),q,0)
+		if path.is_empty(): continue
+		u.goal=q
+		u.job="Approach"
+		u.route=path
+		return true
+	return false
+
 static func advance(s:RefCounted,e:RefCounted)->void:
 	while s.impacts.size() and s.impacts.front()[0]+8<s.ticks: s.impacts.pop_front()
 	for p in s.levels:
@@ -136,6 +161,7 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 		var intruder:Variant=nearest(s,e,Vector2(p),8.,false)
 		if intruder!=null: hit(s,e,Vector2(p),intruder,16+s.levels[p]*3)
 	for id in s.units:
+		if e.health[e.home]<=0: return
 		var u:Dictionary=s.units[id]
 		u.cool=maxi(0,u.cool-1)
 		var stats:Dictionary=R.ROLES[u.role]
@@ -166,7 +192,11 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 				s.targets.erase(id)
 				continue
 			pos=Vector2(target)
-			if target==e.home: reach+=1.4
+			if target==e.home:
+				reach+=1.4
+				if stats.reach<2.:
+					if u.job=="Approach" and not u.route.is_empty(): continue
+					if u.pos.distance_to(pos)>reach and approach(s,u,target): continue
 		if u.pos.distance_to(pos)>reach:
 			if u.job=="Hold":
 				s.targets.erase(id)

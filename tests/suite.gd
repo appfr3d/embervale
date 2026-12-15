@@ -17,6 +17,7 @@ func _init()->void:
 		for p in V.START:
 			check(world.nodes.has(p) and not world.route(V.SPAWN[0],p,1).is_empty(),"resource seed %d"%i)
 		check(world.route(V.SPAWN[0],Vector2i(13,5),0).size()>0,"ford %d"%i)
+		check(world.route(V.SPAWN[0],Vector2i(43,44),0).size()>0,"southern crossing %d"%i)
 	var s:=Sim.new()
 	var motion=preload("res://ui/motion.gd")
 	var actor:Dictionary=s.units[1].duplicate(true)

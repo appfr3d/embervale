@@ -74,6 +74,9 @@ func action(p:Vector2)->String:
 
 func _draw()->void:
 	zones.clear()
+	if setup:
+		dialog(game.sim)
+		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))
 		draw_rect(box,GOLD,false,2)
@@ -151,8 +154,9 @@ func _draw()->void:
 		for p in s.memory: draw_circle(origin+Vector2(p)*f,3,Color("eb6550"))
 		for u in s.rival.units.values():
 			if u.job!="Garrison" and s.map.visible.has(s.rival.cell(u)): draw_circle(origin+u.pos*f,2,Color("ff463d"))
-		if not watching: button("army",Rect2(w-pad-94,y,94,44),"Army %d"%s.troops(false).size())
-		if not watching: button("scout",Rect2(w-pad-94,y+51,94,44),"Scout")
+		var military_row:=row+top+8 if portrait else y
+		if not watching: button("army",Rect2(w-pad-94,military_row,94,44),"Army %d"%s.troops(false).size())
+		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
 		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(V.SIZE-1))*f)
@@ -179,12 +183,16 @@ func _draw()->void:
 	if game.placing:
 		title="New "+game.blueprint
 		status="Drag a line" if game.blueprint=="Wall" else "Tap a clear site"
+		if Sim.BUILDINGS[game.blueprint].has("stone"):
+			status="Requires %d stone"%Sim.BUILDINGS[game.blueprint].stone
 		face=Sim.BUILDINGS[game.blueprint].sprite
 		cmds=[["confirm","Build","%d timber"%(game.wall_line.size()*5 if game.blueprint=="Wall" else Sim.BUILDINGS[game.blueprint].timber)],["cancel","Cancel",""]]
 	elif game.selected.size():
 		var u:Dictionary=s.units[game.selected[0]]
 		face=8
 		title="Steward" if game.selected.size()==1 else "%d stewards"%game.selected.size()
+		if game.selected.any(func(id:int)->bool:return s.units[id].role!="Steward"):
+			title="%d selected"%game.selected.size()
 		status="Returning" if u.returning else str(u.job)
 		if u.load: status+="  •  %d/10 %s"%[u.load,V.NAMES[u.kind]]
 		elif u.job=="Idle": status+="  •  Tap a resource"
@@ -301,7 +309,16 @@ func dialog(s:Sim)->void:
 			var r:=Rect2(x+19+(i%4)*cell,y+(66+(i/4)*121)*unit,cell-5,114*unit)
 			frame(r,OAK)
 			var side:=55*unit
-			icon(def.sprite,r.get_center().x-side*.5,r.position.y+4,side)
+			if kind=="Wall":
+				for j in range(-3,4):
+					var foot:=Vector2(r.get_center().x+j*7*unit,r.position.y+(51+j*2)*unit)
+					var tip:=foot-Vector2(0,unit*(35 if j else 41))
+					draw_line(foot,tip,Color("321910"),9*unit)
+					draw_line(foot,tip,Color("b96e34"),6*unit)
+					draw_line(foot-Vector2(2,0),tip-Vector2(2,0),Color("ffc270"),2*unit)
+					draw_colored_polygon(PackedVector2Array([tip+Vector2(-4,0),tip-Vector2(0,7),tip+Vector2(4,0)]),Color("f2c07a"))
+					if j==0: draw_rect(Rect2(tip+Vector2(-5,5),Vector2(10,5)),s.side_color)
+			else: icon(def.sprite,r.get_center().x-side*.5,r.position.y+4,side)
 			label(kind,r.position.x+5,r.position.y+73*unit,r.size.x-10,16)
 			var cost:="%d wood"%def.timber if not def.has("stone") else "%dW %dS"%[def.timber,def.stone]
 			if kind in ["Stable","Forge"] and s.levels[s.home]<2: cost="Hall Lv 2"
@@ -332,6 +349,6 @@ func dialog(s:Sim)->void:
 		label(s.result,x,y+133*unit,w,34,GOLD)
 		label("The rival hall has fallen" if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
-		label("%d defeated     •     %d buildings razed"%[s.kills,s.razed],x+12,y+253*unit,w-24,16)
+		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
 		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"New match","",true)

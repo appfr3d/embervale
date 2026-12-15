@@ -1,28 +1,22 @@
-# Playable settlement release
-This records the implementation boundary. ROADMAP.md remains the backlog.
+# Playable conquest build
+[Roadmap](ROADMAP.md) tracks the broader design. This file describes what works now.
 
-| Milestone | State | Evidence and gaps |
+| Milestone | State | Evidence and limits |
 | --- | --- | --- |
-| 0 | Local pipeline ready | Git repository, pinned Godot, web templates, headless validation, private server and Pages workflow. No remote or public deployment. |
-| 1 | Playable | Isometric valley, illustrated atlas, touch and desktop input, pan, zoom, selection and HUD. Browser screenshots informed proportion, texture and glyph corrections. |
-| 2 | Playable subset | Timber, stone and gold journeys, farm-only food, cottages, construction, beds, training and rally. Missing depots, repair and garrison. |
-| 3 | Playable subset | Seeded river, clearings and fords, returning fog and minimap. One player, one size, no enemy memory. |
-| 4–5 | Pending | Military, walls, combat, autonomous opponents and conquest. The current objective is economic. |
-| 6 | Early | Four visual and functional levels on hall, cottages and farms. Factions and research pending. |
-| 7 | Partial | Three save slots, autosave, local sound and slot preference, menu, orders while paused and synthesized feedback. Full setup, match stats, animations, ambience and mixer pending. |
-| 8 | Early | Repeatable headless and browser checks. Benchmark harness added. No physical device sign-off. |
+| 0 | Local pipeline ready | Pinned Godot, tests, single-thread Web export, private server and Pages workflow. GitHub publication requires repository access. |
+| 1 | Playable | Illustrated 2D valley, pan, zoom, selection, minimap and touch HUD. |
+| 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, one shared training queue and rally point. No depots or manual repairs yet. |
+| 3 | Playable subset | Seeded 60×60 valley, two rivers, protected fords, independent returning fog, resource snapshots and last-seen structures. One layout family and fixed home regions. |
+| 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Gates, stone walls, patrol and projectile travel damage remain open. |
+| 5 | Playable | One NPC builds, scouts, trades resources for training and upgrades, defends and attacks. Hall destruction wins. Scripted victory and three AI duels completed. AI relies on known geography, building offsets and prioritized needs. |
+| 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. No full research, unique units, FFA or teams. |
+| 7 | Partial | Realm and opponent setup, persistent preferences, three saves and autosave, results and a replay. Extra settings, score history and full audio mixer pending. |
+| 8 | Early | Automated seed, defense, conquest, replay and browser checks. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
 
-## Known constraints
-* Units may overlap in transit or stack at destinations. A* requests are synchronous. Cottages and farms currently block one grid cell even though their artwork extends farther. Path costs and dynamic group steering are pending.
-* Forest and deposit art can overlap near edges. Picking uses rectangles and favors stewards. The fixed-size world and full explored-cell draw loop need profiling before map expansion. Water boundaries are smoothed visually but movement checks cell centers.
-* No battle, bot match or adversarial fog tests exist yet. Never interpret the gathering challenge as conquest. Start with obstacle and attack-order tests before building a hostile AI.
-* Web saves are best effort. Slot writes replace previous contents and schema 4 does not import old test builds. No background lifecycle recovery beyond autosaves. The preview origin can change.
-* The Chromium checks cover emulated touch, layouts and gameplay. Physical iPad Safari, safe areas, native packaging, store compliance, audio on devices and sustained performance remain open. Keep overscan margins in mind.
-* Commercial footage tooling and its separate, staged economy are documented in CINEMA.md. Review future captures after each change to paths or economy.
-
-## Next playable increment
-Add multi-cell building occupancy, a timber depot with real drop-offs and frontier worker reassignment. Then introduce a scout, defendable settlement and one visible enemy using the same rules. Keep each change gated on current economy, capture and Web tests.
-
-## Visual pass
-The latest visual pass uses two coherent forest families, a more overhead projection, corrected worker proportions and action cycles. Remaining work includes four-way direction sets, stronger variation in idle poses, precise per-building machinery such as rotating mill sails, and sync between sound and per-tool contact. The procedural water overlay still ripples during pause.
+## Constraints and next work
+* Units share paths and can overlap in transit. Hall assault positions are distributed, with no general local avoidance. A* uses the true collision grid even in fog. Improve frontier exploration and strategic target choice. Test path service budgets during large battles.
+* Most buildings occupy one logical cell despite overhanging art. Rectangular picking favors units. Add footprint masks, gate rules and repair before more fortification types. Follow [asset reviews](ASSET_REVIEWS.md) for visual debt.
+* Faction stats, accents and health bars differ. Main building art is shared and new military upgrades currently reuse their base sprite. Add more facings, death animations, work sounds and further tower occupancy cues. Water animation continues during pause.
+* Schema 5 rejects older saves. Browser storage depends on origin and can be evicted. No background recovery beyond autosave. Validate Safari storage, audio, gestures, safe areas and sustained performance on physical devices before release.
+* The demonstration re-simulates a strategy on seed 73. It is not a general recorder. Keep [cinematic shots](CINEMA.md) and pacing tests synchronized when changing balance.

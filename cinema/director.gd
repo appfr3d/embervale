@@ -11,7 +11,10 @@ func _ready()->void:
 	var args:=OS.get_cmdline_user_args()
 	var source:=args[0] if args.size() else "res://cinema/valley.json"
 	timeline=JSON.parse_string(FileAccess.get_file_as_string(source))
-	reset(Sim.new(int(timeline.seed)))
+	if timeline.get("replay","")=="siege":
+		demo=Siege.new()
+		reset(demo.s)
+	else: reset(Sim.new(int(timeline.seed)))
 	hud.setup=false
 	if timeline.has("stock"): sim.bank=timeline.stock.map(func(n:float)->int:return int(n))
 	choose([])
@@ -19,6 +22,15 @@ func _ready()->void:
 	hud.timeout=0
 
 func cue(a:Array)->void:
+	if a[1]=="seek":
+		var target:=roundi(a[2]*20.)
+		if not demo or target<sim.ticks:
+			push_error("Seek requires forward replay time")
+			get_tree().quit(1)
+			return
+		while sim.ticks<target and sim.result=="": demo.advance()
+		clock=0.
+		return
 	var p:=Vector2i(a[2],a[3]) if a.size()>=4 else Sim.NONE
 	var ids:Array=a[4].map(func(n:float)->int:return int(n)) if a.size()>4 else []
 	var response:=""
@@ -47,9 +59,10 @@ func _process(_delta:float)->void:
 		next_action+=1
 	clock+=timeline.speed*20./fps
 	while clock>=1:
-		sim.step()
+		if demo and sim.result=="": demo.advance()
+		elif not demo: sim.step()
 		clock-=1
-	blend=clock
+	blend=clock if sim.result=="" else 0.
 	var keys:Array=timeline.camera
 	var i:=0
 	while i+1<keys.size() and keys[i+1][0]<=t: i+=1

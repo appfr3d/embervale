@@ -9,3 +9,9 @@
 7. Build full setup, slots, autosave, resume, results with score history, music and four mixer controls. Add gestures, portrait layouts, notifications, action help and animation sets. Expand valley to continental, forest, highlands, plains, islands and archipelago with connectivity rules. Verify reload in browser.
 8. Profile tactical battles at 200, 500 and 1000 agents. Inspect path, visibility, FPS, AI, resources and tick overlays. Tune balance, quality levels and safe areas on actual mobile devices. Target 60 fps and 20 ticks/s.
 9. Add Windows and macOS presets, Android SDK packaging and iOS Xcode export, signing outside Git. Test suspension and orientation, smoke-test each package before release.
+
+## Next acceptance gates after the first conquest build
+Use [progress](PROGRESS.md) for implemented portions. Prioritize these within the milestones above.
+1. Exercise tower evacuation, connected walls, open and closed gates and genuine multi-cell footprints with workers on both sides. Review each new structure separately before shipping.
+2. Replace fixed scouting destinations with frontier scoring and route around unseen obstacles using last-known terrain. Expand the small AI duel sample into mirrored, multi-seed runs and inspect time to contact.
+3. Profile on physical Safari, then improve avoidance, selection and notification handling. Check real browser storage under backgrounding and rotation. Keep the existing skirmish, peaceful challenge and film scripts playable throughout.
