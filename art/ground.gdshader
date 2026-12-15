@@ -5,6 +5,7 @@ uniform sampler2D sight : repeat_disable,filter_linear;
 uniform float extent=60.;
 uniform sampler2D coast : repeat_disable,filter_linear;
 uniform float water_time;
+uniform float moon;
 uniform sampler2D meadow : repeat_enable,filter_linear;
 
 // Use the baked shore distance to skip sand, paths and wave math in the
@@ -53,5 +54,5 @@ void fragment(){
 	vec3 fog=vec3(.046,.089,.133);
 	vec3 col=fog;
 	if(f>0.) col=mix(fog,terrain(UV,pix,g-.5,n),smoothstep(.0,.99,f));
-	COLOR=vec4(col,1.);
+	COLOR=vec4(col*mix(vec3(1.),vec3(.32,.43,.78),moon),1.);
 }

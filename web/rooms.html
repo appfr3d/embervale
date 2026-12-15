@@ -17,7 +17,7 @@
 #rooms label{display:flex;flex-direction:column;gap:3px;color:#ffda8c;font-size:14px;font-weight:600;min-width:0}
 #rooms .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #rooms #hostFields{margin:14px 0 0;border-top:1px solid #7b5837;padding-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
-#rooms #hostFields label:nth-last-child(2){grid-column:span 2}
+#rooms #hostFields label:nth-last-child(2){grid-column:span 1}
 #rooms .seedBox{gap:4px}
 #rooms #seed{flex:1}
 #rooms .seedBox button{flex:none;font-size:12px;padding:6px 5px}
@@ -66,6 +66,7 @@
 <label>Your realm<select id="realm"><option value="0">Slate Concord</option><option value="1">Rowan Kin</option><option value="2">Saffron Host</option></select></label>
 <label>Map<select id="mapType"><option value="0">River Valley</option><option value="1">Mirror Lakes</option><option value="2">Wildwood</option><option value="3">Frontier</option><option value="4">Random</option></select></label>
 <label>Size<select id="extent"><option value="60">60 × 60</option><option value="80">80 × 80</option><option value="100">100 × 100</option></select></label>
+<label>Victory<select id="victory"><option value="classic">Conquest</option><option value="crown">Crown</option></select></label>
 <label>Seed<span class="seedBox"><input id="seed" required type="number" inputmode="numeric" min="1" max="99999"><button type="button" id="roll">Reroll</button></span></label>
 </div>
 </form>

@@ -12,7 +12,7 @@ static func pack(s:RefCounted)->Dictionary:
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":8,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"version":9,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.third: data.third=pack(s.third)
 	f.store_var(data)
@@ -57,9 +57,10 @@ static func load_slot(slot:String)->Sim:
 	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
 	if not f: return null
 	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version") not in [5,6,7,8]: return null
+	if not data is Dictionary or data.get("version") not in [5,6,7,8,9]: return null
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2 if data.has("third") else 1)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
+	if data.get("crown",{}): s.Crown.setup(s,data.crown)
 	for p in s.map.nodes: s.map.block(p,false)
 	s.map.nodes=data.nodes
 	for p in s.map.nodes: s.map.block(p)
@@ -71,6 +72,7 @@ static func load_slot(slot:String)->Sim:
 			for x in range(-1,2):
 				for y in range(-1,2): s.map.block(side.home+Vector2i(x,y),false)
 	for side in s.sides():
+		side.wolves=data.get("wolves",[])
 		side.map.nodes=data.nodes
 		restore(side,records[side.seat])
 	# Match the revision used by saved siege routes, including both rivals.

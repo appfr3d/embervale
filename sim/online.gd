@@ -32,6 +32,7 @@ func _init(config:Dictionary,index:int)->void:
 				root.map.add_node(team.home+Vector2i(-2-i,5),1,4)
 				root.map.add_node(team.home+Vector2i(2-i,-4),2,5)
 			team.vision_nodes.clear()
+	if config.get("crown",false): root.Crown.setup(root)
 	for team in teams:
 		team.refresh()
 
@@ -41,7 +42,7 @@ func tick()->void:
 	clock+=1
 
 func checksum()->int:
-	var values:Array=[clock,root.map.nodes]
+	var values:Array=[clock,root.map.nodes,root.crown,root.wolves]
 	for t in teams:
 		values.append([t.units,t.health,t.levels,t.map.sites,t.bank,t.queues,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
 	return hash(values)
@@ -65,6 +66,7 @@ func execute(seat:int,packet:Variant)->String:
 	var arg:String=packet[4]
 	var aux:Variant=packet[5]
 	match packet[0]:
+		"crown": return s.Crown.send(s,ids)
 		"resign":
 			Sim.War.bring_down(s,s.home)
 			s.health[s.home]=0

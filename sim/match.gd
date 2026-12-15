@@ -1,5 +1,11 @@
 extends RefCounted
 const Valley=preload("res://sim/valley.gd")
+const Night=preload("res://sim/night.gd")
+const Crown=preload("res://sim/crown.gd")
+var crown:Dictionary={}
+var wolves:Array=[]
+var darkness:int:
+	get: return roundi(Night.amount(ticks)*4.)
 const CAPACITY:=10
 const Roster=preload("res://sim/roster.gd")
 const BUILDINGS=Roster.BUILDINGS
@@ -81,7 +87,7 @@ func station(p:Vector2i,ids:Array)->String:
 		refresh()
 		return "Archer released"
 	for id in ids:
-		if units.has(id) and units[id].role=="Archer" and order([id],"Station",p):
+		if units.has(id) and units[id].role=="Archer" and not Crown.carrying(self,id) and order([id],"Station",p):
 			return "Archer sent to tower"
 	return "Select an archer and tap the tower"
 
@@ -143,6 +149,7 @@ func start_war(which:int,foe:int)->void:
 		War.prepare(self,enemy,i,foe if i==1 else 3-which-foe)
 	var teams:=sides()
 	for side in teams:
+		side.wolves=wolves
 		side.cap=5
 		side.bank=[70,0,0,0]
 		side.health={side.home:side.hall_hp()}
@@ -248,12 +255,16 @@ func spawn(p:Vector2i,role:String="Steward")->void:
 	units[id]={"role":role,"hp":hp,"max_hp":hp,"cool":0,"hit":-100,"id":id,"pos":Vector2(p),"prev":Vector2(p),"job":"Idle","goal":NONE,"route":[],"load":0,"kind":-1,"clock":0,"left":false,"returning":false}
 
 func refresh()->void:
-	var sources:=[[home,9+levels[home]]]
+	var shade:=darkness
+	var bonus:=2 if crown and crown.owner==seat and not crown.unit else 0
+	var sources:=[[home,Night.sight(9+levels[home],5+levels[home],shade)+bonus]]
 	for u in units.values():
-		sources.append([cell(u),ROLES[u.role].sight+realm().sight])
+		var radius:int=ROLES[u.role].sight
+		var night:=ceili(radius*.5)+int(u.role=="Explorer")
+		sources.append([cell(u),Night.sight(radius,night,shade)+realm().sight])
 	for p in map.sites:
 		if map.sites[p]>=BUILD_TIME:
-			sources.append([p,8 if kind_at(p)=="Watchtower" else 5])
+			sources.append([p,Night.sight(12,9,shade) if kind_at(p)=="Watchtower" else Night.sight(5,3,shade)])
 	map.reveal(sources)
 	inspect_fog()
 	sight_version+=1
@@ -315,6 +326,7 @@ func gate_flipped(p:Vector2i)->bool:
 	return weight>0
 
 func valid(p:Vector2i,kind:String="Cottage")->bool:
+	if crown and ((crown.hp and p.distance_to(crown.fort)<4) or (crown.owner==-1 and p==crown.pos)): return false
 	if not map.visible.has(p) or p.distance_to(home)<3 or not unlocked(kind): return false
 	if kind=="Gate" and structures.get(p)=="Wall" and not upgrades.has(p): return true
 	if map.grid.is_point_solid(p): return false
@@ -425,7 +437,7 @@ func plan(u:Dictionary)->bool:
 		idle(u)
 		return true
 	var target:Vector2i=home if u.returning else u.goal
-	var radius:=2 if u.returning else (0 if u.job=="Move" else 1)
+	var radius:=2 if u.returning or u.job=="Return" else (0 if u.job in ["Move","Assault"] else 1)
 	u.route=map.route(cell(u),target,radius)
 	if u.route.is_empty():
 		idle(u)
@@ -476,6 +488,7 @@ func step()->void:
 		economy()
 		return
 	var teams:=sides()
+	Night.advance(self,teams)
 	for side in teams:
 		if side.eliminated or side.health[side.home]<=0: continue
 		var foe:RefCounted=rival if side==self and not rival.eliminated else (third if side==self else self)
@@ -508,6 +521,9 @@ func step()->void:
 							observer.memory.erase(p)
 							observer.memory_owner.erase(p)
 		else: side.economy()
+	if crown:
+		Crown.advance(self,teams)
+		if result!="": return
 	for side in teams:
 		if side.eliminated: continue
 		for other in teams:
@@ -531,6 +547,7 @@ func step()->void:
 		event=result
 
 func economy()->void:
+	var shade:=darkness
 	ticks+=1
 	progress_upgrades()
 	for p in map.farms:
@@ -542,7 +559,7 @@ func economy()->void:
 			bank[3]+=amount
 			earned[3]+=amount
 			event="+%d food from farm"%amount
-	var dirty:=produce()
+	var dirty:=produce() or darkness!=shade
 	var crews:={}
 	for u in units.values():
 		u.prev=u.pos
@@ -565,11 +582,13 @@ func economy()->void:
 				continue
 			var speed:float=ROLES[u.role].speed
 			if u.role in ["Rider","Explorer"]: speed*=realm().horse
+			if Crown.carrying(self,u.id): speed*=.7
 			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed
 			u.pos=u.pos.move_toward(dest,speed/20.0)
 			if u.pos==dest: u.route.pop_front()
 			if cell(u)!=before: dirty=true
 			continue
+		if u.job=="Assault": continue
 		if u.returning:
 			bank[u.kind]+=u.load
 			earned[u.kind]+=u.load
@@ -601,6 +620,9 @@ func economy()->void:
 		else: idle(u)
 	if not map.gates.is_empty(): swing_gates()
 	if dirty: refresh()
+	if ticks%Night.PERIOD==Night.DUSK: event="Dusk • watchtowers keep 9 cells of sight"
+	if ticks%Night.PERIOD==Night.DARK and conquest: event="Moonwolves prowl the forests"
+	if ticks%Night.PERIOD==Night.DAWN: event="Dawn • sight returning"
 	if not conquest and not won and units.size()>=6 and earned.min()>=20:
 		won=true
 		event="Valley settled!"

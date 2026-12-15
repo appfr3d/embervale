@@ -154,6 +154,8 @@ func update_view(delta:float)->void:
 	if screen!=get_viewport_rect().size: resize()
 	if terrain!=sim.map or sim.sight_version!=revision or overview!=(sim.result!=""): refresh_fog()
 	camera=project(inverse(camera).clamp(Vector2.ZERO,Vector2.ONE*(sim.map.extent-1)))
+	moon=Sim.Night.amount(sim.ticks) if not overview else 0.
+	material_ground.set_shader_parameter("moon",moon)
 	material_ground.set_shader_parameter("water_time",float(sim.ticks)/20.)
 	scale=Vector2.ONE*zoom
 	position=(screen/2-camera*zoom).round()
@@ -173,6 +175,64 @@ func diamond(p:Vector2i,c:Color)->void:
 	Marks.convex(self,pts,Color(c,.24))
 	pts.append(pts[0])
 	Marks.outline(self,pts,c,1.5)
+
+const BASTION=preload("res://art/bastion.png")
+const WOLVES=preload("res://art/nightwolves.png")
+const GLOW=preload("res://art/lantern.png")
+const CROWN=preload("res://art/crown.png")
+var moon:=0.
+var crown_hit:=Rect2()
+var keep_hit:=Rect2()
+
+func light(at:Vector2,r:float,alpha:float,color:=Color("ff9e36"))->void:
+	draw_texture_rect(GLOW,Rect2(at-Vector2.ONE*r,Vector2.ONE*r*2.),false,Color(color,alpha))
+
+func torch(at:Vector2,r:float,time:float)->void:
+	var pulse:=sin(at.x+.33*time)*.07+cos(.57*time)*.05
+	at=at.round()
+	light(at,r*(1.+pulse),moon*.56)
+	draw_rect(Rect2(at-Vector2(2,4),Vector2(4,7)),Color(1,.38,.04,moon))
+	draw_rect(Rect2(at-Vector2(1,3+roundf(pulse*15)),Vector2(2,5)),Color(1,.97,.55,moon))
+
+func draw_bastion(at:Vector2,positions:PackedVector2Array,time:float)->void:
+	var box:=Rect2(at-Vector2(103,136),BASTION.get_size())
+	var seen:=visible_at(sim.crown.fort)
+	var shade:=Color.WHITE if seen else Color(.51,.5,.6)
+	for pos in positions:
+		if pos.y<at.y and box.has_point(pos-Vector2(0,17)): shade.a=.52
+	draw_texture_rect(BASTION,box,false,shade.lerp(Color(.64,.66,1.,shade.a),moon))
+	keep_hit=box.grow(-10)
+	if seen:
+		if moon>0. and shade.a==1.:
+			for v in [Vector2(-65,6),Vector2(-30,22),Vector2(0,-56)]: torch(at+v,39,time)
+		var bar:=at-Vector2(54,148)
+		draw_rect(Rect2(bar,Vector2(108,8)),INK)
+		draw_rect(Rect2(bar+Vector2.ONE,Vector2(106.*sim.crown.hp/Sim.Crown.HP,6)),Color("cf92ff"))
+		if time-sim.crown.shot<5 and sim.crown.shot:
+			light(at-Vector2(74,49),34,.78)
+			light(at+Vector2(74,-49),34,.78)
+
+func crown_marker(time:float)->void:
+	var c:=sim.crown
+	var base:=project(c.pos)
+	var lift:=42.
+	if c.hp:
+		if sim.map.explored.has(c.fort) or overview: return
+		# Public objective in the shroud. Keep terrain, defenders and HP private.
+		var box:=Rect2(base-Vector2(103,136),BASTION.get_size())
+		light(base-Vector2(0,40),158,.23,Color("ad78ff"))
+		draw_texture_rect(BASTION,box,false,Color(.64,.62,.88,.85))
+		keep_hit=box.grow(-10)
+		lift=28.
+	elif c.owner>=0:
+		if c.unit: lift=84.
+		else: lift=160.
+	var at:=base-Vector2(0,lift+sin(time*.17)*3)
+	light(at,41,.8)
+	crown_hit=Rect2(at-Vector2(17,13),Vector2(34,26))
+	draw_texture_rect(CROWN,crown_hit,false)
+	draw_line(at+Vector2(-5,15),at+Vector2(0,20),GOLD,3.)
+	draw_line(at+Vector2(0,20),at+Vector2(5,15),GOLD,3.)
 
 func _draw()->void:
 	picks.clear()
@@ -248,10 +308,27 @@ func _draw()->void:
 				for next in u.route:
 					draw_line(prev,project(next),SKY,2)
 					prev=project(next)
+	crown_hit=Rect2()
+	keep_hit=Rect2()
+	if sim.crown:
+		var at:=project(sim.crown.fort)
+		if view.has_point(at) and (overview or world.explored.has(sim.crown.fort)):
+			if sim.crown.hp: things.append([at.y,at,-1,sim.crown.fort,0,true])
+			else: sprite(ruin_id("Hall",0),at+Vector2(0,25),166,91,Color(.8,.72,.94))
+	for wolf in sim.wolves:
+		var at:=project(wolf.prev.lerp(wolf.pos,blend))
+		if view.has_point(at) and visible_at(Vector2i(wolf.pos.round())):
+			things.append([at.y,at,-2,wolf,0,true])
 	things.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
 	for item in things:
 		var base:Vector2=item[1]
 		var i:int=item[2]
+		if i<0:
+			if i==-1:
+				ellipse(base+Vector2(10,9),108,Color(.08,.08,.15,.37))
+				ellipse(base,97,Color(.05,.03,.14,.36))
+			else: ellipse(base,17,Color(0,0,.1,.44))
+			continue
 		if i==11 and item.size()>6:
 			var owner_side:RefCounted=item[7]
 			if owner_side.kind_at(item[3])=="Wall":
@@ -269,6 +346,16 @@ func _draw()->void:
 	for item in things:
 		var base:Vector2=item[1]
 		var i:int=item[2]
+		if i==-1:
+			draw_bastion(base,selected_positions,time)
+			continue
+		if i==-2:
+			var wolf:Dictionary=item[3]
+			var moving:bool=wolf.path.size()>0
+			var pose:=1 if wolf.cool>17 or (moving and int(time/4)%2==1) else 0
+			light(base-Vector2(0,14),32,.24,Color("71eaff"))
+			draw_texture_rect_region(WOLVES,Rect2(base-Vector2(28,36),Vector2(-56 if wolf.left else 56,40)),Rect2(56*pose,0,56,40))
+			continue
 		var p:Vector2i=item[3]
 		var id:int=item[4]
 		var hostile:bool=item.size()>6 and item[6]
@@ -293,6 +380,11 @@ func _draw()->void:
 		var color:=Color.WHITE if item[5] else Color(.42,.47,.54)
 		if i in [64,77]: color=Color(1.,.96,.87)
 		if hostile: color=Color(1,.9,.86)
+		if moon>0.:
+			color*=Color.WHITE.lerp(Color(.70,.74,1.) if id else Color(.47,.54,.85),moon)
+			if not id and item[5] and not site and item.size()>6 and not wall:
+				light(base,103. if p==side.home else 68.,moon*.32)
+				color=color.lerp(Color(.82,.66,.68,color.a),moon*.54)
 		if id and side.ticks-actor.hit<4: color=Color(1.8,.6,.45)
 		if id:
 			var u:Dictionary=actor
@@ -349,6 +441,18 @@ func _draw()->void:
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
 			sprite(art,base-Vector2(0,lift),w,h,color,flip)
+		if moon>0. and item[5] and item.size()>6 and not site and color.a>.8:
+			if id and actor.role!="Ram":
+				var flame:=base+Vector2(10 if flip else -10,-29-lift)
+				var behind_keep:=false
+				if sim.crown and sim.crown.hp:
+					var fort:=project(sim.crown.fort)
+					behind_keep=base.y<fort.y and absf(flame.x-fort.x)<99 and flame.y>fort.y-154 and id not in selected
+				if not behind_keep: torch(flame,28,time)
+			elif not id and p==side.home:
+				for signum in [-1,1]: torch(base+Vector2(28*signum,-21),50,time)
+			elif not id and i==66: torch(base-Vector2(0,h*.57),78,time)
+			elif not id and i in [25,26,27,64,65,67,77,87]: torch(base+Vector2(-12,-17),39,time)
 		if i==66 and side.garrison.has(p):
 			var archer:Dictionary=side.units.get(side.garrison[p],{})
 			var pose:=Motion.attack_pose(archer,Sim.ROLES.Archer.delay) if not archer.is_empty() else -1
@@ -417,6 +521,7 @@ func _draw()->void:
 				continue
 			var known:int=22 if sim.memory[p]=="Hall" else Sim.BUILDINGS[sim.memory[p]].sprite
 			sprite(frame_id(known,owner.faction),project(p)+Vector2(0,12),WIDTHS[known],height(known,owner.faction),Color(.42,.34,.32,.65))
+	if sim.crown: crown_marker(time)
 	if sim.rallies.has(focus) and not placing:
 		var flag:=project(sim.rallies[focus])
 		ellipse(flag,9,SKY,2)

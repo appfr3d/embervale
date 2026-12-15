@@ -25,7 +25,7 @@
   const proof=async (key,nonce)=>hex(await crypto.subtle.sign("HMAC",key,encoder.encode(nonce)));
   const validName=x=>typeof x==="string" && x.length>0 && x.length<=18 && clean(x)===x;
   function validConfig(c) {
-    return c && [2,3].includes(c.humans) && [0,1].includes(c.bots) && c.humans+c.bots<=3 &&
+    return c && typeof c.crown==="boolean" && [2,3].includes(c.humans) && [0,1].includes(c.bots) && c.humans+c.bots<=3 &&
       [60,80,100].includes(c.size) && [0,1,2,3].includes(c.map) && [0,1,2].includes(c.realm) &&
       Number.isInteger(c.seed) && c.seed>0 && c.seed<100000 && [0,1,2,3,4].includes(c.difficulty) &&
       typeof c.room==="string" && clean(c.room)===c.room && c.room.length<=32 && typeof c.locked==="boolean" &&
@@ -99,7 +99,7 @@
     form.hidden=true;byId("waiting").hidden=false;byId("submitRoom").hidden=true;
     title.textContent=config.room;
     byId("roomBack").textContent=hosting?"Close room":"Leave";
-    byId("rules").textContent=[config.locked?"Locked":"Open",maps[config.map],config.size+" × "+config.size,"Seed "+config.seed].join("  •  ");
+    byId("rules").textContent=[config.locked?"Locked":"Open",config.crown?"Crown":"Conquest",maps[config.map],config.size+" × "+config.size,"Seed "+config.seed].join("  •  ");
     const list=byId("seats");list.replaceChildren();
     for(let i=0;i<config.humans+config.bots;i++){
       const row=document.createElement("li"),flag=document.createElement("b"),tag=document.createElement("span");
@@ -229,7 +229,7 @@
         if(epoch!==generation)return;
         challengeKey=key;
         const seed=num("seed");
-        config={room,seed,realm:num("realm"),humans:num("humans"),bots:num("bots"),size:num("extent"),
+        config={room,seed,crown:byId("victory").value==="crown",realm:num("realm"),humans:num("humans"),bots:num("bots"),size:num("extent"),
           map:num("mapType")===4?seed%4:num("mapType"),difficulty:num("difficulty"),locked:!!secret,
           names:[name,...Array(num("humans")-1).fill("")]};
         if(!validConfig(config))return error("Choose a seed from 1 to 99999.");

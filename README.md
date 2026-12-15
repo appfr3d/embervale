@@ -2,7 +2,16 @@
 
 [Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
 
-A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer conquest](docs/MULTIPLAYER.md), start a solo conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+
+## Nightfall and the Crown
+Every five game minutes the valley passes through daylight, dusk, night and dawn. Dusk starts at 3:00. Watchtowers retain nine cells of sight at night, compared with three for a cottage or farm. Station an archer to cover the approach. Moonwolves stalk the forest edges at night in military matches. Tap the clock for sight ranges.
+
+Choose **Crown → Start Crown** in solo play or **Victory → Crown** when hosting a room. Your other victory route stays open. Destroy the rival Halls and you can ignore the Crown entirely.
+
+1. Tap the purple Crown banner to center the camera on the objective. Build a Forge after upgrading your Hall. Bring rams and an escort. The Bastion fires at two targets and heals if left alone.
+2. Select troops and tap **Siege Crown** or the Bastion. A guard, rider or archer can pick up the exposed Crown. The bearer heads home at 70% speed. Every realm can track the marker, even in fog. Killing the bearer drops the Crown.
+3. Defend your Hall for five uninterrupted game minutes. A rival fighter left unopposed within three cells can steal it in eight seconds. Keep a fighter on the ground at the door. A tower archer can fire on thieves but cannot contest the doorway from the tower.
 
 ## Play together
 Tap **Multiplayer → Host**, name the room and optionally add a password. Choose two human players with zero or one NPC, or three human players. **Copy invite** shares a link without the password. Guests can also use **Join** and enter the room name. The host starts the game and needs to stay connected. Multiplayer is a browser beta for friends on WebRTC-capable networks. See [connections and limitations](docs/MULTIPLAYER.md).

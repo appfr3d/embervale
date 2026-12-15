@@ -26,6 +26,7 @@ var foes:=1
 var map_choice:=0
 var size_choice:=0
 var atlas_open:=false
+var crown_open:=false
 var thumbnails:={}
 
 var inspect_result:=false
@@ -194,10 +195,19 @@ func _draw()->void:
 		else:
 			for dx in [-7,3]: draw_rect(Rect2(center+Vector2(dx,-9),Vector2(4,18)),GOLD)
 		button("speed",Rect2(w-pad-102,row,49,top),"12×" if watching else str(speed)+"×")
-	if not portrait: label("%02d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+52,row+top*.5,55,14)
+	if not portrait:
+		label("%02d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+50,row+top*.32,55,14)
+		label(Sim.Night.stage(s.ticks),pad+50,row+top*.71,55,13,Color("abd9ff") if s.darkness else GOLD)
+		zones["time"]=Rect2(pad+50,row,54,top)
 	var y:=pad+top+7
 	var gw:=minf(320,w-2*pad-(165 if portrait else 0))
 	var gx:=pad+55 if portrait else pad
+	if s.crown and not portrait: gw=minf(gw,w-291)
+	if portrait:
+		var small:=Rect2(pad,row+top+6,85,40)
+		frame(small)
+		label(Sim.Night.stage(s.ticks)+" %d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+4,small.get_center().y,77,13,GOLD)
+		zones["time"]=small
 	var goal:="%d/6 stewards    •    %d/20 each"%( [mini(s.units.size(),6),mini(s.earned.min(),20)] )
 	if s.map.farms.is_empty(): goal="Tap Farm, then choose open ground"
 	elif s.cap==4: goal="Build a cottage for four more beds"
@@ -217,11 +227,19 @@ func _draw()->void:
 	frame(gr,Color("162834e9"),Color("887449"))
 	label(goal,gx+7,gr.get_center().y,gw-14,15,GOLD)
 	zones["goal"]=gr
+	if s.crown:
+		var pos:=Vector2(pad+91,gr.end.y+6) if portrait else Vector2(gr.end.x+7,y)
+		var tile:=Rect2(pos,Vector2(minf(166,w-207) if portrait else 163.,40))
+		frame(tile,Color("392449"),GOLD)
+		draw_texture_rect(World.CROWN,Rect2(pos+Vector2(8,10),Vector2(25,19)),false)
+		label(Sim.Crown.status(s),pos.x+34,pos.y+20,tile.size.x-39,14,GOLD)
+		zones["beacon"]=tile
 	if goal_open:
+		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
-		label("Scout the map. Destroy every rival Hall." if s.conquest else "Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
-		label("Archers can occupy towers. Rams break walls." if s.conquest else "Deliver 20 of each material. Farms produce food.",pad+6,gr.end.y+45,minf(w-pad*2,355)-12,14)
+		label("Breach the Bastion. Bring the Crown home." if s.crown else "Scout the map. Destroy every rival Hall." if s.conquest else "Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
+		label("Hold for 5 min or destroy all rival Halls." if s.crown else "Archers can occupy towers. Rams break walls." if s.conquest else "Deliver 20 of each material. Farms produce food.",pad+6,gr.end.y+45,minf(w-pad*2,355)-12,14)
 		label("Totals    %d wood   %d stone   %d gold   %d food"%s.earned,pad+6,gr.end.y+67,minf(w-pad*2,355)-12,13,GOLD)
 	var bar:=68 if tight else 90
 	var ms:=92. if tight else 150.
@@ -250,6 +268,10 @@ func _draw()->void:
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
 		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(s.map.extent-1))*f)
 	Marks.outline(self,points,TEXT,1.2)
+	if s.crown:
+		var mark:=origin+Vector2(s.crown.pos)*f
+		Marks.disc(self,mark,8,Color("39163a"))
+		draw_texture_rect(World.CROWN,Rect2(mark-Vector2(8,6),Vector2(17,13)),false)
 	var left:=pad if portrait else chart.end.x+10
 	var bw:=minf(740.,w-left-pad)
 	left=maxf(left,(w-bw)/2)
@@ -307,6 +329,10 @@ func _draw()->void:
 				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
 				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
 				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+				if s.crown and u.role!="Explorer":
+					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
+					cmds[3]=["crown_order",action,"Crown"]
+					if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
 	else:
 		if s.map.nodes.has(point) and s.map.visible.has(point):
 			var n:Dictionary=s.map.nodes[point]
@@ -336,7 +362,7 @@ func _draw()->void:
 				else:
 					cmds=[["hall","Hall","Train"],["idle","Idle","Workers"],["all","Workers","Select all"]]
 				if s.kind_at(point)=="Watchtower":
-					status="Archer stationed" if s.garrison.has(point) else "Send an archer here"
+					status=("Staffed" if s.garrison.has(point) else "Empty")+" • Sight 12 / 9 at night"
 					if s.garrison.has(point): cmds[0]=["release","Release","Archer"]
 			if portrait:
 				title=("Hall" if point==s.home else title)+" Lv %d"%level
@@ -463,6 +489,16 @@ func dialog(s:Sim)->void:
 				label("Hall "+str(def.hall),anchor,lock_y,width,13,GOLD)
 				zones["locked:"+kind]=r
 			else: zones["plan:"+kind]=r
+	elif setup and crown_open:
+		label("Crown of Embervale",x+10,y+39*unit,w-20,25,GOLD)
+		var span:=minf(131.*unit,w*.36)
+		draw_texture_rect(World.BASTION,Rect2(x+w*.5-span/2,y+57*unit,span,span*.925),false)
+		label("Breach the Bastion with rams and fighters.",x+12,y+201*unit,w-24,17)
+		label("Escort the bearer home. Everyone can track it.",x+12,y+230*unit,w-24,16)
+		label("Hold for 5 minutes or destroy all rival Halls.",x+12,y+257*unit,w-24,16,GOLD)
+		label("Leave the Hall unguarded and raiders can steal it in 8s.",x+12,y+280*unit,w-24,13,MUTED)
+		button("back_crown",Rect2(x+20,y+297*unit,w*.31,54*unit),"Back")
+		button("royal",Rect2(x+28+w*.31,y+297*unit,w*.69-48,54*unit),"Start Crown","%d rival%s"%[foes,"s" if foes>1 else ""],true)
 	elif setup and atlas_open:
 		map_dialog(x,y,w,unit)
 	elif setup:
@@ -499,12 +535,18 @@ func dialog(s:Sim)->void:
 		button("size",Rect2(x+19+col,y+233*unit,col-6,58*unit),"%d × %d"%[side,side],"Size")
 		button("opponent",Rect2(x+19+2*col,y+233*unit,col-6,58*unit),opponent_name,"1 rival" if foes==1 else "2 rivals")
 		button("difficulty",Rect2(x+19+3*col,y+233*unit,col-6,58*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
-		button("peace",Rect2(x+20,y+302*unit,w*.35,54*unit),"Settlement","Peaceful")
-		button("start",Rect2(x+28+w*.35,y+302*unit,w*.65-48,54*unit),"Start conquest","Free-for-all" if foes==2 else "Destroy their hall",true)
+		var sw:=(w-54.)/3.
+		button("peace",Rect2(x+20,y+302*unit,sw,54*unit),"Settlement","Peaceful")
+		var throne:=Rect2(x+27+sw,y+302*unit,sw,54*unit)
+		frame(throne,Color("53315b").lightened(.1 if hover=="show_crown" else 0.),GOLD)
+		zones["show_crown"]=throne
+		draw_texture_rect(World.CROWN,Rect2(throne.get_center()-Vector2(12,21),Vector2(24,18)),false)
+		label("Crown",throne.position.x,throne.get_center().y+10,sw,16,GOLD)
+		button("start",Rect2(x+34+2*sw,y+302*unit,sw,54*unit),"Conquest","Free-for-all" if foes==2 else "Destroy their hall",true)
 	else:
 		icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-43*unit,y+18*unit,86*unit)
 		label(s.result,x,y+133*unit,w,34,GOLD)
-		label(("Both rival halls have fallen" if s.opponents.size()==2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
+		label(("Your reign begins" if s.won else "A rival secured the Crown") if s.crown and s.crown.winner>=0 else ("Both rival halls have fallen" if s.opponents.size()==2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
 		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")

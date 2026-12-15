@@ -19,3 +19,6 @@ The eight masters in art/ are rowan.png, saffron.png, people.png, ruin.png, rowa
 
 ## Realm palisades
 Original OpenAI image generation produced art/palisade.png for Embervale. The Web export excludes this source. Run `godot --headless -s scripts/palisade.gd` and import to refresh art/ramparts.png. The three columns correspond to Slate, Rowan and Saffron. Panels follow a ±18/32 screen slope. Upright pillar and shield layers cover joints, with a separate shadow along the stone sill. Keep the build stage static with a progress bar above the brace.
+
+## Crown Bastion and moonwolves
+Original OpenAI image generations for Embervale supplied art/bastion_source.png and art/wolves_source.png. No third-party art was added. Both masters stay out of the export. Run `godot --headless -s scripts/crown_art.gd` and reimport to build the 206-pixel neutral keep, two 56×40 wolf poses, the original pixel crown icon and the procedural glow mask. Keep violet pennants distinct from realm colors. Anchor the keep at (103,136). Hide occluded torch flames and fade masonry over selected troops. Use tests/bastion_review.gd for comparison views.

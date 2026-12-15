@@ -19,3 +19,6 @@ The fresh Hall reviewer used the 1180×760 normal-zoom captures from scripts/rea
 
 ## Realm palisade replacement
 A fresh wall reviewer returned **Revise**. The posts measured 92 px to a steward’s 70 px at 2×, with runs following the 64×36 grid step. Both gate directions fit and realm shields were distinct. The brace was hard to read, the rear rail clipped the shield and isolated walls needed a longer contact shadow. Raised the brace and its progress bar, shortened the rear rail to 84% and extended the isolated shadow along the sill. Checked the revised Wall, RowanWall, SaffronWall, Gate, LeftGate, EarlyWallSite, LateWallSite and LeftWallSite captures from tests/art_review.gd. A steward shares a post in the staged gate shot. Normal placement checks occupied cells.
+
+## Crown Bastion
+A fresh reviewer checked Bastion, Moon, Behind and Dawn from tests/bastion_review.gd. Verdict **Pass**. Purple banners, finial and portcullis separate the neutral objective from the Hall and tower. Its width is about six steward heights beside the Hall’s 4.5. The base follows the projection, the gate clears a steward, and selected units remain readable through the stone. The reviewer spotted a rear steward's torch floating above the roof at night. The revised Moon capture hides the flame. Behind keeps the selected unit and its ring visible through the faded keep.

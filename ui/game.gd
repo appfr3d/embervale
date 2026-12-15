@@ -272,7 +272,7 @@ func _process(delta:float)->void:
 				var previously_won:=sim.won
 				if demo: demo.advance()
 				else: sim.step()
-				if sim.won and not previously_won: print("Victory by conquest" if sim.conquest else "Valley settled!")
+				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
 					refresh_hud=true
 					choose([])
@@ -324,6 +324,8 @@ func reset(s:Sim)->void:
 	sim=s
 	hud.setup=false
 	hud.atlas_open=false
+	hud.crown_open=false
+	hud.goal_open=false
 	hud.palette=false
 	hud.inspect_result=false
 	choose([sim.units.keys()[0]] if sim.units.size() else [])
@@ -410,12 +412,25 @@ func command(key:String)->void:
 		"random_map":
 			hud.map_choice=4
 			hud.atlas_open=false
-		"start","peace":
+		"time": hud.say("Night sight • towers 9, Halls 6+, troops 3–6")
+		"show_crown": hud.crown_open=true
+		"back_crown": hud.crown_open=false
+		"beacon":
+			camera=project(sim.crown.pos)-Vector2(0,43)
+			if sim.crown.hp: hud.say("Send rams and fighters • tap the Bastion to attack")
+			elif sim.crown.owner==-1: hud.say("Bring a fighter to the Crown")
+			elif sim.crown.unit: hud.say("Kill the bearer to drop the Crown")
+			else: hud.say("The Crown is inside this Hall")
+		"crown_order":
+			if online: submit("crown")
+			else: hud.say(Sim.Crown.send(sim,selected))
+		"start","peace","royal":
 			persist()
 			var style:=hud.map_choice if hud.map_choice<4 else fresh_seed%4
-			var match_state:=Sim.new(fresh_seed,V.SIZES[hud.size_choice],style,hud.foes if key=="start" else 1)
-			if key=="start":
+			var match_state:=Sim.new(fresh_seed,V.SIZES[hud.size_choice],style,hud.foes if key!="peace" else 1)
+			if key!="peace":
 				match_state.start_war(hud.faction,hud.opponent)
+				if key=="royal": Sim.Crown.setup(match_state)
 				match_state.rival.tactics.difficulty=hud.difficulty
 				if match_state.third: match_state.third.tactics.difficulty=hud.difficulty
 			else:
@@ -580,6 +595,12 @@ func tap(point:Vector2,right:=false)->void:
 		return
 	var local:=(point-screen/2)/zoom+camera
 	var hit:Variant=pick_at(local,right)
+	if sim.crown and (hit==null or hit[2]==0):
+		if crown_hit.grow(6).has_point(local) and crown_hit.has_area() or keep_hit.has_point(local) or (p==sim.crown.pos and sim.crown.owner<0):
+			if selected.any(func(k:int)->bool:return Sim.Crown.STRIKES.has(sim.units[k].role)):
+				command("crown_order")
+			else: command("beacon")
+			return
 	# A tree canopy or adjacent post often overlaps a breach. Give an
 	# intentional tap on its ground tile priority over other scenery.
 	if sim.map.sites.get(p,Sim.BUILD_TIME)<Sim.BUILD_TIME and (hit==null or hit[2]==0):
@@ -728,8 +749,10 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_SPACE: command("pause")
 			return
 		if hud.setup:
-			if e.keycode==KEY_ESCAPE: hud.atlas_open=false
-			if e.keycode==KEY_ENTER: command("start")
+			if e.keycode==KEY_ESCAPE:
+				hud.atlas_open=false
+				hud.crown_open=false
+			if e.keycode==KEY_ENTER: command("royal" if hud.crown_open else "start")
 			return
 		if e.keycode==KEY_ESCAPE:
 			if hud.palette:

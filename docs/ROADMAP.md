@@ -33,3 +33,9 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 - [x] Synchronize two or three human realms and up to one NPC with the existing 20 Hz game, enforce seat ownership and preserve single-player saves.
 - [ ] Test real iOS Safari against desktop across home Wi-Fi, mobile networks and restricted NAT. Measure relay coverage and jitter before choosing a production TURN provider.
 - [ ] Add resume and host migration. Consider server authority for competitive play and extra map seats before larger matches.
+
+## Nightfall and the Crown
+- [x] Add a shared five-minute cycle, watchtower night vision, torchlight, returning fog and local moonwolf encounters.
+- [x] Add an optional neutral siege objective to solo and multiplayer, including a visible bearer, drops, Hall raids, an uninterrupted hold and victory by ordinary conquest.
+- [x] Test map reachability across all layout, size and rival count combinations, two simulated clients through dawn, interrupted theft, save and resume, and Expert games with two and three realms.
+- [ ] Measure the breach and steal rates over larger batches on all difficulties. Check sustained night battles on mobile Safari and tune tower sight and Bastion damage with playtest feedback.

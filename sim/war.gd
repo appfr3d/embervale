@@ -91,6 +91,17 @@ static func nearest(s:RefCounted,enemy:RefCounted,pos:Vector2,radius:float,build
 				found=p
 	return found
 
+static func neutral_hit(side:RefCounted,u:Dictionary,origin:Vector2,damage:int)->void:
+	side.impacts.append([side.ticks,origin,u.pos])
+	u.hp-=damage
+	u.hit=side.ticks
+	if u.hp<=0:
+		side.losses+=1
+		side.units.erase(u.id)
+		side.targets.erase(u.id)
+		side.lines.erase(u.id)
+		side.refresh()
+
 static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->void:
 	var to:Vector2
 	if key is int:

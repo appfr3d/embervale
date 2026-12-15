@@ -108,9 +108,10 @@ static func economy(s:RefCounted,difficulty:int)->void:
 		var kind:String=s.structures[p]
 		count[kind]=count.get(kind,0)+1
 		if not s.levels.has(p) and not assigned.has(p): unfinished=p
-	var siege:bool=s.ticks>=[11900,9000,7000,5300,4250][difficulty]+t.offset and t.has("keep")
+	var siege:bool=s.ticks>=[11900,9000,7000,5300,4250][difficulty]+t.offset and (t.has("keep") or not s.crown.is_empty())
 	var needed:=""
 	if not count.has("Farm"): needed="Farm"
+	elif s.crown and siege and s.levels[s.home]>1 and s.bank[1]>=25 and not count.has("Forge"): needed="Forge"
 	elif s.cap<=s.units.size()+s.queued+1 and not s.structures.keys().any(func(p:Vector2i)->bool:return s.kind_at(p)=="Cottage" and not s.levels.has(p)): needed="Cottage"
 	elif not count.has("Barracks"): needed="Barracks"
 	elif count.Farm<2: needed="Farm"
@@ -155,8 +156,13 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	var order:=["Steward","Ram","Rider","Archer","Guard"]
 	if archers>s.garrison.size()+2 and s.faction!=1: order=["Steward","Ram","Guard","Rider","Archer"]
 	for type in order:
+		if s.crown and s.crown.hp and type not in ["Steward","Ram"]:
+			if s.troops(false).size()-rams>=8 or (s.cap-s.units.size()-s.queued<=3-rams and s.cap>=13): continue
 		if type=="Steward" and workers.size()>=(5 if t.waves>0 else 4): continue
-		if type=="Ram" and rams>=(4 if t.waves>=3 else 2): continue
+		if type=="Ram" and rams>=(4 if t.waves>=3 else 3 if s.crown and s.crown.hp else 2): continue
+		# Bank gold for siege after several failed sorties. Late raids
+		# without a breach waste the last deposits on individual riders.
+		if t.waves>=3 and count.has("Forge") and rams<3 and type in ["Rider","Guard"] and s.bank[2]<(3-rams)*20: continue
 		if type=="Rider" and archers==0: continue
 		if type=="Guard" and s.levels[s.home]==1 and s.bank[2]<30: continue
 		for p in s.levels:
@@ -221,6 +227,7 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	if threat!=null or s.ticks<t.next_wave: return
 	var launch:int=[9600,7500,5400,4200,3300][difficulty]+t.offset+(t.plan-1)*300
 	if s.ticks<launch: return
+	if s.crown and s.crown.hp and (t.plan!=0 or t.waves>0): return
 	var goal:=NONE
 	var best:=INF
 	for p in s.memory:
@@ -243,6 +250,7 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	# of housing or gold can still raid once the regrouping window expires.
 	if t.waves>=3 and s.ticks<t.next_wave+1800:
 		if ready.size()+rams.size()<reserve+10: return
+		if s.bank[2]>=20 and rams.size()<3 and s.structures.values().has("Forge"): return
 	if ready.size()<reserve+minimum: return
 	ready.resize(ready.size()-reserve)
 	var party:=ready+rams
@@ -260,4 +268,5 @@ static func update(s:RefCounted,e:RefCounted)->void:
 	var difficulty:int=s.tactics.get("difficulty",2)
 	economy(s,difficulty)
 	scout(s)
+	if s.crown and s.Crown.campaign(s,difficulty): return
 	campaign(s,e,difficulty)

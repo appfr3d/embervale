@@ -63,11 +63,13 @@ with sync_playwright() as pw:
         else:
             h.fill("#roomKey",password)
             h.select_option("#bots","1")
+        if "crown" in sys.argv[2:]: h.select_option("#victory","crown")
         h.select_option("#mapType","2")
         h.fill("#seed","117")
         h.tap("#submitRoom")
         h.wait_for_selector("#waiting")
         assert h.is_disabled("#launch")
+        if "crown" in sys.argv[2:]: assert "Crown" in h.inner_text("#rules")
         shot(h,"waiting")
         g=player("guest",url+"#room="+room.replace(" ","%20"))
         shot(g,"invite")

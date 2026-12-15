@@ -10,6 +10,7 @@ var seats:Array[Vector2i]=[HOME]
 var lakes:Array[Vector3]=[]
 var marsh:=FastNoiseLite.new()
 var water_cells:={}
+var keep:=Vector2i(-1,-1)
 var corridors:={}
 # Shared geometry revision, private reachability (each realm has its own gates).
 var changes:=[0]
@@ -60,6 +61,7 @@ func shore(p:Vector2)->float:
 				var a:=Vector2(seat)
 				var b:=Vector2.ONE*extent*.5
 				d=maxf(d,1.65-p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b)))
+	if keep.x>=0: d=maxf(d,6.5-p.distance_to(keep))
 	return d
 
 func _init(value:int,side:int=SIZE,style:int=0,opponents:int=1,shared:RefCounted=null)->void:
