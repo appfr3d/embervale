@@ -143,7 +143,15 @@ func _draw()->void:
 		if i: draw_line(Vector2(a,pad+10),Vector2(a,pad+top-10),Color("53606a"))
 		icon(12+i if i<4 else 1,a+width*.07,pad+(top-art)/2-3,art)
 		var amount:=str(s.bank[i]) if i<4 else "%d/%d"%[s.units.size(),s.cap]
-		if i==4 and s.queued: amount="%d+%d/%d"%[s.units.size(),s.queued,s.cap]
+		if i==4 and s.queued:
+			if width<100. or s.units.size()>=100 or s.queued>=100:
+				# Keep the capacity visible on narrow phones. Put reservations below.
+				var number_x:=a+art+width*.06
+				var room:=width-art-width*.10
+				label(amount,number_x,pad+top*.33,room,15,GOLD)
+				label("+%d"%s.queued,number_x,pad+top*.69,room,14,TEXT)
+				continue
+			amount="%d+%d/%d"%[s.units.size(),s.queued,s.cap]
 		label(amount,a+art+width*.06,pad+top/2,width-art-width*.1,19,GOLD if i==4 else TEXT)
 	zones["goods"]=Rect2(x,pad,span,top)
 	var row:=pad if not portrait else pad+top+6
