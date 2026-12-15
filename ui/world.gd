@@ -2,6 +2,7 @@ extends Node2D
 const Sim=preload("res://sim/match.gd")
 const V=Sim.Valley
 const SHEET=preload("res://art/sprites.png")
+const Marks=preload("res://ui/marks.gd")
 const Motion=preload("res://ui/motion.gd")
 const RISE:=18.0
 const CELLS=preload("res://art/regions.gd").CELLS
@@ -106,24 +107,29 @@ func sprite(i:int,base:Vector2,w:float,h:float,tint:=Color.WHITE,flip:=false)->v
 	draw_texture_rect_region(SHEET,rect,region,tint)
 
 func ellipse(at:Vector2,r:float,color:Color,line:=0.0)->void:
-	draw_set_transform(at,0,Vector2(1,0.48))
-	draw_circle(Vector2.ZERO,r,color,line<=0,line if line>0 else -1.0)
-	draw_set_transform(Vector2.ZERO)
+	Marks.disc(self,at,r,color,.48,line)
 
 func diamond(p:Vector2i,c:Color)->void:
 	var pts:=PackedVector2Array()
-	for v in [Vector2(0,-RISE),Vector2(32,0),Vector2(0,RISE),Vector2(-32,0),Vector2(0,-RISE)]: pts.append(project(p)+v)
-	draw_colored_polygon(pts,Color(c,.24))
-	draw_polyline(pts,c,1.5)
+	for v in [Vector2(0,-RISE),Vector2(32,0),Vector2(0,RISE),Vector2(-32,0)]: pts.append(project(p)+v)
+	Marks.convex(self,pts,Color(c,.24))
+	pts.append(pts[0])
+	Marks.outline(self,pts,c,1.5)
 
 func _draw()->void:
 	picks.clear()
 	var things:Array=[]
 	var time:=float(sim.ticks)+blend
 	var active:={}
+	var selected_positions:=PackedVector2Array()
+	for id in selected:
+		if sim.units.has(id): selected_positions.append(project(sim.units[id].pos))
+	var meters:Array=[]
 	for u in sim.units.values():
 		if u.route.is_empty() and u.job in ["Gather","Build"]: active[u.goal]=u.id
-	var view:=Rect2(camera-screen/(2*zoom),screen/zoom).grow(200)
+	# Allow tall sprites to extend up from below the window, without
+	# submitting a full 200-pixel border on every side of a phone screen.
+	var view:=Rect2(camera-screen/(2*zoom),screen/zoom).grow_individual(108,52,108,218)
 	var world:=sim.map
 	var corners:=[inverse(view.position),inverse(view.end),inverse(Vector2(view.position.x,view.end.y)),inverse(Vector2(view.end.x,view.position.y))]
 	var low:=Vector2i(maxi(0,floori(corners[0].x)),maxi(0,floori(corners[3].y)))
@@ -228,7 +234,7 @@ func _draw()->void:
 			elif i>=48: lift=1.5 if i%2==1 else 0.
 			else: lift=roundf(sin(time*.14+id)*.7)
 			if id in selected:
-				draw_colored_polygon(PackedVector2Array([base+Vector2(-5,-47),base+Vector2(5,-47),base+Vector2(0,-41)]),GOLD)
+				Marks.convex(self,PackedVector2Array([base+Vector2(-5,-47),base+Vector2(5,-47),base+Vector2(0,-41)]),GOLD)
 		elif i==6 or i in [28,29,30,81]: lift=-26.
 		elif wall: lift=-6.
 		elif i in [87,88]: lift=-8.
@@ -243,8 +249,10 @@ func _draw()->void:
 			draw_set_transform(base,angle)
 		var rect:=Rect2(base-Vector2(w/2,h+lift),Vector2(w,h))
 		if not id:
-			for sid in selected:
-				if sim.units.has(sid) and item[0]>project(sim.units[sid].pos).y and rect.has_point(project(sim.units[sid].pos)-Vector2(0,18)): color.a=.48
+			for foot in selected_positions:
+				if item[0]>foot.y and rect.has_point(foot-Vector2(0,18)):
+					color.a=.48
+					break
 		if i in [87,88] and not site:
 			var state:Vector3=side.gate_motion.get(p,Vector3.ZERO)
 			draw_gate(base,flip,color,lerpf(state.x,state.y,blend))
@@ -273,7 +281,7 @@ func _draw()->void:
 			if i in [6,28,29,30]: Motion.harvest(self,base-Vector2(0,12),side.map.farms[p])
 			if p==V.HOME:
 				var glow:=.25+sin(time*.37)*.08
-				draw_circle(base-Vector2(5,10),10,Color(1.,.56,.14,glow))
+				Marks.disc(self,base-Vector2(5,10),10,Color(1.,.56,.14,glow))
 				if sim.queued: Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
 		if item[5]:
 			var padding:=maxf(6.,(48./zoom-w)/2.) if id else 4.
@@ -291,8 +299,11 @@ func _draw()->void:
 			var length:=24. if id else (74. if p==side.home else 44.)
 			var start:=(base-Vector2(length/2,h+lift+7)).round()
 			if hostile or life<maximum or (id and actor.role!="Steward") or p==side.home:
-				draw_rect(Rect2(start-Vector2.ONE,Vector2(length+2,5)),INK)
-				draw_rect(Rect2(start,Vector2(length*life/maximum,3)),side.side_color)
+				meters.append([start,length,life/maximum,side.side_color])
+	# Keep the atlas bound through a group of units. Draw their bars together.
+	for bar in meters:
+		draw_rect(Rect2(bar[0]-Vector2.ONE,Vector2(bar[1]+2,5)),INK)
+		draw_rect(Rect2(bar[0],Vector2(bar[1]*bar[2],3)),bar[3])
 	for side in [sim,sim.rival]:
 		if side==null: continue
 		for effect in side.impacts:
@@ -354,9 +365,9 @@ func post(at:Vector2,height_px:int,memory:=false)->void:
 	draw_rect(Rect2(point-Vector2(4,height_px),Vector2(8,height_px)),Color("381e18"))
 	draw_rect(Rect2(point-Vector2(3,height_px),Vector2(5,height_px-2)),Color("a55e2a"))
 	draw_rect(Rect2(point-Vector2(3,height_px),Vector2(2,height_px-3)),Color("e19948"))
-	draw_colored_polygon(PackedVector2Array([point-Vector2(4,height_px),point-Vector2(0,height_px+6),point-Vector2(-3,height_px)]),Color("f0c37a"))
+	Marks.convex(self,PackedVector2Array([point-Vector2(4,height_px),point-Vector2(0,height_px+6),point-Vector2(-3,height_px)]),Color("f0c37a"))
 	var tip:=point-Vector2(0,height_px)
-	draw_colored_polygon(PackedVector2Array([tip,tip-Vector2(0,6),tip+Vector2(3,0)]),Color("ab6631"))
+	Marks.convex(self,PackedVector2Array([tip,tip-Vector2(0,6),tip+Vector2(3,0)]),Color("ab6631"))
 	draw_rect(Rect2(tip+Vector2(0,4+posmod(int(point.x+point.y),7)),Vector2(1,9)),Color("713321"))
 	draw_rect(Rect2(point-Vector2(4,9),Vector2(8,3)),Color("382935"))
 
@@ -378,9 +389,9 @@ func draw_gate(at:Vector2,mirror:bool,tint:Color,travel:float=0.)->void:
 		var v:=124. if leaf<0 else 144.
 		var uv:=PackedVector2Array([(source+Vector2(u,v))/atlas,(source+Vector2(70,134))/atlas,(source+Vector2(70,66))/atlas,(source+Vector2(u,v-68))/atlas])
 		var light:=tint.darkened(.28*absf(sin(theta)))
-		draw_colored_polygon(PackedVector2Array([hinge-rise,end-rise,end-edge+Vector2.DOWN,hinge-edge+Vector2.DOWN]),Color("83411e")*light)
+		Marks.convex(self,PackedVector2Array([hinge-rise,end-rise,end-edge+Vector2.DOWN,hinge-edge+Vector2.DOWN]),Color("83411e")*light)
 		if absf(end.x-hinge.x)>.12:
-			draw_polygon(PackedVector2Array([hinge,end,end-edge,hinge-edge]),PackedColorArray([light]),uv,SHEET)
+			draw_primitive(PackedVector2Array([hinge,end,end-edge,hinge-edge]),PackedColorArray([light]),uv,SHEET)
 		draw_line(end-rise,end,Color("492414")*tint,2.0)
 		draw_line(hinge-rise,end-rise,Color("edac52")*tint,1.25)
 	# Fixed lintel and jambs occlude the hinges as the leaves swing inward.

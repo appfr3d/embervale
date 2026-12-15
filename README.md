@@ -29,7 +29,7 @@ Tap the flagged timber hall and train two stewards for 30 food each. Deliver at 
 * Tap or click a steward, then tap a destination or resource. Right-click also orders. Double-tap for nearby units of the same type. With the hall selected, tap open land for a rally point.
 * Drag to pan, pinch or scroll to zoom. Tap or drag on the minimap. Use Select then drag a rectangle, or Shift-drag. Shift-click toggles selection. Ctrl + number stores a group. Number recalls it.
 * Arrows pan. H jumps home. I cycles idle workers. F plans a farm. B opens construction in conquest or plans a peaceful cottage. D sends cargo home. Space pauses while keeping orders open. Escape cancels placement or opens the menu. F3 shows paths, obstacles and counters.
-* On touch devices leaving the game requests a pause and autosave. Use **Resume** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every minute of game time. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
+* On touch devices leaving the game requests a pause and autosave. Use **Resume** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every 15 game seconds on touch devices and every 60 game seconds elsewhere. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
 
 ## Run on x86-64 Linux
 From this directory with bash, curl, unzip, sha256sum, Python 3 and Git installed, run

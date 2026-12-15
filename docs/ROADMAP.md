@@ -14,4 +14,4 @@
 Use [progress](PROGRESS.md) for implemented portions. Prioritize these within the milestones above.
 1. Keep tower, wall and gate regressions passing as multi-cell footprints are introduced. Review each new structure separately before shipping.
 2. Replace fixed scouting destinations with frontier scoring and route around unseen obstacles using last-known terrain. Expand the small AI duel sample into mirrored, multi-seed runs and inspect time to contact.
-3. Profile on physical Safari, then improve avoidance, selection and notification handling. Check real browser storage under backgrounding and rotation. Keep the existing skirmish, peaceful challenge and film scripts playable throughout.
+3. Repeat the 36-unit archer raid on physical Safari and check sustained temperature and page survival, then improve avoidance, selection and notification handling. Check real browser storage under backgrounding and rotation. Keep the existing skirmish, peaceful challenge and film scripts playable throughout.

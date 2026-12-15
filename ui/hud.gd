@@ -1,5 +1,6 @@
 extends Control
 const World=preload("res://ui/world.gd")
+const Marks=World.Marks
 const Sim=World.Sim
 const V=World.V
 const GOLD=World.GOLD
@@ -66,7 +67,7 @@ func wall_icon(center:Vector2,side:float,tint:Color)->void:
 		draw_line(foot,tip,Color("321910"),9*unit)
 		draw_line(foot,tip,Color("b96e34"),6*unit)
 		draw_line(foot-Vector2(2,0),tip-Vector2(2,0),Color("ffc270"),2*unit)
-		draw_colored_polygon(PackedVector2Array([tip+Vector2(-4,0)*unit,tip-Vector2(0,7)*unit,tip+Vector2(4,0)*unit]),Color("f2c07a"))
+		Marks.convex(self,PackedVector2Array([tip+Vector2(-4,0)*unit,tip-Vector2(0,7)*unit,tip+Vector2(4,0)*unit]),Color("f2c07a"))
 		if j==0: draw_rect(Rect2(tip+Vector2(-5,5)*unit,Vector2(10,5)*unit),tint)
 
 func icon(i:int,x:float,y:float,s:float)->void:
@@ -140,7 +141,7 @@ func _draw()->void:
 	button("pause",Rect2(w-pad-48,row,48,top),"")
 	var center:=Vector2(w-pad-24,row+top*.5)
 	if paused:
-		draw_colored_polygon(PackedVector2Array([center+Vector2(-6,-10),center+Vector2(10,0),center+Vector2(-6,10)]),GOLD)
+		Marks.convex(self,PackedVector2Array([center+Vector2(-6,-10),center+Vector2(10,0),center+Vector2(-6,10)]),GOLD)
 	else:
 		for dx in [-7,3]: draw_rect(Rect2(center+Vector2(dx,-9),Vector2(4,18)),GOLD)
 	button("speed",Rect2(w-pad-102,row,49,top),"12×" if watching else str(speed)+"×")
@@ -180,20 +181,20 @@ func _draw()->void:
 	zones["map"]=chart
 	var f:float=(ms-8)/V.SIZE
 	var origin:=chart.position+Vector2(4+f*.5,4+f*.5)
-	draw_circle(origin+Vector2(V.HOME)*f,4,GOLD)
-	for p in s.map.sites: draw_circle(origin+Vector2(p)*f,2,GOLD)
-	for u in s.units.values(): draw_circle(origin+u.pos*f,2,Color.WHITE)
+	Marks.disc(self,origin+Vector2(V.HOME)*f,4,GOLD)
+	for p in s.map.sites: Marks.disc(self,origin+Vector2(p)*f,2,GOLD)
+	for u in s.units.values(): Marks.disc(self,origin+u.pos*f,2,Color.WHITE)
 	if s.rival:
-		for p in s.memory: draw_circle(origin+Vector2(p)*f,3,Color("eb6550"))
+		for p in s.memory: Marks.disc(self,origin+Vector2(p)*f,3,Color("eb6550"))
 		for u in s.rival.units.values():
-			if u.job!="Garrison" and s.map.visible.has(s.rival.cell(u)): draw_circle(origin+u.pos*f,2,Color("ff463d"))
+			if u.job!="Garrison" and s.map.visible.has(s.rival.cell(u)): Marks.disc(self,origin+u.pos*f,2,Color("ff463d"))
 		var military_row:=row+top+8 if portrait else y
 		if not watching: button("army",Rect2(w-pad-94,military_row,94,44),"Army %d"%s.troops(false).size())
 		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
 		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(V.SIZE-1))*f)
-	draw_polyline(points,TEXT,1.2)
+	Marks.outline(self,points,TEXT,1.2)
 	var left:=pad if portrait else chart.end.x+10
 	var bw:=minf(740.,w-left-pad)
 	left=maxf(left,(w-bw)/2)

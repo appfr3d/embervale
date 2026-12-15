@@ -18,6 +18,12 @@ var sounds:={}
 var touch_screen:=false
 var suspended:=false
 var redraw_needed:=true
+var frame_budget:=0.
+var pending_delta:=0.
+var hud_clock:=0.
+const TOUCH_FRAME:=1./20.
+const TOUCH_AUTOSAVE:=300 # 15 game seconds
+const DESKTOP_AUTOSAVE:=1200
 var groups:Dictionary={}
 var last_tap:=0
 var new_pending:=false
@@ -34,7 +40,7 @@ func _ready()->void:
 	else:
 		touch_screen=OS.has_feature("mobile")
 	if touch_screen:
-		Engine.max_fps=30
+		Engine.max_fps=60 # Allow responsive drags. Quiet frames are paced below.
 		OS.low_processor_usage_mode=true
 	super()
 	settings.load("user://preferences.cfg")
@@ -84,6 +90,9 @@ func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if touch_screen and is_node_ready() and not suspended:
 			suspended=true
+			pending_delta=0.
+			held.clear()
+			boxing=false
 			if not demo and not hud.setup and sim.result=="" and sim.ticks>0:
 				Storage.save(sim,"auto")
 				hud.paused=true
@@ -93,26 +102,45 @@ func _notification(what:int)->void:
 
 func _process(delta:float)->void:
 	if suspended: return
-	if touch_screen and (hud.setup or hud.palette or hud.menu or hud.paused or sim.result!=""):
-		if not redraw_needed and screen==get_viewport_rect().size and not boxing and hud.timeout<=0 and marker<=0 and not Input.get_vector("ui_left","ui_right","ui_up","ui_down"): return
+	var refresh_hud:=true
+	if touch_screen:
+		var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
+		var changed:=redraw_needed or screen!=get_viewport_rect().size
+		var stopped:=hud.setup or hud.palette or hud.menu or hud.paused or sim.result!=""
+		if stopped and not changed and not moving and hud.timeout<=0 and marker<=0:
+			pending_delta=0.
+			frame_budget=0.
+			return
+		# Browser callbacks can run at the display refresh rate regardless of
+		# Engine.max_fps. Keep accumulated game time when skipping a redraw.
+		frame_budget+=delta
+		pending_delta+=delta
+		if not changed and not moving and frame_budget+.0001<TOUCH_FRAME: return
+		frame_budget=maxf(0.,frame_budget-TOUCH_FRAME) if frame_budget<2.*TOUCH_FRAME else 0.
+		delta=pending_delta
+		pending_delta=0.
+		hud_clock+=delta
+		refresh_hud=changed or moving or hud_clock>=.20 or (hud.timeout>0. and hud.timeout<=delta)
 	redraw_needed=false
 	hud.timeout-=delta
 	if not hud.menu and not hud.setup and not hud.palette:
 		camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
 		if not hud.paused and sim.result=="":
 			elapsed+=minf(delta,.25)*(12 if demo else hud.speed)
-			while elapsed>=.05:
+			while elapsed+1e-9>=.05:
 				var previously_won:=sim.won
 				if demo: demo.advance()
 				else: sim.step()
 				if sim.won and not previously_won: print("Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
+					refresh_hud=true
 					placing=false
 					if sim.won: camera=project(sim.rival.home)
 					elapsed=0
 					break
-				elapsed-=.05
-				if not demo and sim.ticks%1200==0: Storage.save(sim,"auto")
+				elapsed=maxf(0.,elapsed-.05)
+				if not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
+					if not Storage.save(sim,"auto"): hud.say("Autosave unavailable")
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
 				if army.size():
@@ -121,14 +149,19 @@ func _process(delta:float)->void:
 					camera=camera.lerp(project(lead),minf(delta*7,1.))
 			blend=elapsed*20
 		if sim.event:
+			refresh_hud=true
 			hud.say(sim.event)
 			if not demo: chime(880 if sim.won else 660)
 			sim.event=""
 	for i in range(selected.size()-1,-1,-1):
-		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison": selected.remove_at(i)
+		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison":
+			selected.remove_at(i)
+			refresh_hud=true
 	update_view(delta)
 	hud.box=Rect2(origin,last-origin).abs() if boxing else Rect2()
-	hud.queue_redraw()
+	if refresh_hud:
+		hud_clock=0.
+		hud.queue_redraw()
 
 func choose(ids:Array,point:=Sim.NONE)->void:
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
@@ -142,6 +175,9 @@ func navigate(p:Vector2)->void:
 
 func reset(s:Sim)->void:
 	new_pending=false
+	pending_delta=0.
+	frame_budget=0.
+	redraw_needed=true
 	sim=s
 	hud.setup=false
 	hud.palette=false

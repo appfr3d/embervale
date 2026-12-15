@@ -43,3 +43,16 @@ The sight cache trades some RAM for speed. Native memory increased by 623 KiB du
 Use `python3 scripts/profile_web.py` against the served build. Chromium with software WebGL, a simulated 844×390 viewport and device scale factor 3 reported a drawing buffer of 2532×1170 before and 844×390 after. The pixel count per frame fell by 89%. Browser callback timing is sensitive to the host load. These checks cannot establish device heat, Safari stability or the cause of the reported phone crash.
 
 Run `python3 scripts/gate_touch.py` to capture wall dragging, gate placement and autosave restoration. Check the screenshots under build/touch-*.png. tests/gates.gd checks permissions, crossed obstacles, animation, selection of defensive targets and resuming work. Use tests/animations.gd on a display to render each attack phase.
+
+## Archer raid and mobile frame pacing
+Run `scripts/test.sh` to generate `build/raid.save`. The fixture plays seed 73 until 3:15, stages a gate, walls and extra troops for 36 friendly units against 25 rivals including twelve extra archers, and orders the assault. It stresses combat and rendering independent of training costs. The test runs the next 150 game seconds with a save and reload every 15 seconds, checks for a volley, casualties on both sides and survival of the match. The separate mobile test drives the game loop with 60 and 120 callbacks per second and checks quiet redraw frequency, elapsed simulation time, input, pause and fast-forward.
+
+After `scripts/web.sh`, serve the build with `scripts/serve.sh`. Run `python3 scripts/raid_web.py http://127.0.0.1:3000/ 250` for a longer test. Use a trailing slash. The script seeds only a disposable browser profile, taps Resume, tracks WebGL calls and context loss, checks that a new checkpoint was written, reloads and captures the recovered match. Inspect build/raid-5.png, build/raid-250.png and build/raid-recovered.png. Keep debug drawing off during comparisons.
+
+| Calls per rendered frame, first 35 seconds after warm-up | 200eced | Optimized renderer |
+| --- | ---: | ---: |
+| WebGL createBuffer | 875.23 | 0 |
+| WebGL createVertexArray | 438.47 | 0 |
+| Draw submissions | 591.54 | 170.48 |
+
+Both use the same staged encounter in software WebGL on Chromium at 844×390 with a simulated 3× device scale. Frame counts are browser animation callbacks containing draw calls. The final renderer sample preceded a small timing tolerance fix for 120 Hz callbacks. Resource creation can still occur at startup or as the engine expands batches. Call counts measure browser workload. They cannot identify the termination reason on a phone. Check sustained play in Safari on hardware, including a background and restore cycle and a second battle. For a recurring restart record the model, browser, OS version, time, speed and whether Resume succeeds.

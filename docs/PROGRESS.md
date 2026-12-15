@@ -11,12 +11,12 @@
 | 5 | Playable | One NPC builds, scouts, trades resources for training and upgrades, defends and attacks. Hall destruction wins. Scripted victory and three AI duels completed. AI relies on known geography, building offsets and prioritized needs. |
 | 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. No full research, unique units, FFA or teams. |
 | 7 | Partial | Realm and opponent setup, persistent preferences, three saves and autosave, results and a replay. Extra settings, score history and full audio mixer pending. |
-| 8 | Early | Automated seed, defense, conquest, replay and browser checks. No physical iPad sign-off. |
+| 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
 
 ## Constraints and next work
 * Units share paths and can overlap in transit. Hall assault positions are distributed, with no general local avoidance. A* uses the true collision grid even in fog. Improve frontier exploration and strategic target choice. Test path service budgets during large battles.
 * Most buildings occupy one logical cell despite overhanging art. Rectangular picking favors units. Add footprint masks, gate corner pieces and repair before more fortification types. Follow [asset reviews](ASSET_REVIEWS.md) for visual debt.
 * Faction stats, accents and health bars differ. Main building art is shared and new military upgrades currently reuse their base sprite. Add more facings, death animations, work sounds and further tower occupancy cues. Water is tied to simulation time.
-* Schema 5 rejects older saves. Browser storage depends on origin and can be evicted. Touch devices request a pause and autosave on loss of focus. Autosave recovery is available on the opening screen. Validate Safari storage, audio, gestures, safe areas and sustained performance on physical devices before release.
+* Schema 5 rejects older saves. Browser storage depends on origin and can be evicted. Touch devices request a pause and autosave on loss of focus. Touch autosaves run every 15 game seconds. Resume is available on the opening screen. Validate Safari storage, audio, gestures, safe areas and sustained performance on physical devices before release.
 * The demonstration re-simulates a strategy on seed 73. It is not a general recorder. Keep [cinematic shots](CINEMA.md) and pacing tests synchronized when changing balance.
