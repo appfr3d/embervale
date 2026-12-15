@@ -12,6 +12,7 @@ func _ready()->void:
 	var source:=args[0] if args.size() else "res://cinema/valley.json"
 	timeline=JSON.parse_string(FileAccess.get_file_as_string(source))
 	reset(Sim.new(int(timeline.seed)))
+	hud.setup=false
 	if timeline.has("stock"): sim.bank=timeline.stock.map(func(n:float)->int:return int(n))
 	choose([])
 	hud.visible=false

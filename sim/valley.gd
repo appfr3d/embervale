@@ -1,5 +1,5 @@
 extends RefCounted
-const SIZE := 36
+const SIZE := 60
 const HOME := Vector2i(18,18)
 const BOUNDS := Rect2i(0,0,SIZE,SIZE)
 const SPAWN := [Vector2i(17,20),Vector2i(19,20),Vector2i(20,18),Vector2i(20,16)]
@@ -18,6 +18,7 @@ func river(x: float) -> float:
 	return 11.0 + sin(x*0.44 + seed_value%4)*1.25
 
 func water(p: Vector2i) -> bool:
+	if p.y>28: return absf(p.y-river(p.x)-22.)<1.34 and abs(p.x-27)>1 and abs(p.x-43)>1
 	if p in START: return false
 	return absf(p.y-river(p.x)) < 1.34 and abs(p.x-13)>1 and abs(p.x-27)>1
 
@@ -41,7 +42,7 @@ func _init(value: int) -> void:
 			if rng.randf()<0.12:
 				flowers[p]=rng.randf_range(10,20)
 			# Keep the fords and a guaranteed ring around the starting economy clear.
-			if p.distance_to(HOME)<6.3 or abs(x-13)<=1 or abs(x-27)<=1 or y==18:
+			if p.distance_to(HOME)<6.3 or abs(x-13)<=1 or abs(x-27)<=1 or y==18 or abs(y-44)<=1 or abs(x-43)<=1:
 				continue
 			if forest.get_noise_2d(x,y)>0.14 and rng.randf()<0.77:
 				add_node(p,0,rng.randi_range(2,3))

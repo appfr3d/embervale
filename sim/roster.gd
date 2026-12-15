@@ -1,0 +1,26 @@
+extends RefCounted
+
+# Costs are timber, stone, gold, food. Speeds are cells per second.
+const ROLES={
+	"Steward":{"art":8,"hp":48,"damage":3,"reach":1.5,"delay":25,"speed":2.35,"sight":5,"cost":[0,0,0,30],"from":"Hall","time":140},
+	"Explorer":{"art":68,"hp":56,"damage":4,"reach":1.5,"delay":18,"speed":4.2,"sight":10,"cost":[0,0,0,15],"from":"Hall","time":80},
+	"Guard":{"art":69,"hp":115,"damage":15,"reach":1.55,"delay":17,"speed":2.55,"sight":6,"cost":[0,0,5,35],"from":"Barracks","time":105},
+	"Archer":{"art":70,"hp":65,"damage":12,"reach":5.5,"delay":21,"speed":2.75,"sight":7,"cost":[15,0,0,30],"from":"Range","time":115},
+	"Rider":{"art":71,"hp":145,"damage":21,"reach":1.6,"delay":18,"speed":3.8,"sight":7,"cost":[0,0,10,35],"from":"Stable","time":130},
+	"Ram":{"art":76,"hp":210,"damage":6,"reach":1.6,"delay":28,"speed":1.9,"sight":5,"cost":[35,0,20,30],"from":"Forge","time":150}
+}
+const REALMS=[
+	{"name":"Slate Concord","color":"5daaff","bonus":"Tougher halls and guards","armor":1.3,"timber":9,"horse":1.0,"bow":1.0,"sight":0},
+	{"name":"Rowan Kin","color":"6adc92","bonus":"Fast logging and keen archers","armor":1.0,"timber":6,"horse":1.0,"bow":1.45,"sight":1},
+	{"name":"Saffron Host","color":"ffbb56","bonus":"Swift riders and scouts","armor":1.0,"timber":9,"horse":1.4,"bow":1.0,"sight":0}
+]
+const BUILDINGS={
+	"Wall":{"timber":5,"sprite":11,"beds":0,"hp":220},
+	"Cottage":{"timber":40,"sprite":25,"beds":4,"hp":190},
+	"Farm":{"timber":30,"sprite":28,"beds":0,"hp":165},
+	"Barracks":{"timber":40,"sprite":64,"beds":0,"hp":265,"train":"Guard"},
+	"Range":{"timber":40,"sprite":65,"beds":0,"hp":225,"train":"Archer"},
+	"Watchtower":{"timber":35,"stone":15,"sprite":66,"beds":0,"hp":235},
+	"Stable":{"timber":50,"sprite":67,"beds":0,"hp":245,"train":"Rider"},
+	"Forge":{"timber":45,"stone":10,"sprite":77,"beds":0,"hp":260,"train":"Ram"}
+}

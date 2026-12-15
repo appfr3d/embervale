@@ -6,16 +6,16 @@ uniform float phase;
 uniform sampler2D meadow : repeat_enable,filter_linear;
 
 void fragment(){
-	vec2 pix=floor(UV*vec2(1152.,576.));
+	vec2 pix=floor(UV*vec2(1920.,960.));
 	vec2 d=pix/vec2(32.,16.);
-	vec2 g=vec2(d.y+d.x-18.,d.y-d.x+18.);
+	vec2 g=vec2(d.y+d.x-30.,d.y-d.x+30.);
 	vec2 q=g-0.5;
 	vec3 n=texture(grain,fract(pix/256.)).rgb;
 	float t=texture(grain,fract(pix/47.)).r;
 	float fine=n.b-.5;
 	float h=n.r*.31+n.g*.18+fine*.13+t*.16+.18;
 	h=floor(h*12.)/12.;
-	vec2 lawn=floor(UV*vec2(2304.,1152.));
+	vec2 lawn=floor(UV*vec2(3840.,2160.));
 	vec3 blades=texture(meadow,fract(lawn/384.)).rgb;
 	float light=.5+.22*sin(q.x*.52+sin(q.y))+.16*cos(q.y*.9-q.x*.3)+.12*n.r;
 	vec3 grass=blades*vec3(.73,.84,.79)+vec3(.028,.016,.069);
@@ -28,15 +28,15 @@ void fragment(){
 	float road=1.-smoothstep(.28,.8,path+rough);
 	vec3 sand=mix(vec3(.60,.433,.232),vec3(1.,.865,.545),h);
 	vec3 col=mix(grass,sand,road);
-	float river=abs(q.y-11.-sin(q.x*.44+phase)*1.25);
-	float dist=max(river,2.75-min(abs(q.x-13.),abs(q.x-27.)))+rough*.47;
+	float river=abs(q.y-(q.y>28.?33.:11.)-sin(q.x*.44+phase)*1.25);
+	float dist=max(river,2.75-min(abs(q.x-(q.y>28.?43.:13.)),abs(q.x-27.)))+rough*.47;
 	col=mix(col,sand*1.06,1.-smoothstep(1.46,1.97,dist));
 	if(dist<1.32){
 		float waves=texture(grain,fract(pix*vec2(.006,.058)+vec2(TIME*.035,TIME*.014))).g;
 		col=mix(vec3(.087,.386,.54),vec3(.23,.762,.737),dist*.59+waves*.31);
 		col+=step(.82,waves)*.24+smoothstep(1.13,1.32,dist)*.31;
 	}
-	float edge=min(min(g.x,g.y),min(36.-g.x,36.-g.y));
-	float f=texture(sight,(g+(n.rg-.5)*.68)/36.).r*smoothstep(0.,1.,edge);
+	float edge=min(min(g.x,g.y),min(60.-g.x,60.-g.y));
+	float f=texture(sight,(g+(n.rg-.5)*.68)/60.).r*smoothstep(0.,1.,edge);
 	COLOR=vec4(mix(vec3(.046,.089,.133),col,smoothstep(.0,.99,f)),1.);
 }

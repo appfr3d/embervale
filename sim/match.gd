@@ -1,10 +1,104 @@
 extends RefCounted
 const Valley=preload("res://sim/valley.gd")
 const CAPACITY:=10
-const BUILDINGS:={
-	"Cottage":{"timber":40,"sprite":25,"beds":4},
-	"Farm":{"timber":30,"sprite":6,"beds":0}
-}
+const Roster=preload("res://sim/roster.gd")
+const BUILDINGS=Roster.BUILDINGS
+const ROLES=Roster.ROLES
+const War=preload("res://sim/war.gd")
+var rival:RefCounted
+var faction:=0
+var home:=Valley.HOME
+var next_id:=1
+var structures:={}
+var health:={}
+var muster:Array=[]
+var result:=""
+var targets:={}
+var garrison:={}
+var lines:={}
+func station(p:Vector2i,ids:Array)->String:
+	if not levels.has(p) or kind_at(p)!="Watchtower": return "Finish the tower first"
+	if garrison.has(p):
+		var u:Dictionary=units[garrison[p]]
+		idle(u)
+		u.pos=Vector2(spawn_cell(p))
+		u.prev=u.pos
+		garrison.erase(p)
+		refresh()
+		return "Archer released"
+	for id in ids:
+		if units.has(id) and units[id].role=="Archer" and order([id],"Station",p):
+			return "Archer sent to tower"
+	return "Select an archer and tap the tower"
+
+func wall_cells(start:Vector2i,end:Vector2i)->Array:
+	var cells:=[]
+	var d:=end-start
+	var step:=Vector2i(signi(d.x),0) if absi(d.x)>absi(d.y) else Vector2i(0,signi(d.y))
+	for n in mini(12,maxi(absi(d.x),absi(d.y))+1): cells.append(start+step*n)
+	return cells
+
+func fortify(ids:Array,cells:Array)->String:
+	if cells.is_empty() or ids.is_empty(): return "Choose a wall line"
+	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
+	if bank[0]<5*cells.size(): return "Need %d timber"%(5*cells.size())
+	for p in cells:
+		if not valid(p,"Wall") or map.route(cell(units[ids[0]]),p,1).is_empty(): return "Wall needs open reachable ground"
+	for p in cells:
+		map.grid.set_point_solid(p)
+		map.sites[p]=0.
+		structures[p]="Wall"
+		health[p]=capacity(p)
+		bank[0]-=5
+	for i in ids.size():
+		var sequence:=cells.duplicate()
+		if i%2: sequence.reverse()
+		order([ids[i]],"Build",sequence.pop_front())
+		lines[ids[i]]=sequence
+	return "Wall started"
+
+var impacts:Array=[]
+var memory:={}
+var kills:=0
+var losses:=0
+var trained:=0
+var razed:=0
+var tactics:={}
+var conquest:=false
+var vision_nodes:={}
+var fell:={}
+var side_color:=Color("5daaff")
+
+func realm()->Dictionary:
+	return Roster.REALMS[faction]
+
+func start_war(which:int,foe:int)->void:
+	conquest=true
+	rival=load("res://sim/match.gd").new(map.seed_value)
+	War.prepare(self,rival,which,foe)
+
+func troops(include_scouts:bool=true)->Array:
+	var ids:=[]
+	for id in units:
+		if units[id].job!="Garrison" and units[id].role!="Steward" and (include_scouts or units[id].role!="Explorer"): ids.append(id)
+	return ids
+
+func workers()->Array:
+	return units.keys().filter(func(id:int)->bool:return units[id].role=="Steward")
+
+func hall_hp()->int:
+	return roundi((950+160*(levels.get(home,1)-1))*realm().armor)
+
+func capacity(p:Vector2i)->int:
+	if p==home: return hall_hp()
+	return BUILDINGS[kind_at(p)].hp+40*(levels.get(p,1)-1)
+
+func inspect_fog()->void:
+	# Remember only resources that were actually observed.
+	for p in map.visible:
+		if map.nodes.has(p): vision_nodes[p]=map.nodes[p].sprite
+		else: vision_nodes.erase(p)
+
 const HARVEST_TICKS:=100
 const YIELD_FOOD:=10
 const TRAIN_COST:=30
@@ -30,20 +124,21 @@ var levels:={Valley.HOME:1}
 var upgrades:={}
 
 func kind_at(p:Vector2i)->String:
-	if p==Valley.HOME: return "Hall"
-	return "Farm" if map.farms.has(p) else "Cottage"
+	if p==home: return "Hall"
+	return structures.get(p,"Cottage")
 
 func art_at(p:Vector2i)->int:
+	if not STAGES.has(kind_at(p)): return BUILDINGS[kind_at(p)].sprite
 	return STAGES[kind_at(p)][levels.get(p,1)-1]
 
 func price(p:Vector2i)->Array:
 	var n:int=levels.get(p,1)
-	return [20*n,15*n,10*n] if p==Valley.HOME else [10*n,5*n,5*n]
+	return [20*n,15*n,10*n] if p==home else [10*n,5*n,5*n]
 
 func upgrade(p:Vector2i)->String:
 	if not levels.has(p) or upgrades.has(p): return "Work in progress"
 	if levels[p]>=4: return "Maximum level"
-	if p!=Valley.HOME and levels[p]>=levels[Valley.HOME]: return "Upgrade the hall first"
+	if p!=home and levels[p]>=levels[home]: return "Upgrade the hall first"
 	var cost:=price(p)
 	for i in 3:
 		if cost[i]>bank[i]: return "Need %d timber, %d stone, %d gold"%cost
@@ -58,53 +153,70 @@ func progress_upgrades()->void:
 		if upgrades[p]==0:
 			upgrades.erase(p)
 			levels[p]+=1
+			health[p]=mini(capacity(p),health.get(p,0)+(80 if p==home else 40))
 			if kind_at(p)=="Cottage": cap+=2
-			if p==Valley.HOME: refresh()
+			if p==home: refresh()
 			event="%s reached level %d"%[kind_at(p),levels[p]]
 
 
 func _init(value:int=73)->void:
 	map=Valley.new(value)
+	health[home]=hall_hp()
 	for p in Valley.SPAWN:
 		spawn(p)
 	refresh()
 
-func spawn(p:Vector2i)->void:
-	var id:=units.size()+1
-	units[id]={"id":id,"pos":Vector2(p),"prev":Vector2(p),"job":"Idle","goal":NONE,"route":[],"load":0,"kind":-1,"clock":0,"left":false,"returning":false}
+func spawn(p:Vector2i,role:String="Steward")->void:
+	var id:=next_id
+	next_id+=1
+	var hp:=roundi(ROLES[role].hp*(float(realm().armor) if role=="Guard" else 1.0))
+	units[id]={"role":role,"hp":hp,"max_hp":hp,"cool":0,"hit":-100,"id":id,"pos":Vector2(p),"prev":Vector2(p),"job":"Idle","goal":NONE,"route":[],"load":0,"kind":-1,"clock":0,"left":false,"returning":false}
 
 func refresh()->void:
-	var sources:=[[Valley.HOME,9+levels[Valley.HOME]]]
+	var sources:=[[home,9+levels[home]]]
 	for u in units.values():
-		sources.append([cell(u),5])
+		sources.append([cell(u),ROLES[u.role].sight+realm().sight])
 	for p in map.sites:
 		if map.sites[p]>=BUILD_TIME:
-			sources.append([p,5])
+			sources.append([p,8 if kind_at(p)=="Watchtower" else 5])
 	map.reveal(sources)
+	inspect_fog()
 	sight_version+=1
 
 func cell(u:Dictionary)->Vector2i:
 	return Vector2i(u.pos.round())
 
-func train()->String:
+func train(role:String="Steward",at:Vector2i=NONE)->String:
+	if at==NONE: at=home
+	if not levels.has(at) or kind_at(at)!=ROLES[role].from: return "Requires "+ROLES[role].from
 	if units.size()+queued>=cap: return "Build a cottage for more beds"
-	if bank[3]<TRAIN_COST: return "Need 30 food from farms"
-	bank[3]-=TRAIN_COST
-	queued+=1
-	return "Steward queued"
+	var cost:Array=ROLES[role].cost
+	for k in 4:
+		if bank[k]<cost[k]: return "Need %d %s"%[cost[k],Valley.NAMES[k].to_lower()]
+	for k in 4: bank[k]-=cost[k]
+	muster.append([role,at])
+	queued=muster.size()
+	return role+" queued"
 
-func valid(p:Vector2i)->bool:
-	if not map.visible.has(p) or map.grid.is_point_solid(p) or p.distance_to(Valley.HOME)<3: return false
+func valid(p:Vector2i,kind:String="Cottage")->bool:
+	if not map.visible.has(p) or map.grid.is_point_solid(p) or p.distance_to(home)<3: return false
 	for q in map.sites:
-		if p.distance_to(q)<2: return false
+		if p.distance_to(q)<2 and kind!="Wall" and kind_at(q)!="Wall": return false
 	for u in units.values():
 		if cell(u)==p: return false
+	if rival:
+		for u in rival.units.values():
+			if rival.cell(u)==p: return false
 	return true
 
 func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
 	var price:int=BUILDINGS[kind].timber
-	if not valid(p) or ids.is_empty(): return "Choose open, visible ground"
+	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
+	if conquest and kind in ["Forge","Stable"] and levels[home]<2: return "Upgrade the hall to level 2"
+	if not valid(p,kind) or ids.is_empty(): return "Choose open, visible ground"
 	if bank[0]<price: return "Need %d timber"%price
+	var stone:int=BUILDINGS[kind].get("stone",0)
+	if bank[1]<stone: return "Need %d stone"%stone
 	map.grid.set_point_solid(p)
 	var accessible:=false
 	for id in ids:
@@ -112,6 +224,9 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
 	if not accessible:
 		map.grid.set_point_solid(p,false)
 		return "Site out of reach"
+	bank[1]-=stone
+	structures[p]=kind
+	health[p]=capacity(p)
 	bank[0]-=price
 	if kind=="Farm": map.farms[p]=0
 	map.sites[p]=0.0
@@ -123,7 +238,12 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
 func order(ids:Array,job:String,p:Vector2i)->bool:
 	var success:=false
 	for id in ids:
+		if not units.has(id): continue
 		var u:Dictionary=units[id]
+		if u.role!="Steward" and job in ["Gather","Build","Deliver"]: continue
+		if u.job=="Garrison": continue
+		lines.erase(id)
+		targets.erase(id)
 		if job=="Deliver" and u.load==0: continue
 		if job=="Gather" and (not map.nodes.has(p) or not map.visible.has(p)): continue
 		if job=="Build" and not map.sites.has(p): continue
@@ -144,7 +264,7 @@ func plan(u:Dictionary)->bool:
 	if u.job=="Idle":
 		idle(u)
 		return true
-	var target:Vector2i=Valley.HOME if u.returning else u.goal
+	var target:Vector2i=home if u.returning else u.goal
 	var radius:=2 if u.returning else (0 if u.job=="Move" else 1)
 	u.route=map.route(cell(u),target,radius)
 	if u.route.is_empty():
@@ -173,7 +293,7 @@ func gather(u:Dictionary)->void:
 		else: retarget(u)
 		return
 	u.clock+=1
-	if u.clock<6: return
+	if u.clock<((int(realm().timber) if u.kind==0 else 9) if conquest else 6): return
 	u.clock=0
 	var node:Dictionary=map.nodes[u.goal]
 	u.kind=node.kind
@@ -181,18 +301,36 @@ func gather(u:Dictionary)->void:
 	u.load+=1
 	if node.amount==0:
 		map.nodes.erase(u.goal)
+		vision_nodes.erase(u.goal)
+		sight_version+=1
 		map.grid.set_point_solid(u.goal,false)
 	if u.load>=CAPACITY or node.amount==0:
 		u.returning=true
 		plan(u)
 
 func step()->void:
+	if result!="": return
+	if rival:
+		War.think(rival,self)
+		War.advance(self,rival)
+		War.advance(rival,self)
+		rival.economy()
+	economy()
+	if rival:
+		War.observe(self,rival)
+		War.observe(rival,self)
+		if health[home]<=0 or rival.health[rival.home]<=0:
+			result="Victory" if health[home]>0 else "Defeat"
+			won=result=="Victory"
+			event=result
+
+func economy()->void:
 	ticks+=1
 	progress_upgrades()
 	for p in map.farms:
 		if map.sites[p]<BUILD_TIME: continue
 		map.farms[p]+=1
-		if map.farms[p]>=HARVEST_TICKS:
+		if map.farms[p]>=(200 if conquest else HARVEST_TICKS):
 			map.farms[p]=0
 			var amount:int=YIELD_FOOD+5*(levels[p]-1)
 			bank[3]+=amount
@@ -204,26 +342,36 @@ func step()->void:
 		if training>=train_ticks():
 			queued-=1
 			training=0
-			var pos:Vector2i=Valley.SPAWN[units.size()%4]
-			var busy:={}
-			for other in units.values(): busy[cell(other)]=true
-			for p in Valley.SPAWN:
-				if not busy.has(p):
-					pos=p
-					break
-			spawn(pos)
-			if rally!=NONE: order([units.size()],"Move",rally)
+			var entry:Array=muster.pop_front()
+			var pos:=spawn_cell(entry[1])
+			spawn(pos,entry[0])
+			trained+=1
+			if rally!=NONE: order([next_id-1],"Move",rally)
 			dirty=true
-			event="Steward ready"
+			event=entry[0]+" ready"
 	var crews:={}
 	for u in units.values():
 		u.prev=u.pos
-		if u.job=="Idle": continue
+		if u.job=="Idle" and lines.has(u.id):
+			while lines[u.id].size():
+				var next:Vector2i=lines[u.id].pop_front()
+				if map.sites.get(next,BUILD_TIME)<BUILD_TIME:
+					u.job="Build"
+					u.goal=next
+					plan(u)
+					break
+		if u.job in ["Idle","Hold","Garrison"]: continue
 		if not u.route.is_empty():
 			var before:=cell(u)
 			var dest:=Vector2(u.route[0])
 			if dest.x!=u.pos.x or dest.y!=u.pos.y: u.left=dest.x-u.pos.x<dest.y-u.pos.y
-			u.pos=u.pos.move_toward(dest,SPEED/20.0)
+			if map.grid.is_point_solid(Vector2i(dest)):
+				if targets.has(u.id): u.route=[]
+				else: plan(u)
+				continue
+			var speed:float=ROLES[u.role].speed
+			if u.role in ["Rider","Explorer"]: speed*=realm().horse
+			u.pos=u.pos.move_toward(dest,speed/20.0)
 			if u.pos==dest: u.route.pop_front()
 			if cell(u)!=before: dirty=true
 			continue
@@ -236,22 +384,40 @@ func step()->void:
 			if u.job!="Gather": idle(u)
 			elif map.nodes.has(u.goal): plan(u)
 			else: retarget(u)
+		elif u.job=="Station" and levels.has(u.goal) and not garrison.has(u.goal):
+			u.job="Garrison"
+			garrison[u.goal]=u.id
+			u.pos=Vector2(u.goal)
+			u.prev=u.pos
+			dirty=true
 		elif u.job=="Gather":
 			gather(u)
-		elif u.job=="Build" and map.sites[u.goal]<BUILD_TIME:
+		elif u.job=="Build" and map.sites.has(u.goal) and map.sites[u.goal]<BUILD_TIME:
 			crews[u.goal]=crews.get(u.goal,0)+1
-			map.sites[u.goal]+=1.0/sqrt(crews[u.goal])
+			map.sites[u.goal]+=(3.0 if kind_at(u.goal)=="Wall" else 1.0)/sqrt(crews[u.goal])
 			if map.sites[u.goal]>=BUILD_TIME:
-				var kind:="Farm" if map.farms.has(u.goal) else "Cottage"
+				var kind:=kind_at(u.goal)
 				levels[u.goal]=1
 				cap+=BUILDINGS[kind].beds
 				event=kind+" complete"
 				dirty=true
 		else: idle(u)
 	if dirty: refresh()
-	if not won and units.size()>=6 and earned.min()>=20:
+	if not conquest and not won and units.size()>=6 and earned.min()>=20:
 		won=true
 		event="Valley settled!"
 
 func train_ticks()->int:
-	return TRAIN_TIME-(levels[Valley.HOME]-1)*20
+	if not muster.is_empty() and muster[0][0]!="Steward":
+		return ROLES[muster[0][0]].time*(2 if conquest else 1)-8*(levels[muster[0][1]]-1)
+	return TRAIN_TIME-(levels[home]-1)*20
+
+func spawn_cell(at:Vector2i)->Vector2i:
+	var busy:={}
+	for u in units.values(): busy[cell(u)]=true
+	for radius in [1,2,3,4]:
+		for y in range(radius,-radius-1,-1):
+			for x in range(-radius,radius+1):
+				var p:=at+Vector2i(x,y)
+				if Valley.BOUNDS.has_point(p) and not map.grid.is_point_solid(p) and not busy.has(p): return p
+	return home+Vector2i(2,0)

@@ -1,10 +1,14 @@
 extends "res://ui/world.gd"
 const Hud=preload("res://ui/hud.gd")
 const Storage=preload("res://sim/storage.gd")
+const Siege=preload("res://sim/siege.gd")
+var demo:Siege
 var hud:=Hud.new()
 var held:Dictionary={}
 
 var dragged:=false
+var attack_move:=false
+var fresh_seed:=73
 var origin:=Vector2.ZERO
 var last:=Vector2.ZERO
 var zone:=""
@@ -29,6 +33,10 @@ func _ready()->void:
 	add_child(layer)
 	layer.add_child(hud)
 	hud.game=self
+	hud.faction=settings.get_value("game","realm",0)
+	hud.opponent=settings.get_value("game","foe",1)
+	hud.difficulty=settings.get_value("game","difficulty",1)
+	hud.setup=true
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(audio)
 	update_view(0)
@@ -37,6 +45,9 @@ func _ready()->void:
 func persist()->void:
 	settings.set_value("game","muted",hud.muted)
 	settings.set_value("game","slot",slot)
+	settings.set_value("game","realm",hud.faction)
+	settings.set_value("game","foe",hud.opponent)
+	settings.set_value("game","difficulty",hud.difficulty)
 	settings.save("user://preferences.cfg")
 
 func chime(hz:int)->void:
@@ -55,37 +66,53 @@ func chime(hz:int)->void:
 
 func _process(delta:float)->void:
 	hud.timeout-=delta
-	if not hud.menu:
+	if not hud.menu and not hud.setup and not hud.palette:
 		camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
-		if not hud.paused:
-			elapsed+=minf(delta,.25)*hud.speed
+		if not hud.paused and sim.result=="":
+			elapsed+=minf(delta,.25)*(12 if demo else hud.speed)
 			while elapsed>=.05:
 				var previously_won:=sim.won
-				sim.step()
-				if sim.won and not previously_won: print("Valley settled!")
+				if demo: demo.advance()
+				else: sim.step()
+				if sim.won and not previously_won: print("Victory by conquest" if sim.conquest else "Valley settled!")
+				if sim.result!="":
+					if sim.won: camera=project(sim.rival.home)
+					elapsed=0
+					break
 				elapsed-=.05
-				if sim.ticks%1200==0: Storage.save(sim,"auto")
+				if not demo and sim.ticks%1200==0: Storage.save(sim,"auto")
+			if demo and demo.launched and sim.result=="":
+				var army:=sim.troops(false)
+				if army.size():
+					var lead:Vector2=sim.units[army[0]].pos
+					if sim.map.visible.has(sim.rival.home) and lead.distance_to(sim.rival.home)<7: lead=Vector2(sim.rival.home)
+					camera=camera.lerp(project(lead),minf(delta*7,1.))
 			blend=elapsed*20
 		if sim.event:
 			hud.say(sim.event)
-			chime(880 if sim.won else 660)
+			if not demo: chime(880 if sim.won else 660)
 			sim.event=""
+	selected=selected.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
 	update_view(delta)
 	hud.box=Rect2(origin,last-origin).abs() if boxing else Rect2()
 	hud.queue_redraw()
 
 func choose(ids:Array,point:=Sim.NONE)->void:
-	selected=ids
+	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
+	attack_move=false
 	focus=point
 	placing=false
 	candidate=Sim.NONE
 
 func navigate(p:Vector2)->void:
-	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*36-Vector2(.5,.5)))
+	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*V.SIZE-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
 	new_pending=false
 	sim=s
+	hud.setup=false
+	hud.palette=false
+	hud.inspect_result=false
 	choose([1])
 	camera=project(V.HOME)
 	revision=-1
@@ -97,7 +124,68 @@ func reset(s:Sim)->void:
 
 func command(key:String)->void:
 	chime(493)
+	if key=="watch":
+		demo=Siege.new()
+		reset(demo.s)
+		choose([])
+		return
+	if demo:
+		if key in ["again","menu"]:
+			demo=null
+			reset(Sim.new(fresh_seed))
+			hud.setup=true
+		elif key=="pause": hud.paused=not hud.paused
+		elif key=="review": hud.inspect_result=true
+		elif key=="goal": hud.inspect_result=false
+		return
+	if key.begins_with("realm"):
+		hud.faction=int(key[-1])
+		if hud.opponent==hud.faction: hud.opponent=(hud.faction+1)%3
+		return
+	if key.begins_with("plan:"):
+		blueprint=key.substr(5)
+		hud.palette=false
+		candidate=Sim.NONE
+		wall_line=[]
+		placing=true
+		return
+	if key.begins_with("hire:"):
+		hud.say(sim.train(key.substr(5),focus))
+		return
 	match key:
+		"review": hud.inspect_result=true
+		"again":
+			fresh_seed=randi_range(1,99999)
+			hud.setup=true
+		"difficulty": hud.difficulty=(hud.difficulty+1)%5
+		"opponent":
+			hud.opponent=(hud.opponent+1)%3
+			if hud.opponent==hud.faction: hud.opponent=(hud.opponent+1)%3
+		"start","peace":
+			persist()
+			var match_state:=Sim.new(fresh_seed)
+			if key=="start":
+				match_state.start_war(hud.faction,hud.opponent)
+				match_state.rival.tactics.difficulty=hud.difficulty
+			reset(match_state)
+		"march":
+			attack_move=true
+			hud.say("Tap a destination to attack on the way")
+		"hold":
+			sim.order(selected,"Idle",Sim.NONE)
+			for id in selected: sim.units[id].job="Hold"
+		"release": hud.say(sim.station(focus,[]))
+		"build": hud.palette=true
+		"army":
+			if sim.troops(false).is_empty(): hud.say("Train soldiers at a barracks or range")
+			else: choose(sim.troops(false))
+		"scout":
+			for id in sim.troops():
+				if sim.units[id].role=="Explorer":
+					choose([id])
+					camera=project(sim.units[id].pos)
+					return
+			hud.say("Train an explorer at your hall")
 		"menu","resume","cancelmenu":
 			new_pending=false
 			hud.menu=not hud.menu
@@ -117,7 +205,8 @@ func command(key:String)->void:
 				hud.say("No saved match in this slot")
 		"new":
 			if new_pending:
-				reset(Sim.new(randi_range(1,99999)))
+				hud.menu=false
+				command("again")
 				new_pending=false
 			else:
 				new_pending=true
@@ -132,26 +221,30 @@ func command(key:String)->void:
 			hud.menu=false
 			hud.goal_open=true
 			hud.say("Drag to pan • Pinch to zoom • Tap to order")
-		"goal","goods": hud.goal_open=not hud.goal_open
+		"goal","goods":
+			if sim.result!="": hud.inspect_result=false
+			else: hud.goal_open=not hud.goal_open
 		"farm","house":
 			blueprint="Farm" if key=="farm" else "Cottage"
 			placing=true
 			candidate=Sim.NONE
 		"confirm":
-			var result:=sim.build(selected,candidate,blueprint)
+			var result:=sim.fortify(selected,wall_line) if blueprint=="Wall" else sim.build(selected,candidate,blueprint)
 			hud.say(result)
-			if result=="Foundation placed": placing=false
-		"cancel": placing=false
+			if result in ["Foundation placed","Wall started"]: placing=false
+		"cancel":
+			hud.palette=false
+			placing=false
 		"idle":
 			for offset in sim.units.size():
-				idle_index=idle_index%sim.units.size()+1
-				var id:=idle_index
-				if sim.units[id].job=="Idle":
+				idle_index=(idle_index+1)%sim.units.size()
+				var id:int=sim.units.keys()[idle_index]
+				if sim.units[id].job=="Idle" and sim.units[id].role=="Steward":
 					choose([id])
 					camera=project(sim.units[id].pos)
 					return
 			hud.say("All stewards busy")
-		"all": choose(sim.units.keys())
+		"all": choose(sim.workers())
 		"deliver": sim.order(selected,"Deliver",V.HOME)
 		"box": hud.box_mode=not hud.box_mode
 		"stop": sim.order(selected,"Idle",Sim.NONE)
@@ -163,7 +256,9 @@ func command(key:String)->void:
 
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
+	if sim.result!="" or demo: return
 	if placing:
+		if blueprint=="Wall": wall_line=sim.wall_cells(p,p)
 		candidate=p
 		return
 	var local:=(point-screen/2)/zoom+camera
@@ -171,15 +266,22 @@ func tap(point:Vector2,right:=false)->void:
 	for i in range(picks.size()-1,-1,-1):
 		var item:Array=picks[i]
 		if item[0].has_point(local):
-			if item[2]!=0 and right: continue
+			if item[2]>0 and right: continue
 			if hit==null or item[2]!=0: hit=item
 			if item[2]!=0: break
 	if hit!=null:
 		p=hit[1]
+		if hit[3]:
+			if not selected.is_empty():
+				Sim.War.attack(sim,sim.rival,selected,-hit[2] if hit[2] else p)
+				hud.say("Attacking "+(sim.rival.kind_at(p) if not hit[2] else "enemy"))
+			elif sim.rival.health.has(p): hud.say("%s  •  %d HP"%[sim.rival.kind_at(p),sim.rival.health[p]])
+			return
 		if hit[2]:
+			if not sim.units.has(hit[2]): return
 			var id:int=hit[2]
 			if Time.get_ticks_msec()-last_tap<350 and id in selected:
-				choose(sim.units.keys().filter(func(k:int)->bool:return sim.units[k].pos.distance_to(sim.units[id].pos)<7))
+				choose(sim.units.keys().filter(func(k:int)->bool:return sim.units[k].role==sim.units[id].role and sim.units[k].pos.distance_to(sim.units[id].pos)<7))
 			elif Input.is_key_pressed(KEY_SHIFT):
 				if id in selected: selected.erase(id)
 				else: selected.append(id)
@@ -196,6 +298,9 @@ func tap(point:Vector2,right:=false)->void:
 		job="Deliver"
 	elif sim.map.visible.has(p) and sim.map.nodes.has(p): job="Gather"
 	elif sim.map.sites.has(p):
+		if sim.kind_at(p)=="Watchtower" and sim.levels.has(p) and not sim.garrison.has(p) and selected.any(func(id:int)->bool:return sim.units[id].role=="Archer"):
+			hud.say(sim.station(p,selected))
+			return
 		if sim.map.sites[p]>=Sim.BUILD_TIME:
 			choose([],p)
 			return
@@ -207,6 +312,12 @@ func tap(point:Vector2,right:=false)->void:
 			marker=1
 			cursor=p
 		else: choose([],p)
+		return
+	if attack_move and job=="Move":
+		Sim.War.march(sim,selected,p)
+		attack_move=false
+		cursor=p
+		marker=1.
 		return
 	if sim.order(selected,job,p):
 		cursor=p
@@ -225,7 +336,9 @@ func begin(point:Vector2)->void:
 func drag(point:Vector2)->void:
 	if point.distance_to(origin)>7: dragged=true
 	if dragged and not boxing:
-		if zone=="": camera-=(point-last)/zoom
+		if zone=="" and placing and blueprint=="Wall":
+			wall_line=sim.wall_cells(tile(origin),tile(point))
+		elif zone=="": camera-=(point-last)/zoom
 		elif zone=="map": navigate(point)
 	last=point
 
@@ -273,10 +386,20 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if demo:
+			if e.keycode==KEY_ESCAPE: command("menu")
+			if e.keycode==KEY_SPACE: command("pause")
+			return
+		if hud.setup:
+			if e.keycode==KEY_ENTER: command("start")
+			return
 		if e.keycode==KEY_ESCAPE:
+			if hud.palette:
+				hud.palette=false
+				return
 			if placing: placing=false
 			else: command("menu")
-		elif not hud.menu:
+		elif not hud.menu and not hud.setup and not hud.palette:
 			match e.keycode:
 				KEY_SPACE: command("pause")
 				KEY_H: command("hall")
@@ -284,7 +407,7 @@ func _input(e:InputEvent)->void:
 				KEY_F:
 					if selected.size(): command("farm")
 				KEY_B:
-					if selected.size(): command("house")
+					if selected.size(): command("build" if sim.conquest else "house")
 				KEY_F3: command("debug")
 				KEY_D: command("deliver")
 				KEY_L: command("auto")

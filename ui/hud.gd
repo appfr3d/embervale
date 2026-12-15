@@ -4,10 +4,10 @@ const Sim=World.Sim
 const V=World.V
 const GOLD=World.GOLD
 const TEXT:=Color("fff5d8")
-const MUTED:=Color("b6cccf")
+const MUTED:=Color("e6d1ac")
 const EDGE:=Color("b59355")
-const NAVY:=Color("142332")
-const BUTTON:=Color("263d50")
+const NAVY:=Color("272527")
+const BUTTON:=Color("523422")
 var game:World
 var zones:Dictionary={}
 var chart:Rect2
@@ -15,6 +15,15 @@ var font:=ThemeDB.fallback_font
 var toast:=""
 var timeout:=0.
 var menu:=false
+var setup:=false
+var palette:=false
+var difficulty:=1
+var faction:=0
+var opponent:=1
+var inspect_result:=false
+const HEADING=preload("res://art/display.ttf")
+const STONE:=Color("211a1b")
+const OAK:=Color("503324")
 var speed:=1
 var paused:=false
 var muted:=false
@@ -29,37 +38,39 @@ func say(s:String)->void:
 	timeout=2.1
 
 func frame(r:Rect2,c:=NAVY,border:=EDGE,radius:=8)->void:
-	var key:=str(c,border,radius)
-	if not styles.has(key):
-		var box:=StyleBoxFlat.new()
-		box.bg_color=c
-		box.set_corner_radius_all(radius)
-		box.border_color=border
-		box.set_border_width_all(1)
-		box.shadow_color=Color(0,0,0,.42)
-		box.shadow_size=4
-		box.shadow_offset=Vector2(0,2)
-		styles[key]=box
-	draw_style_box(styles[key],r)
+	r=Rect2(r.position.round(),r.size.round())
+	draw_rect(r.grow(2),Color("181319"))
+	draw_rect(r.grow(1),Color("85532a"))
+	draw_rect(r,Color("e4ae59"))
+	draw_rect(r.grow(-2),Color("452b1b"))
+	draw_rect(r.grow(-4),c)
+	draw_rect(Rect2(r.position+Vector2(4,4),Vector2(r.size.x-8,3)),c.lightened(.15))
+	draw_rect(Rect2(r.position+Vector2(4,r.size.y-8),Vector2(r.size.x-8,4)),c.darkened(.38))
+	for v in [r.position,r.end,Vector2(r.end.x,r.position.y),Vector2(r.position.x,r.end.y)]:
+		var corner:Vector2=v+(r.get_center()-v).sign()*4.
+		draw_rect(Rect2(corner-Vector2(3,3),Vector2(6,6)),Color("6a411e"))
+		draw_rect(Rect2(corner-Vector2(2,2),Vector2(4,4)),border)
+		draw_rect(Rect2(corner-Vector2(2,2),Vector2(2,2)),TEXT)
 
 func label(t:String,x:float,y:float,w:float,sz:=16,c:=TEXT,align:=HORIZONTAL_ALIGNMENT_CENTER)->void:
-	while sz>10 and font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w: sz-=1
-	draw_string(font,Vector2(x,y+sz*.35).round(),t,align,w,sz,c)
+	var face:Font=HEADING if sz>=16 or c==GOLD and sz==15 else font
+	while sz>10 and face.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w: sz-=1
+	draw_string(face,Vector2(x,y+sz*.35).round(),t,align,w,sz,c)
 
 func icon(i:int,x:float,y:float,s:float)->void:
 	draw_texture_rect_region(World.SHEET,Rect2(x,y,s,s),Rect2(i%4*192,i/4*192,192,192))
 
 func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 	zones[key]=r
-	var c:=Color("276158") if highlight else BUTTON
-	frame(r,c.lightened(.14) if key==hover else c,EDGE if highlight else Color("587082"),6)
+	var c:=Color("285540") if highlight else BUTTON
+	frame(r,c.lightened(.14) if key==hover else c,EDGE if highlight else Color("c69048"),6)
 	label(title,r.position.x+4,r.get_center().y-(8 if sub else 0),r.size.x-8,16,TEXT)
 	if sub: label(sub,r.position.x+3,r.get_center().y+10,r.size.x-6,14,GOLD)
 
 func action(p:Vector2)->String:
 	for key in zones:
 		if zones[key].has_point(p): return key
-	return "block" if menu else ""
+	return "block" if menu or setup or palette or (game.sim.result!="" and not inspect_result) else ""
 
 func _draw()->void:
 	zones.clear()
@@ -70,6 +81,7 @@ func _draw()->void:
 	var w:=size.x
 	var h:=size.y
 	var tight:=w<780 or h<490
+	var watching:bool=game.get("demo")!=null
 	var portrait:=w<595
 	var pad:=7. if tight else 14.
 	var top:=46. if tight else 56.
@@ -95,7 +107,7 @@ func _draw()->void:
 		draw_colored_polygon(PackedVector2Array([center+Vector2(-6,-10),center+Vector2(10,0),center+Vector2(-6,10)]),GOLD)
 	else:
 		for dx in [-7,3]: draw_rect(Rect2(center+Vector2(dx,-9),Vector2(4,18)),GOLD)
-	button("speed",Rect2(w-pad-102,row,49,top),str(speed)+"×")
+	button("speed",Rect2(w-pad-102,row,49,top),"12×" if watching else str(speed)+"×")
 	if not portrait: label("%02d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+52,row+top*.5,55,14)
 	var y:=pad+top+7
 	var gw:=minf(320,w-2*pad-(165 if portrait else 0))
@@ -105,6 +117,14 @@ func _draw()->void:
 	elif s.cap==4: goal="Build a cottage for four more beds"
 	elif s.units.size()+s.queued<6 and s.bank[3]>=30: goal="Train at the hall   •   30 food"
 	if s.won: goal="Valley settled!   •   Continue freely"
+	if s.conquest:
+		goal="Scout south across the river"
+		if s.map.farms.is_empty(): goal="Build a farm for food"
+		elif s.cap==5: goal="Build a cottage for beds"
+		elif not s.structures.values().has("Barracks"): goal="Build your barracks"
+		elif s.levels[V.HOME]==1: goal="Upgrade your hall to unlock rams"
+		elif s.tactics.has("keep"): goal="Destroy the rival hall"
+		if s.result!="": goal=s.result+"  •  Results"
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
 	frame(gr,Color("162834e9"),Color("887449"))
 	label(goal,gx+7,gr.get_center().y,gw-14,15,GOLD)
@@ -112,30 +132,42 @@ func _draw()->void:
 	if goal_open:
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
-		label("Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
-		label("Deliver 20 of each material. Farms produce food.",pad+6,gr.end.y+45,minf(w-pad*2,355)-12,14)
+		label("Scout the southern bank. Break their hall." if s.conquest else "Build a farm and cottage. Train two at the hall.",pad+6,gr.end.y+24,minf(w-pad*2,355)-12,15)
+		label("Archers can occupy towers. Rams break walls." if s.conquest else "Deliver 20 of each material. Farms produce food.",pad+6,gr.end.y+45,minf(w-pad*2,355)-12,14)
 		label("Totals    %d wood   %d stone   %d gold   %d food"%s.earned,pad+6,gr.end.y+67,minf(w-pad*2,355)-12,13,GOLD)
 	var bar:=68 if tight else 90
 	var ms:=92. if tight else 150.
 	chart=Rect2(pad,h-pad-ms-(bar+8 if portrait else 0),ms,ms)
-	button("box",Rect2(pad,chart.position.y-52,ms,44),"Drag box" if box_mode else "Select", "",box_mode)
+	if not watching: button("box",Rect2(pad,chart.position.y-52,ms,44),"Drag box" if box_mode else "Select", "",box_mode)
 	frame(chart)
 	draw_texture_rect(game.minimap,chart.grow(-4),false)
 	zones["map"]=chart
-	var f:float=(ms-8)/36.
+	var f:float=(ms-8)/V.SIZE
 	var origin:=chart.position+Vector2(4+f*.5,4+f*.5)
 	draw_circle(origin+Vector2(V.HOME)*f,4,GOLD)
 	for p in s.map.sites: draw_circle(origin+Vector2(p)*f,2,GOLD)
 	for u in s.units.values(): draw_circle(origin+u.pos*f,2,Color.WHITE)
+	if s.rival:
+		for p in s.memory: draw_circle(origin+Vector2(p)*f,3,Color("eb6550"))
+		for u in s.rival.units.values():
+			if u.job!="Garrison" and s.map.visible.has(s.rival.cell(u)): draw_circle(origin+u.pos*f,2,Color("ff463d"))
+		if not watching: button("army",Rect2(w-pad-94,y,94,44),"Army %d"%s.troops(false).size())
+		if not watching: button("scout",Rect2(w-pad-94,y+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
-		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2(35,35))*f)
+		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(V.SIZE-1))*f)
 	draw_polyline(points,TEXT,1.2)
 	var left:=pad if portrait else chart.end.x+10
 	var bw:=minf(740.,w-left-pad)
 	left=maxf(left,(w-bw)/2)
 	y=h-pad-bar
 	frame(Rect2(left,y,bw,bar))
+	if watching:
+		label("Siege replay   •   Easy",left+5,y+bar*.34,bw-126,17,GOLD)
+		label("Paused" if paused else ("Storm the southern hall" if game.get("demo").launched else "Gather supplies and train five rams"),left+5,y+bar*.68,bw-126,14)
+		button("again",Rect2(left+bw-116,y+8,108,bar-16),"Exit replay")
+		if s.result!="" and not inspect_result: dialog(s)
+		return
 	var title:="Hearth Hall"
 	var status:="Select a steward"
 	var face:=s.art_at(V.HOME)
@@ -143,12 +175,12 @@ func _draw()->void:
 	var point:=game.focus
 	var idle:=0
 	for u in s.units.values():
-		if u.job=="Idle": idle+=1
+		if u.job=="Idle" and u.role=="Steward": idle+=1
 	if game.placing:
 		title="New "+game.blueprint
-		status="Tap a clear site"
+		status="Drag a line" if game.blueprint=="Wall" else "Tap a clear site"
 		face=Sim.BUILDINGS[game.blueprint].sprite
-		cmds=[["confirm","Build","%d timber"%Sim.BUILDINGS[game.blueprint].timber],["cancel","Cancel",""]]
+		cmds=[["confirm","Build","%d timber"%(game.wall_line.size()*5 if game.blueprint=="Wall" else Sim.BUILDINGS[game.blueprint].timber)],["cancel","Cancel",""]]
 	elif game.selected.size():
 		var u:Dictionary=s.units[game.selected[0]]
 		face=8
@@ -160,6 +192,15 @@ func _draw()->void:
 		cmds=[["farm","Farm","30 timber"],["house","Cottage","40 timber"],["idle","Idle",str(idle)+" free"],["hall","Hall","Train"]]
 		if u.job!="Idle": cmds[2]=["stop","Stop","Orders"]
 		if u.load and u.job=="Idle": cmds[2]=["deliver","Return","Cargo"]
+		if s.conquest:
+			if u.role=="Steward":
+				cmds=[["build","Build","Structures"],["idle","Idle",str(idle)+" free"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+				if u.job=="Idle": cmds[2]=["all","Workers","Select all"]
+			else:
+				face=Sim.ROLES[u.role].art
+				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
+				status="%d HP  •  %s"%[u.hp,"Fighting" if s.targets.has(u.id) else u.job]
+				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
 	else:
 		if s.map.nodes.has(point) and s.map.visible.has(point):
 			var n:Dictionary=s.map.nodes[point]
@@ -167,26 +208,38 @@ func _draw()->void:
 			status="%d remaining"%n.amount
 			face=n.sprite
 		elif s.map.sites.has(point):
-			title="Farm" if s.map.farms.has(point) else "Cottage"
-			status="+4 beds" if s.map.sites[point]>=Sim.BUILD_TIME else "Building %d%%"%int(100*s.map.sites[point]/Sim.BUILD_TIME)
+			title=s.kind_at(point)
+			status="%d HP"%s.health[point] if s.map.sites[point]>=Sim.BUILD_TIME else "Building %d%%"%int(100*s.map.sites[point]/Sim.BUILD_TIME)
 			face=Sim.BUILDINGS[title].sprite
 			if title=="Farm" and s.map.sites[point]>=Sim.BUILD_TIME:
 				status="+10 food in %ds"%ceili((Sim.HARVEST_TICKS-s.map.farms[point])/20.)
 		elif point==V.HOME:
-			status="Tap land to set rally" if s.bank[3]>=30 else "Farms give 10 food every 5s"
+			status="Tap land to set rally" if s.bank[3]>=30 else ("Farms give 10 food every 10s" if s.conquest else "Farms give 10 food every 5s")
 			if s.queued: status="Training %d%% • %d queued"%[s.training*100/s.train_ticks(),s.queued]
 		cmds=[["train","Train","30 food"],["idle","Idle",str(idle)+" free"],["all","All","Stewards"]]
 		if s.levels.has(point):
 			var level:int=s.levels[point]
+			if s.conquest:
+				if point==V.HOME: cmds=[["train","Steward","30 food"],["idle","Idle","Workers"],["hire:Explorer","Explorer","15 food"]]
+				elif Sim.BUILDINGS[s.kind_at(point)].has("train"):
+					var role:String=Sim.BUILDINGS[s.kind_at(point)].train
+					var unitcost:Array=Sim.ROLES[role].cost
+					cmds=[["hire:"+role,role,"%dF %dW %dG"%[unitcost[3],unitcost[0],unitcost[2]]],["idle","Idle","Workers"],["hall","Hall","Train"]]
+				else:
+					cmds=[["hall","Hall","Train"],["idle","Idle","Workers"],["all","Workers","Select all"]]
+				if s.kind_at(point)=="Watchtower":
+					status="Archer stationed" if s.garrison.has(point) else "Send an archer here"
+					if s.garrison.has(point): cmds[0]=["release","Release","Archer"]
 			title+="  •  Lv %d"%level
 			face=s.art_at(point)
-			if s.kind_at(point)=="Farm": status="+%d food every 5s"%(10+(level-1)*5)
+			if s.kind_at(point)=="Farm": status="+%d food every %ds"%[10+(level-1)*5,10 if s.conquest else 5]
 			if s.kind_at(point)=="Cottage": status="+%d beds"%(4+(level-1)*2)
 			if s.upgrades.has(point): status="Upgrading %d%%"%int(100*(1.-float(s.upgrades[point])/Sim.UPGRADE_TIME))
 			elif level<4:
 				var hint:="%dW %dS %dG"%s.price(point)
 				if point!=V.HOME and level>=s.levels[V.HOME]: hint="Hall Lv %d"%(level+1)
 				cmds[1]=["upgrade","Upgrade",hint]
+			if s.queued: status="%s %d%%  •  %d queued"%[s.muster[0][0],s.training*100/s.train_ticks(),s.queued]
 	if portrait and cmds.size()>3: cmds.remove_at(2)
 	var button_width:=minf(110.,bw*.61/cmds.size())
 	var split:=left+bw-button_width*cmds.size()-6
@@ -207,7 +260,10 @@ func _draw()->void:
 		frame(Rect2((w-length)/2,y-51,length,38))
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
-		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/1296],0,h/2,w)
+		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(V.SIZE*V.SIZE)],0,h/2,w)
+	if setup or palette or (s.result!="" and not inspect_result):
+		dialog(s)
+		return
 	if menu:
 		zones.clear()
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0.02,.06,.11,.71))
@@ -216,9 +272,66 @@ func _draw()->void:
 		y=h/2-157
 		frame(Rect2(x,y,side,314))
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
-		label("River valley    •    Seed %d    •    %d%% explored"%[s.map.seed_value,100*s.map.explored.size()/1296],x,y+63,side,14,MUTED)
+		label("River valley    •    Seed %d    •    %d%% explored"%[s.map.seed_value,100*s.map.explored.size()/(V.SIZE*V.SIZE)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-30,43),"Resume", "",true)
 		for i in 8:
 			var key:String=["save","load","sound","debug","new","help","auto","slot"][i]
 			var text:String=["Save","Load","Sound off" if muted else "Sound on","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
 			button(key,Rect2(x+15+(i%2)*(side-25)/2,y+124+(i/2)*46,(side-35)/2,42),text)
+
+
+func dialog(s:Sim)->void:
+	zones.clear()
+	var screen:=size
+	var w:=minf(screen.x-20,566.)
+	var h:=minf(screen.y-14,376.)
+	var x:float=roundf((screen.x-w)*.5)
+	var y:float=roundf((screen.y-h)*.5)
+	var unit:=h/376.
+	draw_rect(Rect2(Vector2.ZERO,screen),Color(.026,.041,.067,.64))
+	frame(Rect2(x,y,w,h),Color("241e1b"))
+	frame(Rect2(x+7,y+7,w-14,h-14),Color("22242a"))
+	if palette:
+		label("Construction",x,y+37*unit,w,25,GOLD)
+		var list:=Sim.BUILDINGS.keys()
+		var cell:=(w-38)/4.
+		for i in list.size():
+			var kind:String=list[i]
+			var def:Dictionary=Sim.BUILDINGS[kind]
+			var r:=Rect2(x+19+(i%4)*cell,y+(66+(i/4)*121)*unit,cell-5,114*unit)
+			frame(r,OAK)
+			var side:=55*unit
+			icon(def.sprite,r.get_center().x-side*.5,r.position.y+4,side)
+			label(kind,r.position.x+5,r.position.y+73*unit,r.size.x-10,16)
+			var cost:="%d wood"%def.timber if not def.has("stone") else "%dW %dS"%[def.timber,def.stone]
+			if kind in ["Stable","Forge"] and s.levels[s.home]<2: cost="Hall Lv 2"
+			label(cost,r.position.x+6,r.position.y+95*unit,r.size.x-12,14,GOLD)
+			zones["plan:"+kind]=r
+		button("cancel",Rect2(x+20,y+311*unit,w-40,46*unit),"Back")
+	elif setup:
+		var crest:=58.*unit
+		icon(79,x+22,y+14*unit,crest)
+		label("EMBERVALE",x+63,y+39*unit,w-150,31,GOLD)
+		button("watch",Rect2(x+w-94,y+16*unit,73,51*unit),"Watch","Siege")
+		label("Choose your realm",x,y+77*unit,w,16,MUTED)
+		var cell:=(w-36)/3.
+		for i in 3:
+			var realm:Dictionary=Sim.Roster.REALMS[i]
+			var r:=Rect2(x+20+i*cell,y+100*unit,cell-5,95*unit)
+			frame(r,Color("355041") if i==faction else OAK)
+			icon(69+i,r.get_center().x-26*unit,r.position.y+3,52*unit)
+			label(realm.name,r.position.x+5,r.position.y+72*unit,r.size.x-10,16,GOLD if i==faction else TEXT)
+			zones["realm"+str(i)]=r
+		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,TEXT)
+		button("opponent",Rect2(x+20,y+237*unit,(w-48)/2.,53*unit),Sim.Roster.REALMS[opponent].name,"Opponent")
+		button("difficulty",Rect2(x+w/2+3,y+237*unit,(w-48)/2.,53*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
+		button("peace",Rect2(x+20,y+302*unit,w*.35,54*unit),"Settlement","Peaceful")
+		button("start",Rect2(x+28+w*.35,y+302*unit,w*.65-48,54*unit),"Start conquest","Destroy their hall",true)
+	else:
+		icon(79 if s.won else 78,x+w/2-43*unit,y+18*unit,86*unit)
+		label(s.result,x,y+133*unit,w,34,GOLD)
+		label("The rival hall has fallen" if s.won else "Your hall has fallen",x,y+174*unit,w,18)
+		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
+		label("%d defeated     •     %d buildings razed"%[s.kills,s.razed],x+12,y+253*unit,w-24,16)
+		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
+		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"New match","",true)

@@ -21,6 +21,7 @@ with sync_playwright() as pw:
     def tap(x,y):
         page.touchscreen.tap(x,y)
         page.wait_for_timeout(350)
+    tap(420,520)
     start=shot('opening')
     tap(40,42)
     menu=shot('menu')

@@ -1,27 +1,41 @@
 extends RefCounted
 const Sim=preload("res://sim/match.gd")
-const FIELDS=["levels","upgrades","units","bank","earned","ticks","training","queued","cap","won","rally"]
-const MAP_FIELDS=["nodes","sites","farms","explored"]
+const FIELDS=["levels","upgrades","units","bank","earned","ticks","training","queued","cap","won","rally","faction","next_id","structures","garrison","lines","health","muster","result","targets","memory","kills","losses","trained","razed","tactics","vision_nodes","fell"]
+const MAP_FIELDS=["sites","farms","explored"]
+
+static func pack(s:RefCounted)->Dictionary:
+	var data:={}
+	for key in FIELDS: data[key]=s.get(key)
+	for key in MAP_FIELDS: data[key]=s.map.get(key)
+	return data
 
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":4,"seed":s.map.seed_value}
-	for key in FIELDS: data[key]=s.get(key)
-	for key in MAP_FIELDS: data[key]=s.map.get(key)
+	var data:={"version":5,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	if s.rival: data.enemy=pack(s.rival)
 	f.store_var(data)
 	f.flush()
 	return f.get_error()==OK
+
+static func restore(s:RefCounted,data:Dictionary)->void:
+	for key in FIELDS: s.set(key,data[key])
+	for key in MAP_FIELDS: s.map.set(key,data[key])
+	for p in s.map.sites: s.map.grid.set_point_solid(p)
+	s.refresh()
 
 static func load_slot(slot:String)->Sim:
 	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
 	if not f: return null
 	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version")!=4: return null
+	if not data is Dictionary or data.get("version")!=5: return null
 	var s:=Sim.new(data.seed)
+	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
 	for p in s.map.nodes: s.map.grid.set_point_solid(p,false)
-	for key in FIELDS: s.set(key,data[key])
-	for key in MAP_FIELDS: s.map.set(key,data[key])
-	for p in s.map.nodes.keys()+s.map.sites.keys(): s.map.grid.set_point_solid(p)
-	s.refresh()
+	s.map.nodes=data.nodes
+	for p in s.map.nodes: s.map.grid.set_point_solid(p)
+	if s.rival:
+		s.rival.map.nodes=data.nodes
+		restore(s.rival,data.enemy)
+	restore(s,data.player)
 	return s
