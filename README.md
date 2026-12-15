@@ -44,7 +44,7 @@ scripts/serve.sh
 Visit http://localhost:3000. Use docs/DEPLOYMENT.md for iPad access and GitHub Pages. See docs/PROGRESS.md for limits, docs/TESTING.md for evidence and docs/ROADMAP.md for the full plan.
 
 ## Progress the settlement
-Tap the hall and choose Upgrade. W, S and G mean timber, stone and gold. The first level costs 20, 15 and 10 respectively. Upgrades take eight game seconds. The hall unlocks the corresponding levels of all farms and cottages. The hall, farms and cottages each have four illustrations. Military buildings gain durability and reuse their base art. The blue-roofed hall is level four. Farm production rises by five per harvest per level. Cottage capacity rises by two beds per level. The hall sees farther and trains faster as it grows.
+Tap the hall and choose Upgrade. The resource icons show the price. Level two costs 20 timber, 15 stone and 10 gold. Upgrades take eight game seconds. The hall unlocks the corresponding levels of all farms and cottages. The hall, farms and cottages each have four illustrations. Military buildings gain durability and reuse their base art. The blue-roofed hall is level four. Farm production rises by five per harvest per level. Cottage capacity rises by two beds per level. The hall sees farther and trains faster as it grows.
 
 ## Capture promotional footage
 See [the shot-list guide](docs/CINEMA.md) for JSON camera keyframes, scripted real orders, preflight, Movie Maker and an original audio score. The settlement sample uses additional starting materials. The siege sample uses the starting bank of a normal conquest.
