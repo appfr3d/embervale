@@ -45,6 +45,9 @@ func rebuild()->void:
 	check(s.repair_price(SITE)==[63,23,15] and s.repair_price(WALL)==[4,0,0],"half price rounded up")
 	check(s.repair(SITE)=="Need 23 stone" and s.fell.has(SITE) and s.bank==[70,0,0,0],"atomic rejection")
 	s.bank=[200,100,50,0]
+	# Isolate the build timer from the scout that triggers steward defense.
+	s.rival.units.erase(5)
+	s.rival.refresh()
 	fixture(s,"ruins")
 	s=Save.load_slot("realms_test")
 	check(s.repair(SITE)=="Foundation placed" and s.bank==[137,77,35,0],"pay to restore")

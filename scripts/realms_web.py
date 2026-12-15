@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     tap(658,700,"work")
     tap(395,484,"wall")
     tap(780,695,"clear")
-    page.wait_for_timeout(15600)
+    page.wait_for_timeout(14500)
     snap("done")
     def region(name,box):
         with Image.open(f"build/realm-{name}.png") as screen:
@@ -45,6 +45,8 @@ with sync_playwright() as pw:
     assert region("picked",wood)!=region("work",wood)==region("clear",wood)
     assert len({region(name,portrait) for name in ["picked","work","wall","clear"]})==4
     assert region("clear",(373,472,414,492))!=region("saved",(373,472,414,492))
-    assert region("done",(765,384,808,443))!=region("work",(765,384,808,443))
+    # Beds appear only after the cottage completes.
+    population = (817,26,863,55)
+    assert region("saved",population)==region("work",population)!=region("done",population)
     print("Touch review complete",page.url)
     browser.close()
