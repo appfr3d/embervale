@@ -81,14 +81,25 @@ func costs(values:Array,at:Vector2,width:float,height_px:float=20.)->void:
 	for n in values:
 		if n>0: count+=1
 	if count==0: return
-	var span:=minf(height_px*2.24,width/count)
-	var side:=minf(height_px,span*.5)
-	var x:=at.x-count*span*.5
+	# Reserve the actual digit widths before sizing icons. A three-digit
+	# Hall price needs more room than the two other costs beside it.
+	var size_px:=14
+	var text_width:=0.
+	while size_px>=10:
+		text_width=0.
+		for n in values:
+			if n>0: text_width+=ceilf(font.get_string_size(str(n),HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x)+2
+		if size_px==10 or text_width+count*14<=width: break
+		size_px-=1
+	var side:=minf(height_px,floorf((width-text_width)/count))
+	var x:=at.x-(text_width+count*side)*.5
 	for i in values.size():
 		if values[i]<=0: continue
+		var number:=str(values[i])
+		var span:=ceilf(font.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x)+2
 		icon(12+i,x,at.y-side*.5-1,side)
-		label(str(values[i]),x+side,at.y,span-side,14,Color("ff997b") if game.sim.bank[i]<values[i] else GOLD)
-		x+=span
+		label(number,x+side,at.y,span,size_px,Color("ff997b") if game.sim.bank[i]<values[i] else GOLD)
+		x+=side+span
 
 func building_price(kind:String,count:int=1)->Array:
 	var def:Dictionary=Sim.BUILDINGS[kind]
@@ -132,6 +143,7 @@ func _draw()->void:
 		if i: draw_line(Vector2(a,pad+10),Vector2(a,pad+top-10),Color("53606a"))
 		icon(12+i if i<4 else 1,a+width*.07,pad+(top-art)/2-3,art)
 		var amount:=str(s.bank[i]) if i<4 else "%d/%d"%[s.units.size(),s.cap]
+		if i==4 and s.queued: amount="%d+%d/%d"%[s.units.size(),s.queued,s.cap]
 		label(amount,a+art+width*.06,pad+top/2,width-art-width*.1,19,GOLD if i==4 else TEXT)
 	zones["goods"]=Rect2(x,pad,span,top)
 	var row:=pad if not portrait else pad+top+6
@@ -157,7 +169,7 @@ func _draw()->void:
 	if s.conquest:
 		goal="Scout south across the river"
 		if s.map.farms.is_empty(): goal="Build a farm for food"
-		elif s.cap==5: goal="Build a cottage for beds"
+		elif s.cap==5: goal="Build a cottage for beds" if s.bank[0]>=Sim.BUILDINGS.Cottage.timber else "Cut timber for a cottage"
 		elif not s.structures.values().has("Barracks"): goal="Build your barracks"
 		elif s.levels[V.HOME]==1: goal="Upgrade your hall to unlock rams"
 		elif s.tactics.has("keep"): goal="Destroy the rival hall"
@@ -256,7 +268,6 @@ func _draw()->void:
 				status="+10 food in %ds"%ceili((Sim.HARVEST_TICKS-s.map.farms[point])/20.)
 		elif point==V.HOME:
 			status="Tap land to set rally" if s.bank[3]>=30 else ("Farms give 10 food every 10s" if s.conquest else "Farms give 10 food every 5s")
-			if s.queued: status="Training %d%% • %d queued"%[s.training*100/s.train_ticks(),s.queued]
 		cmds=[["train","Train",Sim.ROLES.Steward.cost],["idle","Idle",str(idle)+" free"],["all","All","Stewards"]]
 		if s.levels.has(point):
 			var level:int=s.levels[point]
@@ -271,7 +282,9 @@ func _draw()->void:
 				if s.kind_at(point)=="Watchtower":
 					status="Archer stationed" if s.garrison.has(point) else "Send an archer here"
 					if s.garrison.has(point): cmds[0]=["release","Release","Archer"]
-			title+="  •  Lv %d"%level
+			if portrait:
+				title=("Hall" if point==V.HOME else title)+" Lv %d"%level
+			else: title+="  •  Lv %d"%level
 			face=s.art_at(point)
 			if s.kind_at(point)=="Farm": status="+%d food every %ds"%[10+(level-1)*5,10 if s.conquest else 5]
 			if s.kind_at(point)=="Gate": status="Friendly passage only"
@@ -281,9 +294,18 @@ func _draw()->void:
 				var hint:Variant=s.price(point)
 				if point!=V.HOME and level>=s.levels[V.HOME]: hint="Hall Lv %d"%(level+1)
 				cmds[1]=["upgrade","Upgrade",hint]
-			if s.queued: status="%s %d%%  •  %d queued"%[s.muster[0][0],s.training*100/s.train_ticks(),s.queued]
+			if s.queues.has(point):
+				var line:Dictionary=s.queues[point]
+				var waiting:int=line.roles.size()-1
+				status="%s %d%%"%[line.roles[0],int(100*s.training_fraction(point))]
+				if portrait:
+					if waiting: status+=" +%d"%waiting
+				else: status+="  •  %d waiting"%waiting
+			elif s.producer(point) and point!=V.HOME and not s.upgrades.has(point):
+				status="Tap land to set rally"
+	if portrait and status=="Tap land to set rally": status="Tap to rally"
 	if portrait and cmds.size()>3: cmds.remove_at(2)
-	var button_width:=minf(110.,bw*.61/cmds.size())
+	var button_width:=minf(116.,bw*(.68 if portrait else .61)/cmds.size())
 	var split:=left+bw-button_width*cmds.size()-6
 	var fs:=bar-16
 	if not portrait:
@@ -292,6 +314,11 @@ func _draw()->void:
 	var start:=left+(10 if portrait else fs+19)
 	label(title,start,y+bar*.36,split-start-6,19,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
 	label(status,start,y+bar*.66,split-start-6,15,MUTED,HORIZONTAL_ALIGNMENT_LEFT)
+	if s.queues.has(point) and not game.placing:
+		var track:=Rect2(start,y+bar-12,split-start-12,4)
+		draw_rect(track,World.INK)
+		track.size.x*=s.training_fraction(point)
+		draw_rect(track,GOLD)
 	for i in cmds.size():
 		var c:Array=cmds[i]
 		var rect:=Rect2(split+i*button_width,y+8,button_width-5,bar-16)

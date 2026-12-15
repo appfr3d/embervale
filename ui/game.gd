@@ -333,6 +333,28 @@ func command(key:String)->void:
 			choose([],V.HOME)
 			camera=project(V.HOME)
 
+# Units keep their generous touch targets. A Hall only claims its lower
+# facade, and yields to buildings behind it where the roof overlaps them.
+func pick_at(local:Vector2,right:=false)->Variant:
+	var hit:Variant=null
+	var hall:Variant=null
+	for i in range(picks.size()-1,-1,-1):
+		var item:Array=picks[i]
+		if not item[0].has_point(local): continue
+		if item[2]!=0:
+			if right and item[2]>0: continue
+			return item
+		var side:RefCounted=sim.rival if item[3] else sim
+		if side!=null and item[1]==side.home:
+			var box:Rect2=item[0]
+			var uv:Vector2=(local-box.position)/box.size
+			if uv.y>=.38 and absf(uv.x-.5)<=minf(.40,.13+.35*uv.y):
+				hall=item
+			continue
+		if hit==null: hit=item
+	if hit!=null: return hit
+	return hall
+
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
 	if sim.result!="" or demo: return
@@ -350,13 +372,7 @@ func tap(point:Vector2,right:=false)->void:
 		candidate=p
 		return
 	var local:=(point-screen/2)/zoom+camera
-	var hit:Variant=null
-	for i in range(picks.size()-1,-1,-1):
-		var item:Array=picks[i]
-		if item[0].has_point(local):
-			if item[2]>0 and right: continue
-			if hit==null or item[2]!=0: hit=item
-			if item[2]!=0: break
+	var hit:Variant=pick_at(local,right)
 	if hit!=null:
 		p=hit[1]
 		if hit[3]:
@@ -390,7 +406,7 @@ func tap(point:Vector2,right:=false)->void:
 		return
 	if p==V.HOME:
 		if not right:
-			command("hall")
+			choose([],V.HOME)
 			return
 		job="Deliver"
 	elif sim.map.visible.has(p) and sim.map.nodes.has(p): job="Gather"
@@ -403,9 +419,9 @@ func tap(point:Vector2,right:=false)->void:
 			return
 		job="Build"
 	if selected.is_empty():
-		if focus==V.HOME and job=="Move" and not sim.map.grid.is_point_solid(p):
-			sim.rally=p
-			hud.say("Rally point set")
+		if sim.producer(focus) and job=="Move" and not sim.map.grid.is_point_solid(p):
+			sim.rallies[focus]=p
+			hud.say(sim.kind_at(focus)+" rally point set")
 			marker=1
 			cursor=p
 		else: choose([],p)

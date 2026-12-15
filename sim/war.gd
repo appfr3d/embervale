@@ -116,6 +116,9 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 		if e.health[key]==0:
 			s.razed+=1
 			e.fell[key]=e.ticks
+			e.queues.erase(key)
+			e.rallies.erase(key)
+			if e.tactics.has("calls"): e.tactics.calls.erase(key)
 			if key!=e.home: destroy(e,key)
 			else: e.upgrades.erase(key)
 		elif key==e.home and e.ticks%3==0: e.event="Your hall is under attack!"
@@ -128,11 +131,6 @@ static func destroy(e:RefCounted,p:Vector2i)->void:
 	e.map.gates.erase(p)
 	e.gate_motion.erase(p)
 	e.map.grid.set_point_solid(p,false)
-	for i in range(e.muster.size()-1,-1,-1):
-		if e.muster[i][1]==p:
-			e.muster.remove_at(i)
-			if i==0: e.training=0
-	e.queued=e.muster.size()
 	e.refresh()
 
 # Reserve melee positions on the accessible rim of a hall. Each participant
@@ -253,7 +251,7 @@ static func think(s:RefCounted,e:RefCounted)->void:
 	elif s.cap<=s.units.size()+s.queued+1 and not s.structures.keys().any(func(p:Vector2i)->bool:return s.kind_at(p)=="Cottage" and not s.levels.has(p)): needed="Cottage"
 	elif not count.has("Barracks"): needed="Barracks"
 	elif count.Farm<2: needed="Farm"
-	elif not count.has("Watchtower") and s.bank[1]>=15: needed="Watchtower"
+	elif not count.has("Watchtower") and s.bank[1]>=R.BUILDINGS.Watchtower.stone: needed="Watchtower"
 	elif not count.has("Range"): needed="Range"
 	elif not count.has("Stable") and s.faction==2 and s.levels[s.home]>1: needed="Stable"
 	var builder:int=-1
@@ -268,7 +266,7 @@ static func think(s:RefCounted,e:RefCounted)->void:
 		var u:Dictionary=s.units[id]
 		if u.job!="Idle": continue
 		var want:=0
-		if id==2 and s.bank[1]<40: want=1
+		if id==2 and s.bank[1]<70: want=1
 		if id==3 and s.bank[2]<40: want=2
 		var best:=9999.
 		var source:=Vector2i(-1,-1)
@@ -279,16 +277,20 @@ static func think(s:RefCounted,e:RefCounted)->void:
 				best=distance
 				source=p
 		if source.x>=0: s.order([id],"Gather",source)
-	if s.queued==0 and s.units.size()<s.cap and s.ticks>=s.tactics.get("next_call",0):
-		if workers.size()<4: s.train()
-		else:
-			for type in ["Rider","Archer","Guard"]:
-				for p in s.levels:
-					if s.kind_at(p)==R.ROLES[type].from: s.train(type,p)
-				if s.queued: break
-		if s.queued: s.tactics.next_call=s.ticks+[460,320,210,150,100][s.tactics.get("difficulty",2)]
+	# Independent cooldowns let a replacement steward train during a raid.
+	if not s.tactics.has("calls"): s.tactics.calls={}
+	var delay:int=[460,320,210,150,100][s.tactics.get("difficulty",2)]
+	for type in ["Steward","Rider","Archer","Guard"]:
+		if type=="Steward" and workers.size()>=4: continue
+		for p in s.levels:
+			if s.units.size()+s.queued>=s.cap: break
+			if s.kind_at(p)!=R.ROLES[type].from or s.queues.has(p): continue
+			if s.ticks<s.tactics.calls.get(p,0): continue
+			if type=="Archer" and needed!="" and s.bank[0]<R.BUILDINGS[needed].timber+R.ROLES.Archer.cost[0]: continue
+			s.train(type,p)
+			if s.queues.has(p): s.tactics.calls[p]=s.ticks+delay
 	if s.ticks>2600 and s.levels[s.home]<2: s.upgrade(s.home)
-	if s.ticks>1700 and not count.has("Wall") and s.bank[0]>=35 and workers.size():
+	if s.ticks>1700 and not count.has("Wall") and s.bank[0]>=7*R.BUILDINGS.Wall.timber and workers.size():
 		s.fortify([workers[0]],s.wall_cells(s.home+Vector2i(-3,-5),s.home+Vector2i(3,-5)))
 	for point in s.levels:
 		if s.kind_at(point)=="Watchtower" and not s.garrison.has(point):

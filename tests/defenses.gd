@@ -15,11 +15,11 @@ func _init()->void:
 	var tower:=Vector2i(22,17)
 	var start:=Vector2i(18,22)
 	var line:=s.wall_cells(start,Vector2i(21,22))
-	check(s.build([2],tower,"Watchtower")=="Need 15 stone","cost check")
+	check(s.build([2],tower,"Watchtower")=="Need 25 stone","cost check")
 	check(s.fortify([5],line)=="Select stewards" and s.bank[0]==70,"explorer cannot build walls")
-	s.bank[1]=15
+	s.bank=[100,25,0,0]
 	check(s.build([3],tower,"Watchtower")=="Foundation placed","tower placement")
-	check(s.fortify([1],line)=="Wall started" and s.bank[0]==15,"wall cost")
+	check(s.fortify([1],line)=="Wall started" and s.bank==[22,0,0,0],"wall cost")
 	for tick in 75: s.step()
 	check(Save.save(s,"defense_test"),"save wall queue")
 	s=Save.load_slot("defense_test")

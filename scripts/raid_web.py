@@ -1,5 +1,5 @@
 """Measure real WebGL activity in a disposable Chromium profile during a saved raid."""
-import base64
+from browser_save import seed_save
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -15,24 +15,7 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console",lambda msg:errors.append(msg.text[:300]) if msg.type=="error" else None)
     page.on("crash",lambda _:errors.append("Page crashed"))
-    # Initialize the web exporter’s IDBFS mount before loading Godot.
-    page.route("**/seed.html",lambda route:route.fulfill(content_type="text/html",body="<title>Fixture</title>"))
-    page.goto(url+"seed.html")
-    page.evaluate("""payload=>new Promise((resolve,reject)=>{
-        const r=indexedDB.open('/userfs',21);
-        r.onupgradeneeded=()=>r.result.createObjectStore("FILE_DATA").createIndex("timestamp","timestamp");
-        r.onerror=()=>reject(r.error);
-        r.onsuccess=()=>{
-            const tx=r.result.transaction("FILE_DATA","readwrite");
-            const root="/userfs/godot/app_userdata/Embervale";
-            const store=tx.objectStore("FILE_DATA");
-            for(const dir of ["/userfs/godot","/userfs/godot/app_userdata",root]) store.put({timestamp:new Date(),mode:16895},dir);
-            store.put({timestamp:new Date(),mode:33206,
-                contents:Uint8Array.from(atob(payload),c=>c.charCodeAt(0))},root+"/auto");
-            tx.oncomplete=()=>{r.result.close();resolve()};
-            tx.onabort=()=>reject(tx.error);
-        };
-    })""",base64.b64encode(fixture).decode())
+    seed_save(page,url,fixture)
     page.add_init_script("""{
         const gl=WebGL2RenderingContext.prototype;
         const stats=window.stats={frames:0,draws:0,buffers:0,deleted:0,vaos:0,highestId:0,lost:0};

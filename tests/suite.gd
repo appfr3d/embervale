@@ -47,7 +47,7 @@ func _init()->void:
 	check(not s.valid(V.HOME) and s.valid(p),"placement")
 	var initial:int=s.bank[0]
 	s.build([1,2],p)
-	check(s.bank[0]==initial-40 and s.map.grid.is_point_solid(p),"payment and obstacle")
+	check(s.bank[0]==initial-50 and s.map.grid.is_point_solid(p),"payment and obstacle")
 	run(s,250)
 	check(s.cap==8,"construction")
 	s.train()
@@ -80,7 +80,7 @@ func _init()->void:
 	check(s.upgrade(farm)=="Upgrade the hall first","hall prerequisite")
 	s.bank=[500,500,500,30]
 	s.upgrade(V.HOME)
-	check(s.bank==[480,485,490,30] and s.levels[V.HOME]==1,"upgrade payment")
+	check(s.bank==[440,460,475,30] and s.levels[V.HOME]==1,"upgrade payment")
 	run(s,160)
 	s.upgrade(farm)
 	s.upgrade(p)

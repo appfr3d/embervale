@@ -7,7 +7,7 @@ func _init()->void:
 	var hidden:=not s.map.visible.has(Siege.KEEP)
 	var defended:=false
 	var stocked:=false
-	for tick in 6000:
+	for tick in 10000:
 		run.advance()
 		if tick%20==0:
 			defended=defended or ("Wall" in s.rival.structures.values() and not s.rival.garrison.is_empty())

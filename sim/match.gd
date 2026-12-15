@@ -11,7 +11,14 @@ var home:=Valley.HOME
 var next_id:=1
 var structures:={}
 var health:={}
-var muster:Array=[]
+# Only occupied queues are stored. Each cell has its own FIFO and clock.
+var queues:Dictionary={}
+var rallies:Dictionary={}
+var queued:int:
+	get:
+		var total:=0
+		for p in queues: total+=queues[p].roles.size()
+		return total
 var result:=""
 var targets:={}
 var garrison:={}
@@ -60,7 +67,8 @@ func wall_cells(start:Vector2i,end:Vector2i)->Array:
 func fortify(ids:Array,cells:Array)->String:
 	if cells.is_empty() or ids.is_empty(): return "Choose a wall line"
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
-	if bank[0]<5*cells.size(): return "Need %d timber"%(5*cells.size())
+	var total:int=BUILDINGS.Wall.timber*cells.size()
+	if bank[0]<total: return "Need %d timber"%total
 	for p in cells:
 		if not valid(p,"Wall") or map.route(cell(units[ids[0]]),p,1).is_empty(): return "Wall needs open reachable ground"
 	for p in cells:
@@ -69,7 +77,7 @@ func fortify(ids:Array,cells:Array)->String:
 		fell.erase(p)
 		structures[p]="Wall"
 		health[p]=capacity(p)
-		bank[0]-=5
+		bank[0]-=BUILDINGS.Wall.timber
 	for i in ids.size():
 		var sequence:=cells.duplicate()
 		if i%2: sequence.reverse()
@@ -132,11 +140,8 @@ var bank: Array=[70,0,0,0]
 var earned: Array=[0,0,0,0]
 var cap:=4
 var ticks:=0
-var queued:=0
-var training:=0
 var won:=false
 var sight_version:=0
-var rally:=NONE
 var event: String=""
 const STAGES={"Hall":[22,23,24,0],"Cottage":[25,1,26,27],"Farm":[28,6,29,30]}
 const UPGRADE_TIME:=160
@@ -153,7 +158,8 @@ func art_at(p:Vector2i)->int:
 
 func price(p:Vector2i)->Array:
 	var n:int=levels.get(p,1)
-	return [20*n,15*n,10*n] if p==home else [10*n,5*n,5*n]
+	var base:=Roster.HALL_UPGRADE if p==home else (Roster.WALL_UPGRADE if kind_at(p)=="Wall" else Roster.SITE_UPGRADE)
+	return [base[0]*n,base[1]*n,base[2]*n]
 
 func upgrade(p:Vector2i)->String:
 	if not levels.has(p) or upgrades.has(p): return "Work in progress"
@@ -214,9 +220,41 @@ func train(role:String="Steward",at:Vector2i=NONE)->String:
 	for k in 4:
 		if bank[k]<cost[k]: return "Need %d %s"%[cost[k],Valley.NAMES[k].to_lower()]
 	for k in 4: bank[k]-=cost[k]
-	muster.append([role,at])
-	queued=muster.size()
+	enqueue_paid(at,role)
 	return role+" queued"
+
+func enqueue_paid(at:Vector2i,role:String)->void:
+	if not queues.has(at): queues[at]={"roles":[],"elapsed":0}
+	queues[at].roles.append(role)
+
+func producer(at:Vector2i)->bool:
+	return levels.has(at) and (at==home or BUILDINGS[kind_at(at)].has("train"))
+
+func train_ticks(at:Vector2i=NONE)->int:
+	if at==NONE: at=home
+	var role:String=queues[at].roles[0] if queues.has(at) else ("Steward" if at==home else BUILDINGS[kind_at(at)].train)
+	if role=="Steward": return TRAIN_TIME-(levels[home]-1)*20
+	return ROLES[role].time*(2 if conquest else 1)-8*(levels[at]-1)
+
+func training_fraction(at:Vector2i)->float:
+	return float(queues[at].elapsed)/train_ticks(at) if queues.has(at) else 0.
+
+func produce()->bool:
+	if queues.is_empty(): return false
+	var added:=false
+	for at in queues.keys():
+		var queue:Dictionary=queues[at]
+		queue.elapsed+=1
+		if queue.elapsed<train_ticks(at): continue
+		var role:String=queue.roles.pop_front()
+		if queue.roles.is_empty(): queues.erase(at)
+		else: queue.elapsed=0
+		spawn(spawn_cell(at),role)
+		trained+=1
+		if rallies.has(at): order([next_id-1],"Move",rallies[at])
+		event=role+" ready"
+		added=true
+	return added
 
 func unlocked(kind:String)->bool:
 	return levels[home]>=BUILDINGS[kind].get("hall",1)
@@ -373,19 +411,7 @@ func economy()->void:
 			bank[3]+=amount
 			earned[3]+=amount
 			event="+%d food from farm"%amount
-	var dirty:=false
-	if queued>0:
-		training+=1
-		if training>=train_ticks():
-			queued-=1
-			training=0
-			var entry:Array=muster.pop_front()
-			var pos:=spawn_cell(entry[1])
-			spawn(pos,entry[0])
-			trained+=1
-			if rally!=NONE: order([next_id-1],"Move",rally)
-			dirty=true
-			event=entry[0]+" ready"
+	var dirty:=produce()
 	var crews:={}
 	for u in units.values():
 		u.prev=u.pos
@@ -445,11 +471,6 @@ func economy()->void:
 	if not conquest and not won and units.size()>=6 and earned.min()>=20:
 		won=true
 		event="Valley settled!"
-
-func train_ticks()->int:
-	if not muster.is_empty() and muster[0][0]!="Steward":
-		return ROLES[muster[0][0]].time*(2 if conquest else 1)-8*(levels[muster[0][1]]-1)
-	return TRAIN_TIME-(levels[home]-1)*20
 
 func spawn_cell(at:Vector2i)->Vector2i:
 	var busy:={}

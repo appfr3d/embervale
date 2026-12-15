@@ -248,6 +248,11 @@ func _draw()->void:
 			if active.has(p): angle+=.07*sin(phase*TAU*2.)*exp(-phase*5.)
 			draw_set_transform(base,angle)
 		var rect:=Rect2(base-Vector2(w/2,h+lift),Vector2(w,h))
+		if not id and not hostile and p==sim.home:
+			var behind:=candidate if placing else focus
+			if behind!=Sim.NONE and behind!=p and (placing or sim.map.sites.has(behind)):
+				var anchor:=project(behind)
+				if anchor.y<base.y and rect.grow(25.).has_point(anchor): color.a=.34
 		if not id:
 			for foot in selected_positions:
 				if item[0]>foot.y and rect.has_point(foot-Vector2(0,18)):
@@ -282,11 +287,15 @@ func _draw()->void:
 			if p==V.HOME:
 				var glow:=.25+sin(time*.37)*.08
 				Marks.disc(self,base-Vector2(5,10),10,Color(1.,.56,.14,glow))
-				if sim.queued: Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
+				if sim.queues.has(p): Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
 		if item[5]:
 			var padding:=maxf(6.,(48./zoom-w)/2.) if id else 4.
 			picks.append([rect.grow(padding),p,id,hostile])
-		if not id and sim.upgrades.has(p):
+		if not id and not hostile and sim.queues.has(p):
+			var top:=base+Vector2(-27,10 if sim.upgrades.has(p) else 2)
+			draw_rect(Rect2(top,Vector2(54,5)),INK)
+			draw_rect(Rect2(top+Vector2.ONE,Vector2(52*sim.training_fraction(p),3)),GOLD)
+		if not id and not hostile and sim.upgrades.has(p):
 			draw_rect(Rect2(base-Vector2(32,1),Vector2(64,6)),INK)
 			draw_rect(Rect2(base-Vector2(31,0),Vector2(62*(1.-float(sim.upgrades[p])/Sim.UPGRADE_TIME),4)),SKY)
 		if site:
@@ -322,6 +331,11 @@ func _draw()->void:
 				continue
 			var known:int=22 if sim.memory[p]=="Hall" else Sim.BUILDINGS[sim.memory[p]].sprite
 			sprite(known,project(p)+Vector2(0,12),WIDTHS[known],height(known),Color(.42,.34,.32,.65))
+	if sim.rallies.has(focus) and not placing:
+		var flag:=project(sim.rallies[focus])
+		ellipse(flag,9,SKY,2)
+		draw_rect(Rect2(flag-Vector2(1,27),Vector2(2,27)),INK)
+		Marks.convex(self,PackedVector2Array([flag+Vector2(1,-27),flag+Vector2(16,-22),flag+Vector2(1,-17)]),SKY)
 	if placing and blueprint=="Wall":
 		for p in wall_line:
 			diamond(p,GOLD if sim.valid(p,"Wall") else Color.RED)
