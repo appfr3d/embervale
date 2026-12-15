@@ -2,9 +2,12 @@
 
 [Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
 
-A mobile-first fantasy RTS built in Godot 4.7.2. Start a conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer conquest](docs/MULTIPLAYER.md), start a solo conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
 
-## Set up a match
+## Play together
+Tap **Multiplayer → Host**, name the room and optionally add a password. Choose two human players with zero or one NPC, or three human players. **Copy invite** shares a link without the password. Guests can also use **Join** and enter the room name. The host starts the game and needs to stay connected. Multiplayer is a browser beta for friends on WebRTC-capable networks. See [connections and limitations](docs/MULTIPLAYER.md).
+
+## Set up a solo match
 * Tap the map name to see four generated previews. River Valley has fords, Mirror Lakes has open banks, Wildwood has dense forests and Frontier has irregular wetlands. **Reroll** changes the seed for all four. **Random map** lets the game choose. The pause menu shows the active map and seed.
 * Tap **Size** to cycle through 60×60, 80×80 and 100×100. The smaller maps keep scouting trips shorter.
 * Tap the rival name to cycle between the two other realms and **Both realms**. The latter starts a three-way free-for-all. Both rivals use the selected difficulty and can fight each other.

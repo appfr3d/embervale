@@ -7,3 +7,5 @@ Keep the two tree families and visual variation within them. Respect four buildi
 For every new building type, including walls and towers, spawn a **fresh** reviewer with no conversation history. Instruct it to read and follow [agents/asset-reviewer.md](agents/asset-reviewer.md) and provide the building name and in-game screenshot paths. Use one reviewer per type. Record findings and verify adjustments as described in the brief. tests/art_review.gd creates the current comparison views. Extend the capture list for new types.
 
 Use scripts/realms.gd for faction variants after any source atlas update. Keep art/realms.png and art/realm_cells.gd synchronized. Preserve ruin type, rebuilding level, legacy save migration and both sides' real fog data when reviewing the final map. Follow docs/TESTING.md for the realm and balance checks.
+
+The multiplayer web export includes web/rooms.html, web/rooms.js and vendored PeerJS. Keep the handshake build ID tied to the Godot export. Verify tests/online.gd and scripts/rooms_web.py after network changes. See docs/MULTIPLAYER.md for the trust model and current limits.

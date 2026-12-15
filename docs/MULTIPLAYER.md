@@ -1,0 +1,22 @@
+# Embervale multiplayer beta
+
+## Play with friends
+Use the [web game](https://appfr3d.github.io/embervale/). Each player needs a separate browser window in the foreground and a network that supports WebRTC. If a stale game is open, refresh before joining.
+
+1. Tap **Multiplayer → Host**. Enter a player name and a distinctive room name. Leave the password blank to let anyone with the name join, or set a unique game password. Never reuse an account password.
+2. Choose two players with zero or one NPC, or three players with zero NPCs. The host counts as one player. The host chooses a realm, map, size, seed and NPC difficulty. Guests take the remaining realms in roster order. The final seat belongs to the NPC when enabled.
+3. Create the room and tap **Copy invite**. Share the link with friends and send any password separately. Opening the link fills in the room name. Players can also tap **Multiplayer → Join** and type it. Room names ignore case and repeated spaces. Player names must be different.
+4. The host taps **Start match** when everyone has joined. Destroy every rival Hall to win. The NPC can attack either player. You can see who controls each realm by tapping **Live**. Time continues at 1× through menus and building placement.
+5. A guest leaving before launch frees the seat. Leaving during play concedes the realm. The host must keep playing or watching even after losing a Hall. Closing the host ends the session. Everyone gets the final map after the last Hall falls.
+
+No account, public directory, late joins, migration, pause, midgame reconnect or online saves. Solo saves are separate. If joining times out, check the name and the host’s network, keep the game open and try another Wi-Fi network. A network that blocks WebRTC may require a dedicated relay. Use this beta for friendly games.
+
+## Network and privacy
+PeerJS 1.5.5 is bundled locally under MIT (web/PEERJS-LICENSE.txt). Its public signaling service looks up the SHA-256-derived room ID. The game does not send the literal room name, game password or password response to the directory. A guessed name can be hashed, so a name alone is not a secret. Standard PeerJS ICE servers assist with NAT traversal. Direct connections can reveal network addresses to peers. Signaling and relay providers see network metadata. Use trusted opponents.
+
+The invitation contains a room name in the fragment, never a password. A locked host derives an HMAC key with PBKDF2-SHA256, a fresh room salt and 210,000 iterations. A joining guest proves knowledge of the password with a fresh single-use challenge over an encrypted WebRTC data channel. This is a casual access check. A malicious host could attempt offline guesses. No identity verification, dedicated authoritative server or anti-cheat is provided. A modified client can inspect hidden simulation state and a modified host can alter orders.
+
+## Implementation
+The web export adds a native HTML dialog for touch keyboards and password fields. web/rooms.js handles room discovery, setup and ordered reliable channels. The host associates commands with a channel's seat, limits each batch and gives every client the same command sequence. The export embeds a digest of the Godot pack in the handshake. A mismatched client must refresh.
+
+sim/online.gd creates the existing Godot match and validates command packets before invoking the same economy, production, movement and combat methods as solo. Each browser renders its own realm. The host publishes a frame every two 20 Hz ticks. Guests advance only through received frames. Each eighth game second a state hash checks for divergence. Order gaps, excessive backlog and hash errors stop a guest. The full world runs locally, so fog is a presentation rule. Fallen realms stop working while the remaining realms continue. Production packaging is still static GitHub Pages. No room data is written to GitHub.

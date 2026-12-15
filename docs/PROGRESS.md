@@ -14,6 +14,9 @@
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
 
+## Multiplayer beta
+The [browser lobby](MULTIPLAYER.md) supports named open and password-locked rooms, invitations, two or three humans, and one optional NPC within the three-realm limit. Host-led simulation timing, private camera and fog views, human commands and conquest are playable. Static hosting relies on PeerJS signaling and WebRTC connectivity. A dedicated relay, reconnection and broader cross-device validation remain open.
+
 ## Constraints and next work
 * Units share paths and can overlap in transit. Hall assault positions are distributed, with no general local avoidance. A* uses the true collision grid even in fog. Improve frontier exploration and strategic target choice. Test path service budgets during large battles.
 * Most buildings occupy one logical cell despite overhanging art. Taps prioritize units and rear buildings over the Hall roof. Add footprint masks, gate corner pieces and maintenance of damaged buildings before more fortification types. Follow [asset reviews](ASSET_REVIEWS.md) for visual debt.

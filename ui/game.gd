@@ -3,6 +3,13 @@ const Hud=preload("res://ui/hud.gd")
 const Storage=preload("res://sim/storage.gd")
 const Siege=preload("res://sim/siege.gd")
 var demo:Siege
+const Online=preload("res://sim/online.gd")
+var online:Online
+var rooms:JavaScriptObject
+var waiting:=false
+var frames:Array=[]
+var room_name:=""
+
 var hud:=Hud.new()
 var held:Dictionary={}
 
@@ -33,6 +40,119 @@ var idle_index:=0
 var boxing:=false
 var settings:=ConfigFile.new()
 
+func lobby()->void:
+	if not rooms: return
+	held.clear()
+	waiting=true
+	rooms.open(JSON.stringify({"seed":fresh_seed,"realm":hud.faction,"map":hud.map_choice,"size":V.SIZES[hud.size_choice],"difficulty":hud.difficulty}))
+
+func leave_room(message:String)->void:
+	rooms.stop()
+	online=null
+	frames.clear()
+	reset(Sim.new(fresh_seed))
+	hud.setup=true
+	preview_realm()
+	hud.say(message)
+
+func check_room()->void:
+	if waiting:
+		var payload:String=rooms.takeStart()
+		if payload!="":
+			var options:Dictionary=JSON.parse_string(payload)
+			online=Online.new(options.config,int(options.seat))
+			room_name=options.config.room
+			reset(online.local)
+			hud.speed=1
+			hud.box_mode=false
+			debug=false
+			hud.say("You command "+sim.realm().name)
+		waiting=rooms.visible()
+		if not waiting: redraw_needed=true
+	if online:
+		var issue:String=rooms.problem()
+		if issue!="": leave_room(issue)
+
+func submit(kind:String,point:=Sim.NONE,arg:="",extra:Variant=0)->void:
+	if sim.eliminated: return
+	rooms.post(JSON.stringify([kind,selected,point.x,point.y,arg,extra]))
+
+func network_step(delta:float)->void:
+	if sim.result!="": return
+	var host:=sim.seat==0
+	if not host:
+		var batch:Array=JSON.parse_string(rooms.takeFrames())
+		frames.append_array(batch)
+	elapsed=minf(.5,elapsed+minf(delta,.25))
+	if frames.size()>2: elapsed=maxf(elapsed,minf(.5,frames.size()*.08))
+	while elapsed+1e-9>=.05:
+		if online.clock%2==0:
+			var check:=online.checksum() if online.clock%160==0 else 0
+			var moves:Array
+			if host:
+				moves=JSON.parse_string(rooms.turn(online.clock,check))
+			else:
+				if frames.is_empty():
+					elapsed=minf(.05,elapsed)
+					break
+				var frame:Array=frames.pop_front()
+				if int(frame[0])!=online.clock or int(frame[2])!=check:
+					leave_room("Out of sync • please start a new room")
+					return
+				moves=frame[1]
+			for move in moves:
+				var feedback:=online.execute(int(move[0]),move[1])
+				if feedback!="" and (int(move[0])==sim.seat or move[1][0]=="resign"):
+					hud.say(feedback)
+					if feedback in ["Foundation placed","Wall started","Debris cleared"]:
+						placing=false
+						rubble_focus=false
+						if feedback=="Debris cleared": choose([])
+		online.tick()
+		elapsed-=.05
+		if sim.eliminated:
+			choose([])
+			hud.palette=false
+			hud.box_mode=false
+		if sim.result!="":
+			choose([])
+			hud.palette=false
+			hud.menu=false
+			hud.queue_redraw()
+			rooms.finished()
+			break
+	blend=clampf(elapsed*20,0,1)
+
+func online_command(key:String)->bool:
+	if key=="again":
+		leave_room("Left multiplayer")
+		return true
+	if key=="new":
+		if new_pending: leave_room("Left multiplayer")
+		else: new_pending=true
+		return true
+	if key in ["pause","speed","save","load","auto","slot","debug","watch","start","peace"]:
+		hud.say("Live match • time keeps running")
+		return true
+	if key.begins_with("hire:"):
+		submit("train",focus,key.substr(5))
+		return true
+	match key:
+		"train": submit("train",sim.home,"Steward")
+		"hold": submit("hold")
+		"stop": submit("order",Sim.NONE,"Idle")
+		"deliver": submit("order",sim.home,"Deliver")
+		"release": submit("station",focus)
+		"upgrade","repair","clear": submit(key,focus)
+		"confirm":
+			if blueprint=="Wall":
+				if wall_line.is_empty(): hud.say("Choose a wall line")
+				else: submit("wall",wall_line.front(),"",[wall_line.back().x,wall_line.back().y])
+			else: submit("build",candidate,blueprint)
+		_: return false
+	return true
+
+
 func _ready()->void:
 	if OS.has_feature("web"):
 		touch_screen=bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0"))
@@ -60,6 +180,9 @@ func _ready()->void:
 	fresh_seed=randi_range(1,99999)
 	hud.setup=true
 	preview_realm()
+	if OS.has_feature("web"):
+		rooms=JavaScriptBridge.get_interface("EmberRooms")
+		if rooms and rooms.invited(): lobby()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(audio)
 	update_view(0)
@@ -108,7 +231,7 @@ func _notification(what:int)->void:
 			pending_delta=0.
 			held.clear()
 			boxing=false
-			if not demo and not hud.setup and sim.result=="" and sim.ticks>0:
+			if not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
 				Storage.save(sim,"auto")
 				hud.paused=true
 	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -117,11 +240,13 @@ func _notification(what:int)->void:
 
 func _process(delta:float)->void:
 	if suspended: return
+	if waiting or online: check_room()
+	if waiting: return
 	var refresh_hud:=true
 	if touch_screen:
 		var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
 		var changed:=redraw_needed or screen!=get_viewport_rect().size
-		var stopped:=hud.setup or hud.palette or hud.menu or hud.paused or sim.result!=""
+		var stopped:=hud.setup or (not online and (hud.palette or hud.menu or hud.paused)) or sim.result!=""
 		if stopped and not changed and not moving and hud.timeout<=0 and marker<=0:
 			pending_delta=0.
 			frame_budget=0.
@@ -138,9 +263,10 @@ func _process(delta:float)->void:
 		refresh_hud=changed or moving or hud_clock>=.20 or (hud.timeout>0. and hud.timeout<=delta)
 	redraw_needed=false
 	hud.timeout-=delta
+	if online: network_step(delta)
 	if not hud.menu and not hud.setup and not hud.palette:
 		camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
-		if not hud.paused and sim.result=="":
+		if not online and not hud.paused and sim.result=="":
 			elapsed+=minf(delta,.25)*(12 if demo else hud.speed)
 			while elapsed+1e-9>=.05:
 				var previously_won:=sim.won
@@ -200,8 +326,8 @@ func reset(s:Sim)->void:
 	hud.atlas_open=false
 	hud.palette=false
 	hud.inspect_result=false
-	choose([1])
-	camera=project(V.HOME)
+	choose([sim.units.keys()[0]] if sim.units.size() else [])
+	camera=project(sim.home)
 	revision=-1
 	hud.menu=false
 	hud.paused=false
@@ -211,6 +337,10 @@ func reset(s:Sim)->void:
 
 func command(key:String)->void:
 	chime(493)
+	if key=="online" and hud.setup:
+		lobby()
+		return
+	if online and online_command(key): return
 	if sim.result!="" and not hud.setup:
 		if key=="menu": key="again"
 		if key=="review":
@@ -377,7 +507,7 @@ func command(key:String)->void:
 					return
 			hud.say("All stewards busy")
 		"all": choose(sim.workers())
-		"deliver": sim.order(selected,"Deliver",V.HOME)
+		"deliver": sim.order(selected,"Deliver",sim.home)
 		"box": hud.box_mode=not hud.box_mode
 		"stop": sim.order(selected,"Idle",Sim.NONE)
 		"repair":
@@ -394,8 +524,8 @@ func command(key:String)->void:
 		"upgrade": hud.say(sim.upgrade(focus))
 		"train": hud.say(sim.train())
 		"hall":
-			choose([],V.HOME)
-			camera=project(V.HOME)
+			choose([],sim.home)
+			camera=project(sim.home)
 
 # Units keep their generous touch targets. A Hall only claims its lower
 # facade, and yields to buildings behind it where the roof overlaps them.
@@ -434,7 +564,7 @@ func pick_at(local:Vector2,right:=false)->Variant:
 
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
-	if sim.result!="" or demo: return
+	if sim.result!="" or demo or sim.eliminated: return
 	if placing:
 		if blueprint=="Wall": wall_line=sim.wall_cells(p,p)
 		elif blueprint=="Gate" and sim.structures.get(p)!="Wall":
@@ -470,7 +600,8 @@ func tap(point:Vector2,right:=false)->void:
 				if selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
 					hud.say("Explorers scout. Send your army to attack.")
 					return
-				Sim.War.attack(sim,enemy,selected,-hit[2] if hit[2] else p)
+				if online: submit("attack",p,str(-hit[2]) if hit[2] else "",enemy.seat)
+				else: Sim.War.attack(sim,enemy,selected,-hit[2] if hit[2] else p)
 				hud.say("Attacking "+(enemy.kind_at(p) if not hit[2] else "enemy"))
 			elif enemy.health.has(p): hud.say("%s  •  %d HP"%[enemy.kind_at(p),enemy.health[p]])
 			return
@@ -489,20 +620,22 @@ func tap(point:Vector2,right:=false)->void:
 	if not sim.map.bounds.has_point(p): return
 	var job:="Move"
 	if attack_move and selected.size():
-		Sim.War.march(sim,selected,p)
+		if online: submit("march",p)
+		else: Sim.War.march(sim,selected,p)
 		attack_move=false
 		cursor=p
 		marker=1.
 		return
-	if p==V.HOME:
+	if p==sim.home:
 		if not right:
-			choose([],V.HOME)
+			choose([],sim.home)
 			return
 		job="Deliver"
 	elif sim.map.visible.has(p) and sim.map.nodes.has(p): job="Gather"
 	elif sim.map.sites.has(p):
 		if sim.kind_at(p)=="Watchtower" and sim.levels.has(p) and not sim.garrison.has(p) and selected.any(func(id:int)->bool:return sim.units[id].role=="Archer"):
-			hud.say(sim.station(p,selected))
+			if online: submit("station",p)
+			else: hud.say(sim.station(p,selected))
 			return
 		if sim.map.sites[p]>=Sim.BUILD_TIME:
 			choose([],p)
@@ -510,13 +643,15 @@ func tap(point:Vector2,right:=false)->void:
 		job="Build"
 	if selected.is_empty():
 		if sim.producer(focus) and job=="Move" and not sim.map.grid.is_point_solid(p):
-			sim.rallies[focus]=p
+			if online: submit("rally",p,"",[focus.x,focus.y])
+			else: sim.rallies[focus]=p
 			hud.say(sim.kind_at(focus)+" rally point set")
 			marker=1
 			cursor=p
 		else: choose([],p)
 		return
-	if sim.order(selected,job,p):
+	if online: submit("order",p,job)
+	if online or sim.order(selected,job,p):
 		cursor=p
 		marker=1.
 		chime(392)
@@ -556,6 +691,7 @@ func finish(point:Vector2,right:=false)->void:
 		elif hud.action(point)==zone: command(zone)
 
 func _input(e:InputEvent)->void:
+	if waiting: return
 	redraw_needed=true
 	if e is InputEventScreenTouch:
 

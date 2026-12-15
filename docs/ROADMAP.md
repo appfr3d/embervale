@@ -27,3 +27,9 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 - [x] Make the AI less predictable. Vary early scouting routes and timing, adapt attacks to the situation, group rams with escorts instead of sending them one at a time, and build meaningful walls and defenses against late sieges.
 - [x] Reduce tree hitboxes. Reproduce by starting a wall behind a foreground tree, reassigning the steward, then tapping the unfinished segment to resume work. The unfinished wall must receive the tap.
 - [x] Improve the wall artwork to match the detail and quality of the other realm assets. Follow the existing asset review brief for in-game checks.
+
+## Multiplayer expansion
+- [x] Add named open and password-locked rooms, invite links, host settings and a player roster to the browser build.
+- [x] Synchronize two or three human realms and up to one NPC with the existing 20 Hz game, enforce seat ownership and preserve single-player saves.
+- [ ] Test real iOS Safari against desktop across home Wi-Fi, mobile networks and restricted NAT. Measure relay coverage and jitter before choosing a production TURN provider.
+- [ ] Add resume and host migration. Consider server authority for competitive play and extra map seats before larger matches.

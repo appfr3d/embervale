@@ -1,0 +1,78 @@
+<style>
+@font-face{font-family:Ember;src:url(display.ttf)}
+#rooms{margin:auto;box-sizing:border-box;width:min(692px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;touch-action:pan-y;overscroll-behavior:contain;overflow:auto;color:#ffeaca;background:#221e20;color-scheme:dark;padding:18px;border:2px solid #efbd6d;box-shadow:0 0 0 3px #512d14,0 0 0 4px #c68d42,0 12px 50px #080907aa,inset 0 0 0 4px #4a301e,inset 0 0 0 5px #c48f53;font:16px system-ui,sans-serif}
+#rooms::backdrop{background:#08111ab8}
+#rooms [hidden]{display:none!important}
+#rooms header,#rooms nav,#rooms footer,#rooms li,#rooms .seedBox{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#rooms h1{font:22px Ember,Georgia,serif;color:#ffdd80;margin:0;overflow-wrap:anywhere}
+#rooms button,#rooms select,#rooms input{box-sizing:border-box;border:1px solid #ac7c44;border-radius:0;color:#fff3d4;background:#15171a;font:16px system-ui;min-width:0;min-height:42px;padding:6px 9px}
+#rooms button{border:2px solid #e3ab58;box-shadow:inset 0 0 0 2px #392112,inset 0 5px #ffffff29,0 2px #120e12;cursor:pointer;background:#543420;font:15px Ember,Georgia,serif;padding:8px 14px}
+#rooms button[aria-pressed=true],#rooms .go{background:#285640}
+#rooms button:disabled,#rooms select:disabled{opacity:.57;cursor:default}
+#rooms button:hover:enabled{filter:brightness(1.2)}
+#rooms :focus-visible{outline:2px solid #ffdb7a;outline-offset:2px}
+#rooms input::placeholder{color:#b6b1a4}
+#rooms input,#rooms select,#rooms nav button{width:100%}
+#rooms nav{margin:12px 0}
+#rooms label{display:flex;flex-direction:column;gap:3px;color:#ffda8c;font-size:14px;font-weight:600;min-width:0}
+#rooms .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#rooms #hostFields{margin:14px 0 0;border-top:1px solid #7b5837;padding-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#rooms #hostFields label:nth-last-child(2){grid-column:span 2}
+#rooms .seedBox{gap:4px}
+#rooms #seed{flex:1}
+#rooms .seedBox button{flex:none;font-size:12px;padding:6px 5px}
+#rooms footer{margin-top:14px;flex-direction:row-reverse}
+#rooms #roomStatus{font-size:14px;line-height:1.4;color:#f4dca6;overflow-wrap:anywhere;margin:0;flex:1}
+#rooms #rules{text-align:center;color:#ffda8c}
+#rooms ul{padding:0}
+#rooms li{background:#312728;border:1px solid #795534;padding:13px 16px;margin-bottom:7px}
+#rooms li b{font:16px Ember,Georgia,serif}
+#rooms li span{text-align:right;overflow-wrap:anywhere}
+#rooms .realm0{color:#86baff}
+#rooms .realm1{color:#8ee7ac}
+#rooms .realm2{color:#ffc169}
+@media(max-width:560px){
+#rooms .fields,#rooms #hostFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rooms .fields label:first-child,#rooms #hostFields label:last-child{grid-column:span 2}
+#rooms footer{flex-wrap:wrap}
+#rooms #roomStatus{flex-basis:100%}
+#rooms footer button{flex:1}
+#rooms h1{font-size:18px}
+}
+@media(max-height:500px) and (min-width:561px){
+#rooms{padding:11px 15px;max-height:96dvh}
+#rooms nav{margin:0;width:54%;position:absolute;top:11px;right:122px}
+#rooms button,#rooms input,#rooms select{min-height:37px;padding:5px 8px}
+#rooms .fields,#rooms #hostFields{margin-top:6px;gap:5px 9px}
+#rooms #hostFields{padding-top:4px}
+#rooms footer{margin-top:7px}
+#rooms label{font-size:13px}
+#rooms h1{font-size:17px}
+}
+</style>
+<dialog id="rooms" aria-labelledby="roomTitle">
+<header><h1 id="roomTitle">Multiplayer</h1><button id="roomBack">Back</button></header>
+<form id="lobbyForm" autocomplete="off">
+<nav><button id="createRoom" type="button">Host</button><button id="joinRoom" type="button">Join</button></nav>
+<div class="fields">
+<label>Your name<input id="commander" required maxlength="18" placeholder="Player name" autocapitalize="words"></label>
+<label>Room name<input id="roomName" required maxlength="256" placeholder="Briar Hollow" spellcheck="false" autocapitalize="off"></label>
+<label>Password<input id="roomKey" type="password" maxlength="64" placeholder="Optional" autocomplete="new-password"></label>
+</div>
+<div id="hostFields" class="fields">
+<label>Players, incl. you<select id="humans"><option value="2">2 players</option><option value="3">3 players</option></select></label>
+<label>NPCs<select id="bots"><option value="0">None</option><option value="1">1 NPC</option></select></label>
+<label>NPC difficulty<select id="difficulty" disabled><option value="0">Relaxed</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option><option value="4">Expert</option></select></label>
+<label>Your realm<select id="realm"><option value="0">Slate Concord</option><option value="1">Rowan Kin</option><option value="2">Saffron Host</option></select></label>
+<label>Map<select id="mapType"><option value="0">River Valley</option><option value="1">Mirror Lakes</option><option value="2">Wildwood</option><option value="3">Frontier</option><option value="4">Random</option></select></label>
+<label>Size<select id="extent"><option value="60">60 × 60</option><option value="80">80 × 80</option><option value="100">100 × 100</option></select></label>
+<label>Seed<span class="seedBox"><input id="seed" required type="number" inputmode="numeric" min="1" max="99999"><button type="button" id="roll">Reroll</button></span></label>
+</div>
+</form>
+<section id="waiting" hidden><p id="rules"></p><ul id="seats"></ul></section>
+<footer><button id="submitRoom" class="go" type="submit" form="lobbyForm">Create room</button>
+<button id="launch" class="go" hidden>Start match</button><button id="copyRoom" hidden>Copy invite</button>
+<p id="roomStatus" role="status"></p></footer>
+</dialog>
+<script src="peerjs.min.js"></script>
+<script src="rooms.js"></script>

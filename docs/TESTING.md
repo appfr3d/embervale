@@ -69,3 +69,10 @@ After tests and web export, run `python3 scripts/realm_review.py` for the Hall a
 The regression suite includes tests/frontier.gd. It starts 96 skirmishes across four layouts, three sizes, two opponent counts and four seeds. Check routes between starts, accessible resources and clear unit spawns. Regenerate one seed per combination for deterministic comparison. Additional fixtures cover independent economies, spotting, NPC-on-NPC attacks, varied scouting, siege escorts and reserves, known fortification costs, saving before and after elimination, building on reclaimed land, victory and a steward resuming a wall behind a tree.
 
 Run `python3 scripts/frontier_web.py` against the local release or pass a deployed URL. Inspect build/frontier-*.png for changed terrain after reroll, Both realms, 100×100, the chosen Frontier seed in the pause menu, the save confirmation and portrait layout. The automated browser uses touch emulation in Chromium.
+
+## Multiplayer
+`scripts/test.sh` runs tests/online.gd for seat ownership, malformed packets, human-only control, independent farms, fog, NPC planning, guest victory and continued play after host elimination. Tests compare the same ordered input on two independent simulations.
+
+Serve the normal export and run `python3 scripts/rooms_web.py` for two browser profiles and one NPC. To exercise an open three-player lobby, use `python3 scripts/rooms_web.py http://127.0.0.1:3000/ three`. Both accept a deployed URL. The tests create transient PeerJS rooms with random names. Inspect build/room-*.png. Verify the password check, distinct player views, completed farms and matching frame hashes.
+
+The managed Chromium profile blocks direct UDP. When necessary supply a working test relay as an RTCIceServer JSON object in the ROOM_TEST_TURN environment variable. This affects only the test browser’s routing. Use a local, authenticated TCP TURN server restricted to the test clients. Never commit relay secrets. Local verification used public PeerJS signaling and a loopback-only test relay. Actual mobile networks, default TURN availability, long sessions and Safari remain separate acceptance gates.

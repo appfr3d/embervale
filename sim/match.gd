@@ -11,9 +11,14 @@ var seat:=0
 var opponents:Array[WeakRef]=[]
 var memory_owner:={}
 var eliminated:=false
+var human_seats:=0
 var last_hall:=Vector2i.ZERO
 
 func sides()->Array:
+	if seat and human_seats:
+		var list:=[self]
+		for ref in opponents: list.append(ref.get_ref())
+		return list
 	if third: return [self,rival,third]
 	return [self,rival] if rival else [self]
 
@@ -24,6 +29,11 @@ func opponent(index:int)->RefCounted:
 	return null
 
 func enemies_left()->int:
+	if human_seats:
+		var count:=0
+		for ref in opponents:
+			if not ref.get_ref().eliminated: count+=1
+		return count
 	return int(rival!=null and not rival.eliminated)+int(third!=null and not third.eliminated)
 
 var faction:=0
@@ -469,15 +479,21 @@ func step()->void:
 	for side in teams:
 		if side.eliminated or side.health[side.home]<=0: continue
 		var foe:RefCounted=rival if side==self and not rival.eliminated else (third if side==self else self)
+		if human_seats:
+			foe=null
+			for other in teams:
+				if other!=side and not other.eliminated and other.health[other.home]>0:
+					foe=other
+					break
 		if not foe: continue
-		if side!=self: War.think(side,self)
+		if side!=self and side.seat>=human_seats: War.think(side,foe)
 		War.advance(side,foe)
 	for side in teams:
 		if side.eliminated: continue
 		if side.health[side.home]<=0:
 			last_hall=side.home
 			side.eliminated=true
-			if side!=self and third:
+			if (side!=self or human_seats) and third:
 				event=side.realm().name+" has fallen"
 				for p in side.structures.keys():
 					War.bring_down(side,p)
@@ -496,6 +512,19 @@ func step()->void:
 		if side.eliminated: continue
 		for other in teams:
 			if other!=side and not other.eliminated: War.observe(side,other)
+	if human_seats:
+		var alive:=0
+		for side in teams:
+			if not side.eliminated: alive+=1
+		if alive<=1:
+			for side in teams:
+				side.won=not side.eliminated
+				side.result="Victory" if side.won else "Defeat"
+				side.last_hall=last_hall
+				side.event=side.result
+		elif eliminated:
+			ticks+=1
+		return
 	if eliminated or enemies_left()==0:
 		won=not eliminated
 		result="Victory" if won else "Defeat"

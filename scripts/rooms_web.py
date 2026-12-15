@@ -1,0 +1,129 @@
+"""Exercise the real release, encrypted PeerJS connections and the local Godot simulation."""
+import secrets, sys, os
+from playwright.sync_api import sync_playwright
+
+url=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:3000/"
+room="Briar "+secrets.token_hex(5)
+password=secrets.token_hex(12)
+errors=[]
+three="three" in sys.argv[2:]
+def player(key,link):
+    page=b.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    if os.getenv("ROOM_TEST_TURN"):
+        # Supply only ICE routing to the real browser peer connections. This
+        # makes CI possible when the test browser forbids direct UDP.
+        import json
+        ice=json.loads(os.environ["ROOM_TEST_TURN"])
+        page.add_init_script("""window.RTCPeerConnection=class extends RTCPeerConnection {
+          constructor(config){super({...config,iceTransportPolicy:'relay',iceServers:[%s]})}
+        }""" % json.dumps(ice))
+    page.on("console",lambda e:errors.append((key,e.text[:180])) if e.type=="error" else None)
+    page.on("pageerror",lambda e:errors.append((key,str(e)[:180])))
+    page.set_default_timeout(26000)
+    page.goto(link,timeout=70000)
+    page.wait_for_selector("#status",state="hidden",timeout=80000)
+    page.wait_for_timeout(1600)
+    # Observe frames at the language bridge without changing their content.
+    page.evaluate("""() => {
+        const bridge=window.EmberRooms;
+        window.observed={hashes:{},builds:[],closed:false};
+        function record(tick,moves,hash){
+            if(hash)observed.hashes[tick]=hash;
+            for (const [seat,command] of moves)if(command[0]==='build')observed.builds.push(seat)
+        }
+        const turn=bridge.turn, take=bridge.takeFrames, stop=bridge.stop;
+        bridge.turn=(tick,hash)=>{const text=turn(tick,hash);record(tick,JSON.parse(text),hash);return text};
+        bridge.takeFrames=()=>{const text=take();for(const frame of JSON.parse(text))record(...frame);return text};
+        bridge.stop=()=>{observed.closed=true;stop()};
+    }""")
+    return page
+
+def shot(page,name):
+    page.wait_for_timeout(600)
+    page.screenshot(path="build/room-"+name+".png",scale="css")
+    print(name,page.locator("#roomStatus").inner_text() if page.locator("#rooms").is_visible() else "in game",errors[:2],flush=True)
+
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-renderer-backgrounding","--disable-background-timer-throttling"])
+    h=player("host",url)
+    g=None
+    try:
+        shot(h,"menu")
+        h.touchscreen.tap(422,81)
+        shot(h,"host")
+        h.fill("#commander","Alder")
+        h.fill("#roomName",room)
+        if three:
+            h.select_option("#humans","3")
+            assert h.is_disabled("#bots")
+        else:
+            h.fill("#roomKey",password)
+            h.select_option("#bots","1")
+        h.select_option("#mapType","2")
+        h.fill("#seed","117")
+        h.tap("#submitRoom")
+        h.wait_for_selector("#waiting")
+        assert h.is_disabled("#launch")
+        shot(h,"waiting")
+        g=player("guest",url+"#room="+room.replace(" ","%20"))
+        shot(g,"invite")
+        assert g.input_value("#roomName")==room
+        g.fill("#commander","Birch")
+        if not three:
+            g.fill("#roomKey","wrong")
+            g.tap("#submitRoom")
+            g.wait_for_function("document.querySelector('#roomStatus').textContent.includes('Incorrect')")
+            assert h.is_disabled("#launch")
+            shot(g,"wrong")
+            g.fill("#roomKey",password)
+        g.tap("#submitRoom")
+        g.wait_for_selector("#waiting")
+        if three:
+            assert h.is_disabled("#launch")
+            t=player("third",url)
+            t.touchscreen.tap(422,81)
+            t.tap("#joinRoom")
+            t.fill("#commander","Cedar")
+            t.fill("#roomName",room.lower())
+            t.tap("#submitRoom")
+            t.wait_for_selector("#waiting")
+            shot(t,"third")
+        shot(h,"full")
+        shot(g,"joined")
+        h.tap("#launch")
+        g.wait_for_selector("#rooms",state="hidden")
+        h.wait_for_timeout(1200)
+        shot(h,"realm0")
+        shot(g,"realm1")
+        for p in (h,g):
+            p.keyboard.press("f")
+            p.wait_for_timeout(400)
+            p.touchscreen.tap(317,254)
+            p.wait_for_timeout(550)
+            shot(p,"plan"+str(p==g))
+            p.touchscreen.tap(692,350)
+            p.wait_for_timeout(900)
+        h.wait_for_timeout(12500)
+        shot(h,"later0")
+        shot(g,"later1")
+        first,second=[p.evaluate("window.observed") for p in (h,g)]
+        print(first,second,flush=True)
+        assert not first["closed"] and not second["closed"]
+        assert sorted(first["builds"])==sorted(second["builds"])==[0,1]
+        assert len(second["hashes"])>=2
+        assert all(first["hashes"][k]==v for k,v in second["hashes"].items())
+        if three:
+            shot(t,"third-battle")
+            third=t.evaluate("window.observed")
+            assert not third["closed"] and sorted(third["builds"])==[0,1]
+            assert len(third["hashes"])>=2
+            t.close()
+            g.close()
+            g=None
+            h.wait_for_timeout(4900)
+            shot(h,"victory")
+        assert not errors,errors[:4]
+    finally:
+        if g: shot(g,"endGuest")
+        shot(h,"endHost")
+        b.close()

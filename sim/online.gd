@@ -1,0 +1,109 @@
+extends RefCounted
+# One independent copy of the same simulation per browser. Only the seat
+# assigned by the host's channel may issue orders for its realm.
+const Sim=preload("res://sim/match.gd")
+var root:Sim
+var teams:Array
+var local:Sim
+var humans:int
+var clock:=0
+var names:Array
+
+func _init(config:Dictionary,index:int)->void:
+	humans=int(config.humans)
+	names=config.names
+	var count:=humans+int(config.bots)
+	root=Sim.new(int(config.seed),int(config.size),int(config.map),count-1)
+	root.start_war(int(config.realm),(int(config.realm)+1)%3)
+	teams=root.sides()
+	local=teams[index]
+	for team in teams:
+		team.human_seats=humans
+		team.side_color=Color(team.realm().color)
+		team.tactics.difficulty=int(config.difficulty)
+		team.map.flowers=root.map.flowers
+		if team.seat:
+			# The old AI starts with one exposed seam per mineral. Match
+			# the two deposits of each material available beside seat zero.
+			for i in 2:
+				var old:Vector2i=team.home+Vector2i(3+i,-4)
+				root.map.nodes.erase(old)
+				root.map.block(old,false)
+				root.map.add_node(team.home+Vector2i(-2-i,5),1,4)
+				root.map.add_node(team.home+Vector2i(2-i,-4),2,5)
+			team.vision_nodes.clear()
+	for team in teams:
+		team.refresh()
+
+func tick()->void:
+	if local.result!="": return
+	root.step()
+	clock+=1
+
+func checksum()->int:
+	var values:Array=[clock,root.map.nodes]
+	for t in teams:
+		values.append([t.units,t.health,t.levels,t.map.sites,t.bank,t.queues,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
+	return hash(values)
+
+static func number(value:Variant,low:int,high:int)->bool:
+	return (value is int or value is float) and value>=low and value<=high and int(value)==value
+
+func execute(seat:int,packet:Variant)->String:
+	if seat<0 or seat>=humans or local.result!="" or not packet is Array or packet.size()!=6: return ""
+	var s:Sim=teams[seat]
+	if s.eliminated or not packet[0] is String or not packet[1] is Array or not packet[4] is String: return ""
+	if not number(packet[2],-1,s.map.extent-1) or not number(packet[3],-1,s.map.extent-1): return ""
+	var p:=Vector2i(int(packet[2]),int(packet[3]))
+	if p!=Sim.NONE and not s.map.bounds.has_point(p): return ""
+	var ids:Array=[]
+	if packet[1].size()>256: return ""
+	for raw in packet[1]:
+		if not number(raw,1,999999): return ""
+		var id:=int(raw)
+		if s.units.has(id) and s.units[id].job!="Garrison" and id not in ids: ids.append(id)
+	var arg:String=packet[4]
+	var aux:Variant=packet[5]
+	match packet[0]:
+		"resign":
+			Sim.War.bring_down(s,s.home)
+			s.health[s.home]=0
+			return s.realm().name+" conceded"
+		"train":
+			if Sim.ROLES.has(arg) and p!=Sim.NONE: return s.train(arg,p)
+		"station":
+			if ids.size() or s.garrison.has(p): return s.station(p,ids)
+		"rally":
+			if pair(aux,s.map.extent) and s.producer(Vector2i(int(aux[0]),int(aux[1]))):
+				if p!=Sim.NONE and not s.map.grid.is_point_solid(p):
+					s.rallies[Vector2i(int(aux[0]),int(aux[1]))]=p
+					return "Rally point set"
+		"repair":
+			if s.fell.has(p): return s.repair(p)
+		"clear":
+			if s.fell.erase(p): return "Debris cleared"
+		"upgrade": return s.upgrade(p)
+		"wall":
+			if p!=Sim.NONE and pair(aux,s.map.extent): return s.fortify(ids,s.wall_cells(p,Vector2i(int(aux[0]),int(aux[1]))))
+		"build":
+			if p!=Sim.NONE and Sim.BUILDINGS.has(arg) and arg!="Wall": return s.build(ids,p,arg)
+		"attack":
+			if number(aux,0,teams.size()-1) and int(aux)!=seat and p!=Sim.NONE:
+				var other:Sim=teams[int(aux)]
+				if other.eliminated: return ""
+				if arg=="" and other.health.has(p): Sim.War.attack(s,other,ids,p)
+				elif arg.is_valid_int() and other.units.has(int(arg)): Sim.War.attack(s,other,ids,int(arg))
+		"march":
+			if p!=Sim.NONE: Sim.War.march(s,ids,p)
+		"hold":
+			s.order(ids,"Idle",Sim.NONE)
+			for id in ids: s.units[id].job="Hold"
+		"order":
+			if arg not in ["Deliver","Idle","Move","Gather","Build"]: return ""
+			if arg!="Idle" and p==Sim.NONE: return ""
+			if arg=="Build" and not s.map.sites.has(p): return ""
+			if not s.order(ids,arg,p): return "No clear route"
+	return ""
+
+static func pair(value:Variant,n:int)->bool:
+	return value is Array and value.size()==2 and number(value[0],0,n-1) and number(value[1],0,n-1)

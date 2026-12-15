@@ -362,7 +362,7 @@ func _draw()->void:
 			if i==5: Motion.sparkle(self,base-Vector2(9,20),maxf(0.,sin(time*.08+p.x)*8.-7.))
 			if i in [1,26,27]: Motion.smoke(self,base-Vector2(w*.29,h-20),time)
 			if i in [6,28,29,30]: Motion.harvest(self,base-Vector2(0,12),side.map.farms[p])
-			if p==V.HOME:
+			if p==sim.home:
 				var glow:=.25+sin(time*.37)*.08
 				Marks.disc(self,base-Vector2(5,10),10,Color(1.,.56,.14,glow))
 				if sim.queues.has(p): Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
@@ -407,7 +407,7 @@ func _draw()->void:
 			var dot:=start.lerp(end,t)-Vector2(0,sin(t*PI)*16)
 			if start.distance_to(end)>63: draw_line(dot,dot+start.direction_to(end)*9,GOLD,2.)
 			Motion.sparkle(self,end,1.-absf(t-.65)*3.)
-	if sim.rival and not overview:
+	if not sim.opponents.is_empty() and not overview:
 		for p in sim.memory:
 			if visible_at(p) or not view.has_point(project(p)): continue
 			var owner:=sim.opponent(sim.memory_owner.get(p,1))
