@@ -115,7 +115,8 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 		e.health[key]=maxi(0,e.health[key]-dmg)
 		if e.health[key]==0:
 			s.razed+=1
-			e.fell[key]=e.ticks
+			e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
+			e.restoring.erase(key)
 			e.queues.erase(key)
 			e.rallies.erase(key)
 			if e.tactics.has("calls"): e.tactics.calls.erase(key)
@@ -230,16 +231,50 @@ static func advance(s:RefCounted,e:RefCounted)->void:
 		if u.cool: continue
 		var damage:float=stats.damage
 		if u.role=="Archer": damage*=s.realm().bow
-		if u.role=="Rider": damage*=s.realm().horse
+		if u.role=="Rider": damage*=s.realm().strike
 		if target is Vector2i:
 			if u.role=="Ram": damage*=20.
 			elif u.role=="Archer": damage*=.32
 			elif target==e.home: damage*=.60
 		else:
 			var role:String=e.units[target].role
-			if (u.role=="Rider" and role=="Archer") or (u.role=="Guard" and role=="Rider") or (u.role=="Archer" and role=="Guard"): damage*=1.6
+			if u.role=="Rider":
+				sweep(s,e,u.pos,pos,target,roundi(damage*.5))
+				if role=="Archer": damage*=1.4
+			elif u.role=="Guard" and role=="Rider": damage*=2.
+			elif u.role=="Archer":
+				if role=="Guard": damage*=1.5
+				if u.pos.distance_to(pos)<2.: damage*=.75
 		u.cool=stats.delay
 		hit(s,e,u.pos,target,roundi(damage))
+
+# One frontal 120-degree arc. Shields stop collateral damage. Resolve
+# the two closest eligible units in stable order, without a second proc.
+static func sweep(s:RefCounted,e:RefCounted,origin:Vector2,aim:Vector2,primary:int,damage:int)->void:
+	var forward:=origin.direction_to(aim)
+	if forward==Vector2.ZERO: return
+	var first:=-1
+	var second:=-1
+	var near:=INF
+	var far:=INF
+	for id in e.units:
+		if id==primary: continue
+		var v:Dictionary=e.units[id]
+		if v.job=="Garrison" or v.role in ["Guard","Ram"]: continue
+		var offset:Vector2=v.pos-origin
+		var dist:=offset.length_squared()
+		if dist>3.24 or dist>=far or offset.normalized().dot(forward)<.5: continue
+		if not s.map.visible.has(e.cell(v)) or not clear_line(s.map,Vector2i(origin.round()),e.cell(v)): continue
+		if dist<near:
+			second=first
+			far=near
+			first=id
+			near=dist
+		else:
+			second=id
+			far=dist
+	for id in [first,second]:
+		if id!=-1: hit(s,e,origin,id,damage)
 
 static func think(s:RefCounted,e:RefCounted)->void:
 	if s.ticks%25: return
@@ -253,13 +288,14 @@ static func think(s:RefCounted,e:RefCounted)->void:
 	elif count.Farm<2: needed="Farm"
 	elif not count.has("Watchtower") and s.bank[1]>=R.BUILDINGS.Watchtower.stone: needed="Watchtower"
 	elif not count.has("Range"): needed="Range"
+	elif s.ticks>=[13200,10800,8400,6000,4800][s.tactics.get("difficulty",2)] and s.tactics.has("keep") and s.levels[s.home]>1 and s.bank[1]>=R.BUILDINGS.Forge.stone and not count.has("Forge"): needed="Forge"
 	elif not count.has("Stable") and s.faction==2 and s.levels[s.home]>1: needed="Stable"
 	var builder:int=-1
 	if needed!="" and s.bank[0]>=R.BUILDINGS[needed].timber:
 		for id in workers:
 			if s.units[id].job=="Idle" or (builder<0 and s.units[id].job=="Gather"): builder=id
 		if builder>=0:
-			for offset in [Vector2i(-1,-3),Vector2i(2,-3),Vector2i(4,0),Vector2i(4,3),Vector2i(1,3),Vector2i(-3,-2),Vector2i(6,1),Vector2i(6,-2),Vector2i(-3,3),Vector2i(4,-4),Vector2i(0,5)]:
+			for offset in [Vector2i(-1,-3),Vector2i(2,-3),Vector2i(4,0),Vector2i(4,3),Vector2i(1,3),Vector2i(-3,-2),Vector2i(6,1),Vector2i(6,-2),Vector2i(-3,3),Vector2i(4,-4),Vector2i(0,5),Vector2i(5,-4),Vector2i(-4,-3),Vector2i(0,6)]:
 				var p:Vector2i=s.home+offset
 				if s.valid(p) and s.build([builder],p,needed)=="Foundation placed": break
 	for id in workers:
@@ -280,7 +316,7 @@ static func think(s:RefCounted,e:RefCounted)->void:
 	# Independent cooldowns let a replacement steward train during a raid.
 	if not s.tactics.has("calls"): s.tactics.calls={}
 	var delay:int=[460,320,210,150,100][s.tactics.get("difficulty",2)]
-	for type in ["Steward","Rider","Archer","Guard"]:
+	for type in ["Steward","Ram","Rider","Archer","Guard"]:
 		if type=="Steward" and workers.size()>=4: continue
 		for p in s.levels:
 			if s.units.size()+s.queued>=s.cap: break
@@ -314,7 +350,7 @@ static func think(s:RefCounted,e:RefCounted)->void:
 		for id in army:
 			if s.units[id].job=="Idle" and not s.targets.has(id):
 				var goal:Vector2i=s.tactics.get("keep",Vector2i(43,30) if s.home==KEEP else Vector2i(43,39))
-				if s.map.visible.has(goal) and s.memory.has(goal): attack(s,e,[id],goal)
+				if (s.units[id].role=="Ram" or s.map.visible.has(goal)) and s.memory.has(goal): attack(s,e,[id],goal)
 				else: march(s,[id],goal)
 
 # Supercover the short path, including both cells at a diagonal corner.

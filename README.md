@@ -15,7 +15,24 @@ Choose a realm and tap **Start conquest**. Destroy the rival hall before losing 
 
 Stewards automatically defend against visible enemies up to three cells away, then resume interrupted work. They will not automatically leave through gates or strike through walls. Locked buildings show their Hall requirement. Red cost numbers mean a resource is short.
 
-Slate Concord has durable guards and halls. Rowan Kin gathers timber quickly and has stronger archers and longer sight. Saffron Host has faster riders and explorers and stronger riders. Five difficulty settings change AI production and attack schedules, with identical starting banks.
+## Realms and counters
+* **Slate Concord** has 30% more Hall and guard health and 20% more wall, gate and watchtower health.
+* **Rowan Kin** chops faster and gains one cell of unit sight and 20% more field archer damage.
+* **Saffron Host** has 25% faster explorers and riders. Its riders deal 15% more damage.
+
+| Troop | HP | Field tactics |
+| --- | ---: | --- |
+| Steward | 48 | Protect the economy and fight only nearby threats automatically. |
+| Explorer | 56 | Scout beyond the army. Cannot attack. |
+| Guard | 115, or 150 for Slate | Deal double damage to riders and ignore collateral sword hits. |
+| Archer | 58 | Put guards in front. Inside two cells, shots deal 25% less damage. |
+| Rider | 145 | Spend 55 food and 20 gold to flank grouped archers. A swing can hit two additional nearby enemies in front at half base damage. |
+| Ram | 210 | Absorb arrows and break structures. Immune to collateral swings. |
+
+Five difficulties change enemy recruitment and assault timings. Both sides pay the same prices. A rival that finds your Hall can bring rams in later waves.
+
+## After an attack
+Tap your ruins. **Rebuild** sends an available steward and charges half the construction and completed upgrade costs, rounded up per resource. Use **Clear** for free to leave empty ground. Destroyed production queues are lost. A ruined Hall ends the game. **View map** reveals the entire final valley after victory or defeat. Pan, zoom, navigate on the minimap, use **Fit map** to see it all again or tap **Stats** to return to the results.
 
 ## Settle the valley in peaceful mode
 Choose **Settlement** on the setup screen.

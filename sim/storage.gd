@@ -4,7 +4,7 @@ const FIELDS=["levels","upgrades","units","bank","earned","ticks","cap","won","f
 const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
-	var data:={"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
+	var data:={"restoring":s.restoring,"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -12,7 +12,7 @@ static func pack(s:RefCounted)->Dictionary:
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":6,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"version":7,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	f.store_var(data)
 	f.flush()
@@ -22,6 +22,20 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])
 	for key in MAP_FIELDS: s.map.set(key,data[key])
+	if s.home==Sim.Valley.HOME: s.side_color=Color(s.realm().color)
+	# Older saves used 65 HP archers and unmodified Slate defenses.
+	# Preserve the fraction of health remaining on both sides.
+	if not data.has("restoring"):
+		for u in s.units.values():
+			if u.role!="Archer": continue
+			u.hp=maxi(1,roundi(float(u.hp)*Sim.ROLES.Archer.hp/u.max_hp))
+			u.max_hp=Sim.ROLES.Archer.hp
+		for p in s.structures:
+			if s.kind_at(p) in ["Wall","Gate","Watchtower"]:
+				s.health[p]=mini(s.capacity(p),roundi(s.health[p]*s.realm().fort))
+	s.restoring=data.get("restoring",{})
+	for p in s.fell:
+		if s.fell[p] is int: s.fell[p]={"kind":"Rubble","tick":s.fell[p],"flip":false,"level":1}
 	s.queues=data.get("queues",{})
 	s.rallies=data.get("rallies",{})
 	# Schema 5 paid for every order, but only the first had started.
@@ -40,7 +54,7 @@ static func load_slot(slot:String)->Sim:
 	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
 	if not f: return null
 	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version") not in [5,6]: return null
+	if not data is Dictionary or data.get("version") not in [5,6,7]: return null
 	var s:=Sim.new(data.seed)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
 	for p in s.map.nodes: s.map.grid.set_point_solid(p,false)

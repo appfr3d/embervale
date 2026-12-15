@@ -74,7 +74,7 @@ func fortify(ids:Array,cells:Array)->String:
 	for p in cells:
 		map.grid.set_point_solid(p)
 		map.sites[p]=0.
-		fell.erase(p)
+		clear_debris(p)
 		structures[p]="Wall"
 		health[p]=capacity(p)
 		bank[0]-=BUILDINGS.Wall.timber
@@ -95,6 +95,7 @@ var tactics:={}
 var conquest:=false
 var vision_nodes:={}
 var fell:={}
+var restoring:={}
 var side_color:=Color("5daaff")
 
 func realm()->Dictionary:
@@ -119,7 +120,9 @@ func hall_hp()->int:
 
 func capacity(p:Vector2i)->int:
 	if p==home: return hall_hp()
-	return BUILDINGS[kind_at(p)].hp+40*(levels.get(p,1)-1)
+	var kind:=kind_at(p)
+	var multiplier:float=realm().fort if kind in ["Wall","Gate","Watchtower"] else 1.
+	return roundi((BUILDINGS[kind].hp+40*(levels.get(p,1)-1))*multiplier)
 
 func inspect_fog()->void:
 	# Remember only resources that were actually observed.
@@ -178,8 +181,9 @@ func progress_upgrades()->void:
 		upgrades[p]-=1
 		if upgrades[p]==0:
 			upgrades.erase(p)
+			var old_max:=capacity(p)
 			levels[p]+=1
-			health[p]=mini(capacity(p),health.get(p,0)+(80 if p==home else 40))
+			health[p]=mini(capacity(p),health.get(p,0)+capacity(p)-old_max)
 			if kind_at(p)=="Cottage": cap+=2
 			if p==home: refresh()
 			event="%s reached level %d"%[kind_at(p),levels[p]]
@@ -278,14 +282,42 @@ func valid(p:Vector2i,kind:String="Cottage")->bool:
 			if rival.cell(u)==p: return false
 	return true
 
-func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
-	var price:int=BUILDINGS[kind].timber
+func clear_debris(p:Vector2i)->void:
+	fell.erase(p)
+	if rival: rival.fell.erase(p)
+
+func repair_price(p:Vector2i)->Array:
+	var record:Dictionary=fell[p]
+	var def:Dictionary=BUILDINGS[record.kind]
+	var base:=Roster.WALL_UPGRADE if record.kind=="Wall" else Roster.SITE_UPGRADE
+	var scale:int=record.level*(record.level-1)/2
+	return [ceili((def.timber+base[0]*scale)*.5),ceili((def.get("stone",0)+base[1]*scale)*.5),ceili(base[2]*scale*.5)]
+
+func repair(p:Vector2i)->String:
+	if not fell.has(p) or not BUILDINGS.has(fell[p].kind): return "Cannot repair"
+	var builder:=-1
+	var best:=INF
+	for id in workers():
+		var u:Dictionary=units[id]
+		if u.job in ["Defending","Garrison","Build"]: continue
+		var score:float=u.pos.distance_to(p)+(0. if u.job=="Idle" else 100.)
+		if score<best and not map.route(cell(u),p,1).is_empty():
+			builder=id
+			best=score
+	if builder<0: return "Need an available steward"
+	return build([builder],p,fell[p].kind,true)
+
+func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false)->String:
+	if repairing and (not fell.has(p) or fell[p].kind!=kind): return "Cannot repair"
+	var cost:=repair_price(p) if repairing else [BUILDINGS[kind].timber,BUILDINGS[kind].get("stone",0),0]
+	var price:int=cost[0]
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
 	if not unlocked(kind): return "Upgrade the hall to level 2"
 	if not valid(p,kind) or ids.is_empty(): return "Choose open, visible ground"
 	if bank[0]<price: return "Need %d timber"%price
-	var stone:int=BUILDINGS[kind].get("stone",0)
+	var stone:int=cost[1]
 	if bank[1]<stone: return "Need %d stone"%stone
+	if bank[2]<cost[2]: return "Need %d gold"%cost[2]
 	var replacing:bool=structures.get(p)=="Wall"
 	map.grid.set_point_solid(p)
 	var accessible:=false
@@ -295,8 +327,12 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage")->String:
 		map.grid.set_point_solid(p,replacing)
 		return "Site out of reach"
 	bank[1]-=stone
-	if replacing: levels.erase(p)
-	fell.erase(p)
+	bank[2]-=cost[2]
+	if repairing: restoring[p]=fell[p].level
+	if replacing:
+		levels.erase(p)
+		restoring.erase(p)
+	clear_debris(p)
 	structures[p]=kind
 	health[p]=capacity(p)
 	bank[0]-=price
@@ -368,7 +404,9 @@ func gather(u:Dictionary)->void:
 		else: retarget(u)
 		return
 	u.clock+=1
-	if u.clock<((int(realm().timber) if u.kind==0 else 9) if conquest else 6): return
+	var interval:int=9 if conquest else 6
+	if u.kind==0: interval=roundi(interval*realm().timber/9.)
+	if u.clock<interval: return
 	u.clock=0
 	var node:Dictionary=map.nodes[u.goal]
 	u.kind=node.kind
@@ -460,9 +498,10 @@ func economy()->void:
 			map.sites[u.goal]+=(3.0 if kind_at(u.goal)=="Wall" else 1.0)/sqrt(crews[u.goal])
 			if map.sites[u.goal]>=BUILD_TIME:
 				var kind:=kind_at(u.goal)
-				levels[u.goal]=1
+				levels[u.goal]=restoring.get(u.goal,1)
+				if restoring.erase(u.goal): health[u.goal]=capacity(u.goal)
 				if kind=="Gate": map.gates[u.goal]=true
-				cap+=BUILDINGS[kind].beds
+				cap+=BUILDINGS[kind].beds+(2*(levels[u.goal]-1) if kind=="Cottage" else 0)
 				event=kind+" complete"
 				dirty=true
 		else: idle(u)

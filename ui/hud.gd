@@ -65,16 +65,20 @@ func wall_icon(center:Vector2,side:float,tint:Color)->void:
 		var foot:=center+Vector2(j*7,18+j*2)*unit
 		var tip:=foot-Vector2(0,unit*(35 if j else 41))
 		draw_line(foot,tip,Color("321910"),9*unit)
-		draw_line(foot,tip,Color("b96e34"),6*unit)
-		draw_line(foot-Vector2(2,0),tip-Vector2(2,0),Color("ffc270"),2*unit)
+		draw_line(foot,tip,World.WOOD[game.sim.faction],6*unit)
+		draw_line(foot-Vector2(2,0),tip-Vector2(2,0),World.BARK[game.sim.faction],2*unit)
 		Marks.convex(self,PackedVector2Array([tip+Vector2(-4,0)*unit,tip-Vector2(0,7)*unit,tip+Vector2(4,0)*unit]),Color("f2c07a"))
 		if j==0: draw_rect(Rect2(tip+Vector2(-5,5)*unit,Vector2(10,5)*unit),tint)
 
-func icon(i:int,x:float,y:float,s:float)->void:
+func icon(i:int,x:float,y:float,s:float,realm:=-1)->void:
 	if i==11:
 		wall_icon(Vector2(x+s/2,y+s/2),s*.8,game.sim.side_color)
 		return
-	draw_texture_rect_region(World.SHEET,Rect2(x,y,s,s),Rect2(i%8*160,i/8*160,160,160))
+	var key:=World.frame_id(i,game.sim.faction if realm<0 else realm) if i<1000 else i
+	var region:=Rect2(World.region(key))
+	var dims:=region.size*s/maxf(region.size.x,region.size.y)
+	var box:=Rect2(Vector2(x,y)+(Vector2.ONE*s-dims)*.5,dims)
+	draw_texture_rect_region(World.REALMS if key>=1000 else World.SHEET,box,region)
 
 func costs(values:Array,at:Vector2,width:float,height_px:float=20.)->void:
 	var count:=0
@@ -130,6 +134,28 @@ func _draw()->void:
 	var h:=size.y
 	var tight:=w<780 or h<490
 	var watching:bool=game.get("demo")!=null
+	if s.result!="":
+		if not inspect_result:
+			dialog(s)
+			return
+		var bar_width:=minf(w-12,366.)
+		var left_edge:=(w-bar_width)/2
+		button("goal",Rect2(left_edge,6,bar_width*.38-3,44),s.result+"  •  Stats","",true)
+		button("fit",Rect2(left_edge+bar_width*.38,6,bar_width*.27-3,44),"Fit map")
+		button("again",Rect2(left_edge+bar_width*.65,6,bar_width*.35,44),"New match")
+		var side:=minf(125.,h*.21)
+		chart=Rect2(8,h-side-8,side,side)
+		frame(chart)
+		draw_texture_rect(game.minimap,chart.grow(-4),false)
+		zones["map"]=chart
+		for team in [s,s.rival]:
+			if team==null: continue
+			var unit:float=(side-8)/V.SIZE
+			var origin:=chart.position+Vector2.ONE*(4+unit*.5)
+			for p in team.health:
+				if team.health[p]>0: Marks.disc(self,origin+Vector2(p)*unit,3.,team.side_color)
+			for u in team.units.values(): Marks.disc(self,origin+u.pos*unit,2.,team.side_color)
+		return
 	var portrait:=w<595
 	var pad:=7. if tight else 14.
 	var top:=46. if tight else 56.
@@ -240,6 +266,15 @@ func _draw()->void:
 		if game.blueprint=="Gate": status="Tap a wall or clear site"
 		face=Sim.BUILDINGS[game.blueprint].sprite
 		cmds=[["confirm","Build",building_price(game.blueprint,maxi(1,game.wall_line.size()) if game.blueprint=="Wall" else 1)],["cancel","Cancel",""]]
+	elif game.get("rubble_focus") and s.fell.has(point):
+		var record:Dictionary=s.fell[point]
+		title=record.kind+" ruins"
+		face=World.ruin_id(record.kind,s.faction)
+		status="Clear for free"
+		cmds=[["clear","Clear","Free"],["hall","Hall","Home"]]
+		if Sim.BUILDINGS.has(record.kind):
+			status="Restore Lv %d  •  Needs a steward"%record.level
+			cmds.push_front(["repair","Rebuild",s.repair_price(point)])
 	elif game.selected.size():
 		var u:Dictionary=s.units[game.selected[0]]
 		face=8
@@ -257,10 +292,11 @@ func _draw()->void:
 			if u.role=="Steward":
 				cmds=[["build","Build","Structures"],["idle","Idle",str(idle)+" free"],["stop","Stop","Orders"],["hall","Hall","Train"]]
 				if u.job=="Idle": cmds[2]=["all","Workers","Select all"]
+				if u.job=="Idle" or u.hp<u.max_hp: status="%d/%d HP  •  "%[u.hp,u.max_hp]+u.job
 			else:
 				face=Sim.ROLES[u.role].art
 				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
-				status="%d HP  •  %s"%[u.hp,"Fighting" if s.targets.has(u.id) else u.job]
+				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
 				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
 	else:
 		if s.map.nodes.has(point) and s.map.visible.has(point):
@@ -272,6 +308,9 @@ func _draw()->void:
 			title=s.kind_at(point)
 			status="%d HP"%s.health[point] if s.map.sites[point]>=Sim.BUILD_TIME else "Building %d%%"%int(100*s.map.sites[point]/Sim.BUILD_TIME)
 			face=Sim.BUILDINGS[title].sprite
+			if s.restoring.has(point):
+				title+=" Lv %d"%s.restoring[point]
+				status="Rebuilding %d%%"%int(100*s.map.sites[point]/Sim.BUILD_TIME)
 			if title=="Farm" and s.map.sites[point]>=Sim.BUILD_TIME:
 				status="+10 food in %ds"%ceili((Sim.HARVEST_TICKS-s.map.farms[point])/20.)
 		elif point==V.HOME:
@@ -418,17 +457,22 @@ func dialog(s:Sim)->void:
 		for i in 3:
 			var realm:Dictionary=Sim.Roster.REALMS[i]
 			var r:=Rect2(x+20+i*cell,y+100*unit,cell-5,95*unit)
-			frame(r,Color("355041") if i==faction else OAK)
-			icon(69+i,r.get_center().x-26*unit,r.position.y+3,52*unit)
-			label(realm.name,r.position.x+5,r.position.y+72*unit,r.size.x-10,16,GOLD if i==faction else TEXT)
+			var accent:=Color(realm.color)
+			frame(r,STONE.lerp(accent,.34 if i==faction else .09),accent)
+			var side:=minf(56*unit,cell*.43)
+			var mid:=r.get_center().x
+			icon(79,mid-side-2,r.position.y+34*unit-side/2,side,i)
+			icon(69+i,mid+2,r.position.y+34*unit-side/2,side,i)
+			if i==faction: draw_rect(Rect2(r.position+Vector2(7,4),Vector2(r.size.x-14,3)),accent)
+			label(realm.name,r.position.x+5,r.position.y+74*unit,r.size.x-10,16,accent if i==faction else TEXT)
 			zones["realm"+str(i)]=r
-		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,TEXT)
+		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,Color(Sim.Roster.REALMS[faction].color))
 		button("opponent",Rect2(x+20,y+237*unit,(w-48)/2.,53*unit),Sim.Roster.REALMS[opponent].name,"Opponent")
 		button("difficulty",Rect2(x+w/2+3,y+237*unit,(w-48)/2.,53*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
 		button("peace",Rect2(x+20,y+302*unit,w*.35,54*unit),"Settlement","Peaceful")
 		button("start",Rect2(x+28+w*.35,y+302*unit,w*.65-48,54*unit),"Start conquest","Destroy their hall",true)
 	else:
-		icon(79 if s.won else 78,x+w/2-43*unit,y+18*unit,86*unit)
+		icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-43*unit,y+18*unit,86*unit)
 		label(s.result,x,y+133*unit,w,34,GOLD)
 		label("The rival hall has fallen" if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)

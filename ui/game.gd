@@ -27,6 +27,7 @@ const DESKTOP_AUTOSAVE:=1200
 var groups:Dictionary={}
 var last_tap:=0
 var new_pending:=false
+var rubble_focus:=false
 var slot:=1
 var idle_index:=0
 var boxing:=false
@@ -54,10 +55,17 @@ func _ready()->void:
 	hud.opponent=settings.get_value("game","foe",1)
 	hud.difficulty=settings.get_value("game","difficulty",1)
 	hud.setup=true
+	preview_realm()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(audio)
 	update_view(0)
 
+
+func preview_realm()->void:
+	sim.faction=hud.faction
+	sim.side_color=Color(sim.realm().color)
+	sim.health[sim.home]=sim.hall_hp()
+	sim.refresh()
 
 func persist()->void:
 	settings.set_value("game","muted",hud.muted)
@@ -134,7 +142,8 @@ func _process(delta:float)->void:
 				if sim.won and not previously_won: print("Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
 					refresh_hud=true
-					placing=false
+					choose([])
+					hud.box_mode=false
 					if sim.won: camera=project(sim.rival.home)
 					elapsed=0
 					break
@@ -167,6 +176,7 @@ func choose(ids:Array,point:=Sim.NONE)->void:
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
 	attack_move=false
 	focus=point
+	rubble_focus=false
 	placing=false
 	candidate=Sim.NONE
 
@@ -193,6 +203,19 @@ func reset(s:Sim)->void:
 
 func command(key:String)->void:
 	chime(493)
+	if sim.result!="" and not hud.setup:
+		if key=="menu": key="again"
+		if key=="review":
+			hud.inspect_result=true
+			fit_map()
+			return
+		if key=="goal":
+			hud.inspect_result=false
+			return
+		if key=="fit":
+			fit_map()
+			return
+		if key not in ["again","menu"]: return
 	if key=="watch":
 		demo=Siege.new()
 		reset(demo.s)
@@ -203,12 +226,12 @@ func command(key:String)->void:
 			demo=null
 			reset(Sim.new(fresh_seed))
 			hud.setup=true
+			preview_realm()
 		elif key=="pause": hud.paused=not hud.paused
-		elif key=="review": hud.inspect_result=true
-		elif key=="goal": hud.inspect_result=false
 		return
 	if key.begins_with("realm"):
 		hud.faction=int(key[-1])
+		preview_realm()
 		if hud.opponent==hud.faction: hud.opponent=(hud.faction+1)%3
 		return
 	if key.begins_with("locked:"):
@@ -226,10 +249,11 @@ func command(key:String)->void:
 		hud.say(sim.train(key.substr(5),focus))
 		return
 	match key:
-		"review": hud.inspect_result=true
 		"again":
 			fresh_seed=randi_range(1,99999)
+			reset(Sim.new(fresh_seed))
 			hud.setup=true
+			preview_realm()
 		"difficulty": hud.difficulty=(hud.difficulty+1)%5
 		"opponent":
 			hud.opponent=(hud.opponent+1)%3
@@ -240,6 +264,11 @@ func command(key:String)->void:
 			if key=="start":
 				match_state.start_war(hud.faction,hud.opponent)
 				match_state.rival.tactics.difficulty=hud.difficulty
+			else:
+				match_state.faction=hud.faction
+				match_state.side_color=Color(match_state.realm().color)
+				match_state.health[match_state.home]=match_state.hall_hp()
+				match_state.refresh()
 			reset(match_state)
 		"march":
 			attack_move=true
@@ -327,6 +356,17 @@ func command(key:String)->void:
 		"deliver": sim.order(selected,"Deliver",V.HOME)
 		"box": hud.box_mode=not hud.box_mode
 		"stop": sim.order(selected,"Idle",Sim.NONE)
+		"repair":
+			if rubble_focus and sim.fell.has(focus):
+				var message:=sim.repair(focus)
+				if message=="Foundation placed":
+					rubble_focus=false
+					message="Rebuilding "+sim.kind_at(focus)
+				hud.say(message)
+		"clear":
+			if rubble_focus and sim.fell.erase(focus):
+				choose([])
+				hud.say("Debris cleared")
 		"upgrade": hud.say(sim.upgrade(focus))
 		"train": hud.say(sim.train())
 		"hall":
@@ -373,8 +413,18 @@ func tap(point:Vector2,right:=false)->void:
 		return
 	var local:=(point-screen/2)/zoom+camera
 	var hit:Variant=pick_at(local,right)
+	# A tree canopy or adjacent post often overlaps a breach. Give an
+	# intentional tap on its ground tile priority over other scenery.
+	if sim.fell.has(p) and (hit==null or hit[2]==0):
+		choose([],p)
+		rubble_focus=true
+		return
 	if hit!=null:
 		p=hit[1]
+		if not hit[3] and sim.fell.has(p) and hit[2]==0:
+			choose([],p)
+			rubble_focus=true
+			return
 		if hit[3]:
 			if not selected.is_empty():
 				if selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
@@ -494,6 +544,9 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if sim.result!="" and not hud.setup:
+			if e.keycode==KEY_ESCAPE: command("goal" if hud.inspect_result else "review")
+			return
 		if demo:
 			if e.keycode==KEY_ESCAPE: command("menu")
 			if e.keycode==KEY_SPACE: command("pause")

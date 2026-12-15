@@ -42,7 +42,7 @@ func _init()->void:
 		var role:String=Sim.BUILDINGS[s.kind_at(p)].train
 		check(s.train(role,p)==role+" queued","recruit "+role)
 	check(s.queues.size()==6 and s.queued==8,"per building reservations")
-	check(s.bank==[200,115,55,155],"immediate recruitment charges")
+	check(s.bank==[200,115,45,135],"immediate recruitment charges")
 	s.rallies[A]=Vector2i(12,18)
 	s.rallies[B]=Vector2i(25,18)
 	advance(s,70)
