@@ -26,11 +26,12 @@ def player(key,link):
     # Observe frames at the language bridge without changing their content.
     page.evaluate("""() => {
         const bridge=window.EmberRooms;
-        window.observed={hashes:{},builds:[],closed:false,finished:false,exits:[]};
+        window.observed={hashes:{},builds:[],demolished:[],closed:false,finished:false,exits:[]};
         function record(tick,moves,hash){
             if(hash)observed.hashes[tick]=hash;
             for (const [seat,command] of moves){
                 if(command[0]==='build')observed.builds.push(seat);
+                if(command[0]==='demolish')observed.demolished.push(seat);
                 if(command[0]==='resign')observed.exits.push(seat);
             }
         }
@@ -112,10 +113,20 @@ with sync_playwright() as pw:
         h.wait_for_timeout(12500)
         shot(h,"later0")
         shot(g,"later1")
+        if "demolish" in sys.argv[2:]:
+            for x,y,label in [(317,242,"farm"),(780,349,"remove"),(510,265,"cleared")]:
+                h.touchscreen.tap(x,y)
+                h.wait_for_timeout(900)
+                shot(h,label)
+            g.wait_for_function("observed.demolished.length>0")
+            g.wait_for_timeout(10500)
         first,second=[p.evaluate("window.observed") for p in (h,g)]
         print(first,second,flush=True)
         assert not first["closed"] and not second["closed"]
         assert sorted(first["builds"])==sorted(second["builds"])==[0,1]
+        if "demolish" in sys.argv[2:]:
+            assert first["demolished"]==second["demolished"]==[0]
+            assert len(second["hashes"])>=3
         assert len(second["hashes"])>=2
         assert all(first["hashes"][k]==v for k,v in second["hashes"].items())
         if three:

@@ -39,3 +39,6 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 - [x] Add an optional neutral siege objective to solo and multiplayer, including a visible bearer, drops, Hall raids, an uninterrupted hold and victory by ordinary conquest.
 - [x] Test map reachability across all layout, size and rival count combinations, two simulated clients through dawn, interrupted theft, save and resume, and Expert games with two and three realms.
 - [ ] Measure the breach and steal rates over larger batches on all difficulties. Check sustained night battles on mobile Safari and tune tower sight and Bastion damage with playtest feedback.
+
+## Settlement management
+- [x] Demolish owned buildings and unfinished sites after confirmation. Protect the Hall, release occupants, remove the local queue and free the tile across solo and networked play.

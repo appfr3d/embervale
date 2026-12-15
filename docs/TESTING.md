@@ -83,3 +83,8 @@ The default suite runs tests/crown.gd. It checks 24 Bastion approaches across al
 Run `godot --headless -s tests/coronation.gd` for two Expert simulations with ordinary costs. River Valley seed 73 breached at 340 seconds and seat zero won at 649. Seed 42 with three realms breached at 449 seconds and seat two won at 761. The 20-minute limit detects stalls. Test more seeds before drawing balance conclusions.
 
 After the suite has generated build/crown.save, run `python3 scripts/crown_web.py` on the served export. Inspect build/crown-*.png for the rules panel, day HUD, portrait layout, public objective in fog, nighttime resume and siege. The save stages a force near the Bastion in a disposable browser profile. Run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ crown` to test hosting and joining a locked Crown match with an NPC, rejecting the wrong password, constructing farms and comparing checksums. Keep the server URL's trailing slash.
+
+## Building removal
+The default suite includes tests/demolition.gd. It covers all nine buildable types, loss of beds, archer evacuation, training and upgrades, farm income, construction crews, gates, continued wall work, reuse and save/load. It checks UI cancellation, protected targets, repeated commands and ownership in two synchronized Crown simulations.
+
+Run `python3 scripts/demolition_web.py` with the export served locally. Inspect build/demolition-*.png for canceling on an unfinished site, letting the farm finish, rotating the confirmation to portrait and clearing the tile. Add `crown demolish` after the server URL in scripts/rooms_web.py to check a live host demolition, command receipt and matching checksums.

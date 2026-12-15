@@ -80,6 +80,7 @@ func execute(seat:int,packet:Variant)->String:
 				if p!=Sim.NONE and not s.map.grid.is_point_solid(p):
 					s.rallies[Vector2i(int(aux[0]),int(aux[1]))]=p
 					return "Rally point set"
+		"demolish": return s.demolish(p,arg)
 		"repair":
 			if s.fell.has(p): return s.repair(p)
 		"clear":

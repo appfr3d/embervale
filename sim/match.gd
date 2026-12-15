@@ -341,6 +341,19 @@ func valid(p:Vector2i,kind:String="Cottage")->bool:
 				if enemy.cell(u)==p: return false
 	return true
 
+func demolish(p:Vector2i,expected:String)->String:
+	# Only player-owned sites are eligible. A delayed order for a wall
+	# must never remove its replacement gate or a rival's new foundation.
+	if eliminated or result!="" or p==home or not map.sites.has(p) or structures.get(p)!=expected:
+		return "Building unavailable"
+	for line in lines.values(): line.erase(p)
+	for u in units.values():
+		if u.job in ["Build","Station"] and u.goal==p: idle(u)
+		if u.has("defense") and u.defense.job=="Build" and u.defense.goal==p:
+			u.defense.job="Idle"
+	War.bring_down(self,p,false)
+	return expected+" demolished"
+
 func clear_debris(p:Vector2i)->void:
 	fell.erase(p)
 	for ref in opponents:

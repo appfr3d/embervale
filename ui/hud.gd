@@ -18,6 +18,7 @@ var timeout:=0.
 var menu:=false
 var setup:=false
 var palette:=false
+var demolition:=""
 var lock_notice:=""
 var difficulty:=1
 var faction:=0
@@ -113,6 +114,7 @@ func building_price(kind:String,count:int=1)->Array:
 func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 	zones[key]=r
 	var c:=Color("285540") if highlight else BUTTON
+	if key in ["demolish","confirm_demolition"]: c=Color("762f26")
 	frame(r,c.lightened(.14) if key==hover else c,EDGE if highlight else Color("c69048"),6)
 	label(title,r.position.x+4,r.get_center().y-(8 if sub else 0),r.size.x-8,16,TEXT)
 	if sub: label(sub,r.position.x+3,r.get_center().y+10,r.size.x-6,14,GOLD)
@@ -120,7 +122,7 @@ func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 func action(p:Vector2)->String:
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
-	return "block" if menu or setup or palette or (game.sim.result!="" and not inspect_result) else ""
+	return "block" if menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
 
 func _draw()->void:
 	zones.clear()
@@ -385,6 +387,9 @@ func _draw()->void:
 				else: status+="  •  %d waiting"%waiting
 			elif s.producer(point) and point!=s.home and not s.upgrades.has(point):
 				status="Tap land to set rally"
+		if s.structures.has(point) and point!=s.home and not s.eliminated:
+			if not s.levels.has(point): cmds=[["idle","Idle","Workers"],["hall","Hall","Home"]]
+			cmds.append(["demolish","Demolish",""])
 	if portrait and status=="Tap land to set rally": status="Tap to rally"
 	if portrait and cmds.size()>3: cmds.remove_at(2)
 	var button_width:=minf(116.,bw*(.68 if portrait else .61)/cmds.size())
@@ -416,6 +421,9 @@ func _draw()->void:
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
+	if demolition:
+		demolition_dialog(s,point)
+		return
 	if setup or palette or (s.result!="" and not inspect_result):
 		dialog(s)
 		return
@@ -443,6 +451,31 @@ func _draw()->void:
 			var text:String=["Save","Load","Sound off" if muted else "Sound on","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
 			button(key,Rect2(x+15+(i%2)*(side-25)/2,y+124+(i/2)*46,(side-35)/2,42),text)
 
+
+func demolition_dialog(s:Sim,point:Vector2i)->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.026,.041,.067,.64))
+	var w:=minf(size.x-20,402.)
+	var x:=roundf((size.x-w)*.5)
+	var y:=roundf((size.y-220.)*.5)
+	frame(Rect2(x,y,w,220),Color("241e1b"))
+	frame(Rect2(x+7,y+7,w-14,206),Color("22242a"))
+	icon(s.art_at(point),x+18,y+17,61)
+	label("Demolish "+demolition+"?",x+81,y+47,w-102,22,GOLD)
+	var detail:="The ground will be cleared immediately."
+	if not s.levels.has(point): detail="Work stops and the site is cleared."
+	elif s.queues.has(point):
+		var count:int=s.queues[point].roles.size()
+		detail="Lose %d training order%s."%[count,"s" if count!=1 else ""]
+	elif s.garrison.has(point): detail="The archer will leave the tower safely."
+	elif demolition=="Cottage": detail="Lose %d beds. Everyone stays alive."%(4+2*(s.levels[point]-1))
+	elif demolition=="Farm": detail="This farm will stop producing food."
+	elif demolition in ["Gate","Wall"]: detail="Enemies can pass through the gap."
+	elif demolition=="Watchtower": detail="You will lose this tower’s vision."
+	label(detail,x+17,y+95,w-34,16)
+	label("No refunds. This cannot be undone.",x+17,y+123,w-34,15,Color("ffbd99"))
+	button("keep_building",Rect2(x+21,y+151,w*.5-25,48),"Cancel","",true)
+	button("confirm_demolition",Rect2(x+w*.5+4,y+151,w*.5-25,48),"Demolish")
 
 func dialog(s:Sim)->void:
 	zones.clear()

@@ -14,6 +14,9 @@
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
 
+## Building demolition
+Select a finished structure or construction site to demolish it in Settlement, Conquest, Crown or multiplayer. The confirmation describes the consequences. The home Hall and neutral Bastion are protected. Crews stop work on the removed tile and continue any other queued wall sections. Voluntary removal leaves no debris, refunds no materials and gives no combat score. A destroyed structure still uses the existing ruin and rebuild flow.
+
 ## Nightfall and the Crown
 The day cycle affects every game. Contested matches add moonwolves. Watchtower sight falls from 12 to 9 and ordinary structures from 5 to 3. Solo and room hosts can choose the Crown victory rules. Breach the neutral Bastion, escort the bearer and hold the Crown in your Hall for five uninterrupted minutes. An unopposed eight-second raid can take it. Hall destruction remains a victory route. NPCs field siege groups, pursue the public marker and protect their Hall. Late campaigns set aside gold for rams.
 

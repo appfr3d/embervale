@@ -104,6 +104,8 @@ func network_step(delta:float)->void:
 				var feedback:=online.execute(int(move[0]),move[1])
 				if feedback!="" and (int(move[0])==sim.seat or move[1][0]=="resign"):
 					hud.say(feedback)
+					if move[1][0]=="demolish" and focus==Vector2i(int(move[1][2]),int(move[1][3])) and not sim.map.sites.has(focus):
+						choose([])
 					if feedback in ["Foundation placed","Wall started","Debris cleared"]:
 						placing=false
 						rubble_focus=false
@@ -295,6 +297,9 @@ func _process(delta:float)->void:
 			hud.say(sim.event)
 			if not demo: chime(880 if sim.won else 660)
 			sim.event=""
+	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
+		hud.demolition=""
+		refresh_hud=true
 	for i in range(selected.size()-1,-1,-1):
 		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison":
 			selected.remove_at(i)
@@ -309,6 +314,7 @@ func choose(ids:Array,point:=Sim.NONE)->void:
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
 	attack_move=false
 	focus=point
+	hud.demolition=""
 	rubble_focus=false
 	placing=false
 	candidate=Sim.NONE
@@ -341,6 +347,16 @@ func command(key:String)->void:
 	chime(493)
 	if key=="online" and hud.setup:
 		lobby()
+		return
+	if hud.demolition:
+		var kind:=hud.demolition
+		if key=="keep_building": hud.demolition=""
+		elif key=="confirm_demolition":
+			hud.demolition=""
+			if online: submit("demolish",focus,kind)
+			else:
+				hud.say(sim.demolish(focus,kind))
+				if not sim.map.sites.has(focus): choose([])
 		return
 	if online and online_command(key): return
 	if sim.result!="" and not hud.setup:
@@ -532,6 +548,9 @@ func command(key:String)->void:
 					rubble_focus=false
 					message="Rebuilding "+sim.kind_at(focus)
 				hud.say(message)
+		"demolish":
+			if selected.is_empty() and sim.structures.has(focus) and focus!=sim.home and not sim.eliminated:
+				hud.demolition=sim.kind_at(focus)
 		"clear":
 			if rubble_focus and sim.fell.erase(focus):
 				choose([])
@@ -595,6 +614,10 @@ func tap(point:Vector2,right:=false)->void:
 		return
 	var local:=(point-screen/2)/zoom+camera
 	var hit:Variant=pick_at(local,right)
+	# Do not let a worker's padded touch area swallow the building
+	# directly below their feet. Keep taps on the unit itself intact.
+	if hit!=null and hit[2]>0 and sim.map.sites.has(p) and sim.units.has(hit[2]):
+		if local.y>project(sim.units[hit[2]].pos).y+3: hit=null
 	if sim.crown and (hit==null or hit[2]==0):
 		if crown_hit.grow(6).has_point(local) and crown_hit.has_area() or keep_hit.has_point(local) or (p==sim.crown.pos and sim.crown.owner<0):
 			if selected.any(func(k:int)->bool:return Sim.Crown.STRIKES.has(sim.units[k].role)):
@@ -658,7 +681,11 @@ func tap(point:Vector2,right:=false)->void:
 			if online: submit("station",p)
 			else: hud.say(sim.station(p,selected))
 			return
-		if sim.map.sites[p]>=Sim.BUILD_TIME:
+		# A steward's first tap resumes construction. A second tap on
+		# the same work opens the site controls without interrupting it.
+		if sim.map.sites[p]>=Sim.BUILD_TIME or not selected.any(func(id:int)->bool:
+			var u:Dictionary=sim.units[id]
+			return u.role=="Steward" and (u.job!="Build" or u.goal!=p)):
 			choose([],p)
 			return
 		job="Build"
@@ -726,7 +753,7 @@ func _input(e:InputEvent)->void:
 			held.erase(e.index)
 			if held.is_empty() and not e.canceled: finish(e.position)
 	elif e is InputEventScreenDrag and held.has(e.index):
-		if held.size()==2 and not hud.menu:
+		if held.size()==2 and not hud.menu and not hud.demolition:
 			var other:Vector2=held.values()[1 if held.keys()[0]==e.index else 0]
 			zoom_at((e.position+other)/2,e.position.distance_to(other)/maxf(1.,held[e.index].distance_to(other)))
 		elif held.size()==1: drag(e.position)
@@ -741,6 +768,9 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if hud.demolition:
+			if e.keycode==KEY_ESCAPE: command("keep_building")
+			return
 		if sim.result!="" and not hud.setup:
 			if e.keycode==KEY_ESCAPE: command("goal" if hud.inspect_result else "review")
 			return

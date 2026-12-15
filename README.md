@@ -49,6 +49,8 @@ Stewards automatically defend against visible enemies up to three cells away, th
 Five difficulties change enemy recruitment and assault timings. Both sides pay the same prices. A rival that finds your Hall can bring rams in later waves.
 
 ## After an attack
+**Demolish a building** by selecting it, tapping **Demolish** and confirming. Cancel or press Escape to keep it. If a selected steward resumes work on an unfinished site, tap the site again to open its controls. Demolition clears the tile immediately, including single wall segments and gates. It cancels training and upgrades at that building without a refund. Removing a cottage costs beds but keeps everyone alive. Tower archers step outside. The Hearth Hall is protected.
+
 Tap your ruins. **Rebuild** sends an available steward and charges half the construction and completed upgrade costs, rounded up per resource. Use **Clear** for free to leave empty ground. Destroyed production queues are lost. A ruined Hall ends the game. **View map** reveals the entire final valley after victory or defeat. Pan, zoom, navigate on the minimap, use **Fit map** to see it all again or tap **Stats** to return to the results.
 
 ## Settle the valley in peaceful mode
