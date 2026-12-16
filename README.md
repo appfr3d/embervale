@@ -2,7 +2,7 @@
 
 [Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
 
-A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against one or two rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against up to four rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
 
 ## Nightfall and the Crown
 Every five game minutes the valley passes through daylight, dusk, night and dawn. Dusk starts at 3:00. Watchtowers retain nine cells of sight at night, compared with three for a cottage or farm. Station an archer to cover the approach. Moonwolves stalk the forest edges at night in military matches. Tap the clock for sight ranges.
@@ -16,12 +16,15 @@ The outer dirt road circles the Bastion beyond its firing range. Armies crossing
 3. Defend your Hall for five uninterrupted game minutes. A rival fighter left unopposed within three cells can steal it in eight seconds. Keep a fighter on the ground at the door. A tower archer can fire on thieves but cannot contest the doorway from the tower.
 
 ## Play together
-Tap **Multiplayer → Host**, name the room and optionally add a password. Choose two human players with zero or one NPC, or three human players. **Copy invite** shares a link without the password. Guests can also use **Join** and enter the room name. The host starts the game and needs to stay connected. Multiplayer is a browser beta for friends on WebRTC-capable networks. See [connections and limitations](docs/MULTIPLAYER.md).
+Tap **Multiplayer → Host**, name the room and optionally add a password. Choose two to five human players and fill any remaining seats with NPCs, up to five total. Every human chooses a realm. Players can share a realm and wear distinct colours. **Copy invite** shares a link without the password. Guests can also use **Join** and enter the room name. The host starts the game and needs to stay connected. Multiplayer is a browser beta for friends on WebRTC-capable networks. See [connections and limitations](docs/MULTIPLAYER.md).
+
+## Create a map
+Set the size and rival count, then tap **Map editor**. Paint a generated landscape or a blank map, save on the device and try **Play** for a solo Conquest test. [Cartographer’s Guild](docs/MAP_EDITOR.md) covers controls, local storage limits and the portable format.
 
 ## Set up a solo match
 * Tap the map name to see four generated previews. River Valley has fords, Mirror Lakes has open banks, Wildwood has dense forests and Frontier has irregular wetlands. **Reroll** changes the seed for all four. **Random map** lets the game choose. The pause menu shows the active map and seed.
 * Tap **Size** to cycle through 60×60, 80×80 and 100×100. The smaller maps keep scouting trips shorter.
-* Tap the rival name to cycle between the two other realms and **Both realms**. The latter starts a three-way free-for-all. Both rivals use the selected difficulty and can fight each other.
+* Tap the rival name to cycle between the two other realms and **Both realms**, then **Grand melee** with three or four rivals. Four or five total players require at least 80×80. NPCs use the selected difficulty and can fight each other.
 
 ## Win a conquest
 Choose a realm and tap **Start conquest**. Destroy every rival Hall before losing yours. Begin with four stewards, one explorer, 70 timber and no food.

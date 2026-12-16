@@ -9,3 +9,6 @@ For every new building type, including walls and towers, spawn a **fresh** revie
 Use scripts/realms.gd for faction variants after any source atlas update. Keep art/realms.png and art/realm_cells.gd synchronized. Preserve ruin type, rebuilding level, legacy save migration and both sides' real fog data when reviewing the final map. Follow docs/TESTING.md for the realm and balance checks.
 
 The multiplayer web export includes web/rooms.html, web/rooms.js and vendored PeerJS. Keep the handshake build ID tied to the Godot export. Verify tests/online.gd and scripts/rooms_web.py after network changes. See docs/MULTIPLAYER.md for the trust model and current limits.
+
+## Maps and hosting
+Keep map creation local-first. Agree on the editing and playtesting workflow before introducing a server, database or new hosting costs. Do not provision services without explicit user approval. Keep map definitions versioned, data-only and separate from gameplay saves. Preserve the existing static Pages build and peer-hosted rooms. Identify a commander by seat, never by faction. Duplicate factions must remain visually distinct.

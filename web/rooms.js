@@ -9,6 +9,8 @@
   const roomField=byId("roomName"), pass=byId("roomKey"), player=byId("commander");
   const num=id=>Number(byId(id).value);
   const realms=["Slate Concord","Rowan Kin","Saffron Host"];
+  const colors=["Blue","Red","Violet","Green","Gold"];
+  const livery=["#5db5ff","#ff6156","#d697ff","#60e392","#ffce4d"];
   const maps=["River Valley","Mirror Lakes","Wildwood","Frontier"];
   const levels=["Relaxed","Easy","Normal","Hard","Expert"];
   const clean=x=>typeof x==="string"?x.trim().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,"").replace(/\s+/g," "):"";
@@ -25,7 +27,9 @@
   const proof=async (key,nonce)=>hex(await crypto.subtle.sign("HMAC",key,encoder.encode(nonce)));
   const validName=x=>typeof x==="string" && x.length>0 && x.length<=18 && clean(x)===x;
   function validConfig(c) {
-    return c && typeof c.crown==="boolean" && [2,3].includes(c.humans) && [0,1].includes(c.bots) && c.humans+c.bots<=3 &&
+    return c && typeof c.crown==="boolean" && [2,3,4,5].includes(c.humans) && [0,1,2,3].includes(c.bots) && c.humans+c.bots<=5 &&
+      (c.humans+c.bots<=3||c.size>=80) && Array.isArray(c.realms) && c.realms.length===c.humans+c.bots &&
+      c.realms.every(id=>[0,1,2].includes(id)) && c.realms[0]===c.realm &&
       [60,80,100].includes(c.size) && [0,1,2,3].includes(c.map) && [0,1,2].includes(c.realm) &&
       Number.isInteger(c.seed) && c.seed>0 && c.seed<100000 && [0,1,2,3,4].includes(c.difficulty) &&
       typeof c.room==="string" && clean(c.room)===c.room && c.room.length<=32 && typeof c.locked==="boolean" &&
@@ -83,6 +87,7 @@
     byId("realm").value=prefs.realm;
     byId("mapType").value=prefs.map;
     byId("extent").value=prefs.size;
+    limits();
     byId("difficulty").value=prefs.difficulty;
     byId("seed").value=prefs.seed;
     if(invite()){
@@ -103,9 +108,10 @@
     const list=byId("seats");list.replaceChildren();
     for(let i=0;i<config.humans+config.bots;i++){
       const row=document.createElement("li"),flag=document.createElement("b"),tag=document.createElement("span");
-      const id=(config.realm+i)%3;
-      flag.textContent=realms[id];flag.className="realm"+id;
-      tag.textContent=i===config.humans?"NPC · "+levels[config.difficulty]:
+      const id=config.realms[i];
+      flag.textContent=colors[i]+" · "+(i<config.humans&&!config.names[i]?"Open":realms[id]);
+      flag.style.color=livery[i];
+      tag.textContent=i>=config.humans?"NPC · "+levels[config.difficulty]:
         (config.names[i]||"Waiting…")+(i===seat?" (you)":"")+(i===0?" · Host":"");
       row.append(flag,tag);list.append(row);
     }
@@ -153,7 +159,7 @@
       if(used||data.type!=="join")return;
       used=true;
       if(data.protocol!==protocol)return reject(c,"Different game version. Both players should reload.");
-      if(!validName(data.name))return reject(c,"Choose a player name.");
+      if(!validName(data.name)||![0,1,2].includes(data.realm))return reject(c,"Choose a player name.");
       if(challengeKey && data.proof!==await proof(challengeKey,nonce))return reject(c,"Incorrect room password.");
       if(epoch!==generation||!c.open)return;
       if(running)return reject(c,"Already in play.");
@@ -161,7 +167,7 @@
       if(idx<1)return reject(c,"Room full.");
       if(config.names.some(n=>normalized(n)===normalized(data.name)))return reject(c,"Player name taken.");
       clearTimeout(deadline);
-      connections.set(c,idx);config.names[idx]=data.name;
+      connections.set(c,idx);config.realms[idx]=data.realm;config.names[idx]=data.name;
       announce();
     });
     c.on("close",()=>{
@@ -192,9 +198,9 @@
         if(data.salt && !secret)return error("This room is locked. Enter its password.");
         const response=data.salt?await proof(await derive(secret,data.salt),data.nonce):"";
         secret="";
-        if(epoch===generation&&c.open)c.send({type:"join",protocol,proof:response,name:clean(player.value)});
+        if(epoch===generation&&c.open)c.send({type:"join",protocol,proof:response,name:clean(player.value),realm:num("realm")});
       }else if(data.type==="reject")error(String(data.text).slice(0,80));
-      else if(data.type==="roster" && validConfig(data.config) && [1,2].includes(data.seat) && data.config.names[data.seat]===clean(player.value)){
+      else if(data.type==="roster" && validConfig(data.config) && Number.isInteger(data.seat) && data.seat>0 && data.seat<data.config.humans && data.config.names[data.seat]===clean(player.value)){
         clearTimeout(timer);config=data.config;seat=data.seat;roster();
       }else if(data.type==="start" && config && config.names.every(validName))begin();
     });
@@ -231,6 +237,7 @@
         const seed=num("seed");
         config={room,seed,crown:byId("victory").value==="crown",realm:num("realm"),humans:num("humans"),bots:num("bots"),size:num("extent"),
           map:num("mapType")===4?seed%4:num("mapType"),difficulty:num("difficulty"),locked:!!secret,
+          realms:Array.from({length:num("humans")+num("bots")},(_,i)=>(num("realm")+i)%3),
           names:[name,...Array(num("humans")-1).fill("")]};
         if(!validConfig(config))return error("Choose a seed from 1 to 99999.");
       }
@@ -255,12 +262,18 @@
       peer.on("disconnected",()=>{if(epoch===generation&&!running)error("Room service disconnected. Try again.")});
     }catch{if(epoch===generation)error("Use HTTPS and a WebRTC-enabled browser.")}
   });
-  byId("hostFields").addEventListener("change",()=>{
-    const three=num("humans")===3;
-    if(three) byId("bots").value="0";
-    byId("bots").disabled=three;
+  function limits(){
+    const max=5-num("humans");
+    const bots=byId("bots");
+    if(num("bots")>max)bots.value=String(max);
+    for(const opt of bots.options)opt.disabled=Number(opt.value)>max;
+    bots.disabled=!max;
     byId("difficulty").disabled=!num("bots");
-  });
+    const large=num("humans")+num("bots")>3;
+    if(large&&num("extent")===60)byId("extent").value="80";
+    byId("extent").options[0].disabled=large;
+  }
+  byId("hostFields").addEventListener("change",limits);
   byId("roll").onclick=()=>byId("seed").value=1+Math.floor(Math.random()*99999);
   byId("createRoom").onclick=()=>{hosting=true;reset()};
   byId("joinRoom").onclick=()=>{hosting=false;reset()};

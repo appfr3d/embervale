@@ -81,6 +81,8 @@ func icon(i:int,x:float,y:float,s:float,realm:=-1)->void:
 	var dims:=region.size*s/maxf(region.size.x,region.size.y)
 	var box:=Rect2(Vector2(x,y)+(Vector2.ONE*s-dims)*.5,dims)
 	draw_texture_rect_region(World.REALMS if key>=1000 else World.SHEET,box,region)
+	if realm<0 and game.sim.heraldry and World.Dye.pose(i)>=0:
+		draw_texture_rect_region(World.CLOTH,box,World.Dye.cell(World.Dye.pose(i),game.sim.faction,Vector2i(region.size)),game.sim.side_color)
 
 func costs(values:Array,at:Vector2,width:float,height_px:float=20.)->void:
 	var count:=0
@@ -122,10 +124,13 @@ func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 func action(p:Vector2)->String:
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
-	return "block" if menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
+	return "block" if (game.editing and game.get("editor").panel) or menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
 
 func _draw()->void:
 	zones.clear()
+	if game.editing:
+		game.get("editor").draw_panel()
+		return
 	if setup:
 		dialog(game.sim)
 		return
@@ -145,7 +150,7 @@ func _draw()->void:
 		var left_edge:=(w-bar_width)/2
 		button("goal",Rect2(left_edge,6,bar_width*.38-3,44),s.result+"  •  Stats","",true)
 		button("fit",Rect2(left_edge+bar_width*.38,6,bar_width*.27-3,44),"Fit map")
-		button("again",Rect2(left_edge+bar_width*.65,6,bar_width*.35,44),"New match")
+		button("again",Rect2(left_edge+bar_width*.65,6,bar_width*.35,44),"Editor" if game.get("testing") else "New match")
 		var side:=minf(125.,h*.21)
 		chart=Rect2(8,h-side-8,side,side)
 		frame(chart)
@@ -188,7 +193,7 @@ func _draw()->void:
 	for dy in [-7,0,7]:
 		draw_rect(Rect2(pad+14,row+top*.5+dy-1,20,3),GOLD)
 	if s.human_seats:
-		button("menu_online",Rect2(w-pad-102,row,102,top),"Live • 1×",s.realm().name)
+		button("menu_online",Rect2(w-pad-102,row,102,top),"Live • 1×",s.banner())
 	else:
 		button("pause",Rect2(w-pad-48,row,48,top),"")
 		var center:=Vector2(w-pad-24,row+top*.5)
@@ -216,12 +221,12 @@ func _draw()->void:
 	elif s.units.size()+s.queued<6 and s.bank[3]>=30: goal="Train at the hall   •   30 food"
 	if s.won: goal="Valley settled!   •   Continue freely"
 	if s.conquest:
-		goal="Scout for rival halls" if s.opponents.size()==2 else "Find the rival Hall"
+		goal="Scout for rival halls" if s.opponents.size()>=2 else "Find the rival Hall"
 		if s.map.farms.is_empty(): goal="Build a farm for food"
 		elif s.cap==5: goal="Build a cottage for beds" if s.bank[0]>=Sim.BUILDINGS.Cottage.timber else "Cut timber for a cottage"
 		elif not s.structures.values().has("Barracks"): goal="Build your barracks"
 		elif s.levels[s.home]==1: goal="Upgrade your hall to unlock rams"
-		elif s.opponents.size()==2: goal="%d rival Hall%s left"%[s.enemies_left(),"s" if s.enemies_left()>1 else ""]
+		elif s.opponents.size()>=2: goal="%d rival Hall%s left"%[s.enemies_left(),"s" if s.enemies_left()>1 else ""]
 		elif s.tactics.has("keep"): goal="Destroy the rival hall"
 		if s.eliminated: goal="Your Hall fell • awaiting the final battle"
 		if s.result!="": goal=s.result+"  •  Results"
@@ -252,9 +257,9 @@ func _draw()->void:
 	zones["map"]=chart
 	var f:float=(ms-8)/s.map.extent
 	var origin:=chart.position+Vector2(4+f*.5,4+f*.5)
-	Marks.disc(self,origin+Vector2(s.home)*f,4,GOLD)
-	for p in s.map.sites: Marks.disc(self,origin+Vector2(p)*f,2,GOLD)
-	for u in s.units.values(): Marks.disc(self,origin+u.pos*f,2,Color.WHITE)
+	Marks.disc(self,origin+Vector2(s.home)*f,4,s.side_color if s.heraldry else GOLD)
+	for p in s.map.sites: Marks.disc(self,origin+Vector2(p)*f,2,s.side_color if s.heraldry else GOLD)
+	for u in s.units.values(): Marks.disc(self,origin+u.pos*f,2,s.side_color if s.heraldry else Color.WHITE)
 	if not s.opponents.is_empty():
 		for p in s.memory:
 			var owner:=s.opponent(s.memory_owner.get(p,1))
@@ -437,11 +442,18 @@ func _draw()->void:
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
 		label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-30,43),"Resume", "",true)
+		if game.get("testing"):
+			label("Conquest playtest",x+15,y+154,side-30,22,GOLD)
+			label("Your draft and regular saves are untouched.",x+15,y+185,side-30,14)
+			button("return_editor",Rect2(x+15,y+226,side-30,54),"Return to editor")
+			return
 		if s.human_seats:
-			label(game.get("room_name")+"  •  Live match",x+10,y+148,side-20,17,GOLD)
+			label(game.get("room_name")+"  •  Live match",x+10,y+140,side-20,17,GOLD)
 			var names:Array=game.get("online").names
-			for i in names.size():
-				label(names[i]+"  •  "+Sim.Roster.REALMS[(s.faction-s.seat+i+3)%3].name,x+20,y+174+i*22,side-40,15)
+			for team in game.get("online").teams:
+				var i:int=team.seat
+				var who:String=names[i] if i<names.size() else "NPC"
+				label(("%s  •  %s"%[who,team.banner()])+("  ×" if team.eliminated else "  (you)" if team==s else ""),x+14,y+165+i*18,side-28,14,team.side_color)
 			button("sound",Rect2(x+15,y+250,(side-35)/2,47),"Sound off" if muted else "Sound on")
 			var exit_text:="End for all" if s.seat==0 else "Leave match"
 			button("new",Rect2(x+20+(side-35)/2,y+250,(side-35)/2,47),"Confirm exit" if game.get("new_pending") else exit_text)
@@ -537,15 +549,17 @@ func dialog(s:Sim)->void:
 	elif setup:
 		var crest:=58.*unit
 		if FileAccess.file_exists("user://auto"):
-			button("auto",Rect2(x+16,y+16*unit,76,51*unit),"Resume","Autosave")
+			button("auto",Rect2(x+16,y+11*unit,76,40*unit),"Resume","Autosave")
 		else: icon(79,x+22,y+14*unit,crest)
 		label("EMBERVALE",x+96,y+33*unit,w-192,29,GOLD)
-		button("watch",Rect2(x+w-94,y+16*unit,73,51*unit),"Watch","Siege")
+		button("watch",Rect2(x+w-94,y+11*unit,73,40*unit),"Watch","Siege")
 		if timeout>0:
 			label(toast,x+12,y+79*unit,w-24,15,GOLD)
-		elif OS.has_feature("web"):
-			button("online",Rect2(x+w/2-85,y+53*unit,170,41*unit),"Multiplayer","",true)
-		else: label("Choose your realm",x,y+77*unit,w,16,MUTED)
+		else:
+			if OS.has_feature("web"):
+				button("online",Rect2(x+w/2-124,y+54*unit,129,40*unit),"Multiplayer","",true)
+				button("editor",Rect2(x+w/2+11,y+54*unit,113,40*unit),"Map editor")
+			else: button("editor",Rect2(x+w/2-70,y+54*unit,140,40*unit),"Map editor")
 		var cell:=(w-36)/3.
 		for i in 3:
 			var realm:Dictionary=Sim.Roster.REALMS[i]
@@ -562,11 +576,11 @@ func dialog(s:Sim)->void:
 		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,Color(Sim.Roster.REALMS[faction].color))
 		var col:=(w-32.)/4.
 		var map_name:String=V.LANDS[map_choice] if map_choice<4 else "Random"
-		var opponent_name:String=Sim.Roster.REALMS[opponent].name if foes==1 else "Both realms"
+		var opponent_name:String=Sim.Roster.REALMS[opponent].name if foes==1 else ("Both realms" if foes==2 else "Grand melee")
 		var side:int=V.SIZES[size_choice]
 		button("map_options",Rect2(x+19,y+233*unit,col-6,58*unit),map_name,"Map")
 		button("size",Rect2(x+19+col,y+233*unit,col-6,58*unit),"%d × %d"%[side,side],"Size")
-		button("opponent",Rect2(x+19+2*col,y+233*unit,col-6,58*unit),opponent_name,"1 rival" if foes==1 else "2 rivals")
+		button("opponent",Rect2(x+19+2*col,y+233*unit,col-6,58*unit),opponent_name,"1 rival" if foes==1 else "%d rivals"%foes)
 		button("difficulty",Rect2(x+19+3*col,y+233*unit,col-6,58*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
 		var sw:=(w-54.)/3.
 		button("peace",Rect2(x+20,y+302*unit,sw,54*unit),"Settlement","Peaceful")
@@ -575,15 +589,15 @@ func dialog(s:Sim)->void:
 		zones["show_crown"]=throne
 		draw_texture_rect(World.CROWN,Rect2(throne.get_center()-Vector2(12,21),Vector2(24,18)),false)
 		label("Crown",throne.position.x,throne.get_center().y+10,sw,16,GOLD)
-		button("start",Rect2(x+34+2*sw,y+302*unit,sw,54*unit),"Conquest","Free-for-all" if foes==2 else "Destroy their hall",true)
+		button("start",Rect2(x+34+2*sw,y+302*unit,sw,54*unit),"Conquest","Free-for-all" if foes>=2 else "Destroy their hall",true)
 	else:
 		icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-43*unit,y+18*unit,86*unit)
 		label(s.result,x,y+133*unit,w,34,GOLD)
-		label(("Your reign begins" if s.won else "A rival secured the Crown") if s.crown and s.crown.winner>=0 else ("Both rival halls have fallen" if s.opponents.size()==2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
+		label(("Your reign begins" if s.won else "A rival secured the Crown") if s.crown and s.crown.winner>=0 else ("All rival halls have fallen" if s.opponents.size()>=2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
 		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
-		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"New match","",true)
+		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"Return to editor" if game.get("testing") else "New match","",true)
 
 func map_dialog(x:float,y:float,w:float,unit:float)->void:
 	var seed_id:int=game.get("fresh_seed")

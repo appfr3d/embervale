@@ -11,8 +11,17 @@ const Roster=preload("res://sim/roster.gd")
 const BUILDINGS=Roster.BUILDINGS
 const ROLES=Roster.ROLES
 const War=preload("res://sim/war.gd")
-var rival:RefCounted
-var third:RefCounted
+# Only the root owns the other realms. The duel and trio accessors
+# remain for the scripted replay and legacy saves.
+var rivals:Array[RefCounted]=[]
+var rival:RefCounted:
+	get: return rivals[0] if rivals else null
+var third:RefCounted:
+	get: return rivals[1] if rivals.size()>1 else null
+var heraldry:=false
+func banner()->String:
+	return Roster.COLORS[seat]+" "+realm().name if heraldry else realm().name
+
 var seat:=0
 var opponents:Array[WeakRef]=[]
 var memory_owner:={}
@@ -25,8 +34,7 @@ func sides()->Array:
 		var list:=[self]
 		for ref in opponents: list.append(ref.get_ref())
 		return list
-	if third: return [self,rival,third]
-	return [self,rival] if rival else [self]
+	return [self]+rivals
 
 func opponent(index:int)->RefCounted:
 	for ref in opponents:
@@ -35,12 +43,11 @@ func opponent(index:int)->RefCounted:
 	return null
 
 func enemies_left()->int:
-	if human_seats:
-		var count:=0
-		for ref in opponents:
-			if not ref.get_ref().eliminated: count+=1
-		return count
-	return int(rival!=null and not rival.eliminated)+int(third!=null and not third.eliminated)
+	var count:=0
+	for ref in opponents:
+		var other:RefCounted=ref.get_ref()
+		if other and not other.eliminated: count+=1
+	return count
 
 var faction:=0
 var home:=Valley.HOME
@@ -137,18 +144,20 @@ var side_color:=Color("5daaff")
 func realm()->Dictionary:
 	return Roster.REALMS[faction]
 
-func start_war(which:int,foe:int)->void:
+func start_war(which:int,foe:int,choices:Array=[])->void:
 	conquest=true
 	faction=which
 	side_color=Color(realm().color)
 	var count:=map.seats.size()-1
+	var cycle:=[which,foe,3-which-foe if foe!=which else (which+1)%3]
 	for i in range(1,count+1):
 		var enemy:RefCounted=load("res://sim/match.gd").new(map.seed_value,map.extent,map.layout,count,map)
-		if i==1: rival=enemy
-		else: third=enemy
-		War.prepare(self,enemy,i,foe if i==1 else 3-which-foe)
+		rivals.append(enemy)
+		War.prepare(self,enemy,i,int(choices[i]) if choices else cycle[i%3])
 	var teams:=sides()
 	for side in teams:
+		side.heraldry=count>2 or not choices.is_empty()
+		if side.heraldry: side.side_color=Color(Roster.LIVERY[side.seat])
 		side.wolves=wolves
 		side.cap=5
 		side.bank=[70,0,0,0]
@@ -504,13 +513,11 @@ func step()->void:
 	Night.advance(self,teams)
 	for side in teams:
 		if side.eliminated or side.health[side.home]<=0: continue
-		var foe:RefCounted=rival if side==self and not rival.eliminated else (third if side==self else self)
-		if human_seats:
-			foe=null
-			for other in teams:
-				if other!=side and not other.eliminated and other.health[other.home]>0:
-					foe=other
-					break
+		var foe:RefCounted
+		for other in teams:
+			if other!=side and not other.eliminated and other.health[other.home]>0:
+				foe=other
+				break
 		if not foe: continue
 		if side!=self and side.seat>=human_seats: War.think(side,foe)
 		War.advance(side,foe)
@@ -519,8 +526,8 @@ func step()->void:
 		if side.health[side.home]<=0:
 			last_hall=side.home
 			side.eliminated=true
-			if (side!=self or human_seats) and third:
-				event=side.realm().name+" has fallen"
+			if (side!=self or human_seats) and teams.size()>2:
+				event=side.banner()+" has fallen"
 				for p in side.structures.keys():
 					War.bring_down(side,p)
 				side.units.clear()

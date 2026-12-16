@@ -15,6 +15,9 @@ static func save(s:Sim,slot:String)->bool:
 	var data:={"version":9,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.third: data.third=pack(s.third)
+	if s.rivals.size()>2:
+		data.version=10
+		data.extra=s.rivals.slice(2).map(pack)
 	f.store_var(data)
 	f.flush()
 	return f.get_error()==OK
@@ -25,7 +28,7 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])
 	for key in MAP_FIELDS: s.map.set(key,data[key])
-	if s.home==Sim.Valley.HOME: s.side_color=Color(s.realm().color)
+	if s.home==Sim.Valley.HOME and not s.heraldry: s.side_color=Color(s.realm().color)
 	# Older saves used 65 HP archers and unmodified Slate defenses.
 	# Preserve the fraction of health remaining on both sides.
 	if not data.has("restoring"):
@@ -57,8 +60,10 @@ static func load_slot(slot:String)->Sim:
 	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
 	if not f: return null
 	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version") not in [5,6,7,8,9]: return null
-	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2 if data.has("third") else 1)
+	if not data is Dictionary or data.get("version") not in [5,6,7,8,9,10]: return null
+	var more:Array=data.get("extra",[])
+	if more.size()>2: return null
+	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
 	if data.get("crown",{}): s.Crown.setup(s,data.crown)
 	for p in s.map.nodes: s.map.block(p,false)
@@ -66,7 +71,7 @@ static func load_slot(slot:String)->Sim:
 	for p in s.map.nodes: s.map.block(p)
 	# A survivor may have built over the footprint of a fallen Hall.
 	# Release all old footprints before applying any surviving sites.
-	var records:=[data.player,data.get("enemy",{}),data.get("third",{})]
+	var records:=[data.player,data.get("enemy",{}),data.get("third",{})]+more
 	for side in s.sides():
 		if records[side.seat].get("eliminated",false):
 			for x in range(-1,2):

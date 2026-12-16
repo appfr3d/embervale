@@ -15,7 +15,7 @@
 #rooms input,#rooms select,#rooms nav button{width:100%}
 #rooms nav{margin:12px 0}
 #rooms label{display:flex;flex-direction:column;gap:3px;color:#ffda8c;font-size:14px;font-weight:600;min-width:0}
-#rooms .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#rooms .fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #rooms #hostFields{margin:14px 0 0;border-top:1px solid #7b5837;padding-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
 #rooms #hostFields label:nth-last-child(2){grid-column:span 1}
 #rooms .seedBox{gap:4px}
@@ -28,12 +28,13 @@
 #rooms li{background:#312728;border:1px solid #795534;padding:13px 16px;margin-bottom:7px}
 #rooms li b{font:16px Ember,Georgia,serif}
 #rooms li span{text-align:right;overflow-wrap:anywhere}
-#rooms .realm0{color:#86baff}
-#rooms .realm1{color:#8ee7ac}
-#rooms .realm2{color:#ffc169}
+#rooms #hostFields label:last-child{grid-column:span 2}
+#rooms li b{min-width:45%}
+#rooms li{padding:8px 10px}
+@media(max-height:475px){#rooms li{padding:4px 8px;margin-bottom:3px}#rooms ul,#rooms #rules{margin:6px 0}}
 @media(max-width:560px){
 #rooms .fields,#rooms #hostFields{grid-template-columns:repeat(2,minmax(0,1fr))}
-#rooms .fields label:first-child,#rooms #hostFields label:last-child{grid-column:span 2}
+#rooms #hostFields label:last-child{grid-column:span 2}
 #rooms footer{flex-wrap:wrap}
 #rooms #roomStatus{flex-basis:100%}
 #rooms footer button{flex:1}
@@ -57,13 +58,14 @@
 <div class="fields">
 <label>Your name<input id="commander" required maxlength="18" placeholder="Player name" autocapitalize="words"></label>
 <label>Room name<input id="roomName" required maxlength="256" placeholder="Briar Hollow" spellcheck="false" autocapitalize="off"></label>
+<label>Your realm<select id="realm"><option value="0">Slate Concord</option><option value="1">Rowan Kin</option><option value="2">Saffron Host</option></select></label>
 <label>Password<input id="roomKey" type="password" maxlength="64" placeholder="Optional" autocomplete="new-password"></label>
 </div>
 <div id="hostFields" class="fields">
-<label>Players, incl. you<select id="humans"><option value="2">2 players</option><option value="3">3 players</option></select></label>
-<label>NPCs<select id="bots"><option value="0">None</option><option value="1">1 NPC</option></select></label>
+<label>Players, incl. you<select id="humans"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option></select></label>
+<label>NPCs<select id="bots"><option value="0">None</option><option value="1">1 NPC</option><option value="2">2 NPCs</option><option value="3">3 NPCs</option></select></label>
 <label>NPC difficulty<select id="difficulty" disabled><option value="0">Relaxed</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option><option value="4">Expert</option></select></label>
-<label>Your realm<select id="realm"><option value="0">Slate Concord</option><option value="1">Rowan Kin</option><option value="2">Saffron Host</option></select></label>
+
 <label>Map<select id="mapType"><option value="0">River Valley</option><option value="1">Mirror Lakes</option><option value="2">Wildwood</option><option value="3">Frontier</option><option value="4">Random</option></select></label>
 <label>Size<select id="extent"><option value="60">60 × 60</option><option value="80">80 × 80</option><option value="100">100 × 100</option></select></label>
 <label>Victory<select id="victory"><option value="classic">Conquest</option><option value="crown">Crown</option></select></label>

@@ -32,7 +32,7 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 - [x] Add named open and password-locked rooms, invite links, host settings and a player roster to the browser build.
 - [x] Synchronize two or three human realms and up to one NPC with the existing 20 Hz game, enforce seat ownership and preserve single-player saves.
 - [ ] Test real iOS Safari against desktop across home Wi-Fi, mobile networks and restricted NAT. Measure relay coverage and jitter before choosing a production TURN provider.
-- [ ] Add resume and host migration. Consider server authority for competitive play and extra map seats before larger matches.
+- [ ] Add resume and host migration. Revisit server authority for competitive play after reviewing the editor.
 
 ## Nightfall and the Crown
 - [x] Add a shared five-minute cycle, watchtower night vision, torchlight, returning fog and local moonwolf encounters.
@@ -43,3 +43,10 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 
 ## Settlement management
 - [x] Demolish owned buildings and unfinished sites after confirmation. Protect the Hall, release occupants, remove the local queue and free the tile across solo and networked play.
+
+## Cartographer’s Guild and larger games
+- [x] Make generated and blank terrain editable, with draggable brushes, protected openings, undo and redo, local map slots and isolated solo playtests.
+- [x] Support up to five seats in solo, Crown and peer-hosted rooms. Allow human players to choose the same realm. Tint fabric and use the same colours on the minimap and room roster.
+- [ ] Playtest creation on iPad before finalizing custom start placement, opening supplies, symmetry and Crown support. Test sharing through portable local files before deciding on a hosted library.
+- [ ] Profile sustained five-player matches on phones. Test duplicate realm identification at night and across screen sizes. Explore player-selectable palettes and non-colour markers.
+- [ ] After workflow review, decide whether to pursue persistent publishing or dedicated simulation hosting. Require explicit approval before provisioning services or incurring costs.

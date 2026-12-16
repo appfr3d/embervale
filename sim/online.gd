@@ -14,12 +14,14 @@ func _init(config:Dictionary,index:int)->void:
 	names=config.names
 	var count:=humans+int(config.bots)
 	root=Sim.new(int(config.seed),int(config.size),int(config.map),count-1)
-	root.start_war(int(config.realm),(int(config.realm)+1)%3)
+	var choices:Array=config.get("realms",[])
+	if choices.is_empty():
+		for i in count: choices.append((int(config.realm)+i)%3)
+	root.start_war(int(choices[0]),int(choices[1]),choices)
 	teams=root.sides()
 	local=teams[index]
 	for team in teams:
 		team.human_seats=humans
-		team.side_color=Color(team.realm().color)
 		team.tactics.difficulty=int(config.difficulty)
 		team.map.flowers=root.map.flowers
 		if team.seat:
@@ -70,7 +72,7 @@ func execute(seat:int,packet:Variant)->String:
 		"resign":
 			Sim.War.bring_down(s,s.home)
 			s.health[s.home]=0
-			return s.realm().name+" conceded"
+			return s.banner()+" conceded"
 		"train":
 			if Sim.ROLES.has(arg) and p!=Sim.NONE: return s.train(arg,p)
 		"station":

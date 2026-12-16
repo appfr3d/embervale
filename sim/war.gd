@@ -7,7 +7,7 @@ static func prepare(a:RefCounted,b:RefCounted,index:int,realm:int)->void:
 	b.seat=index
 	b.home=a.map.seats[index]
 	b.units.clear()
-	# Keep old duel IDs for existing save games. FFA IDs distinguish both opponents.
+	# Keep old duel IDs for existing save games. FFA IDs distinguish all opponents.
 	b.next_id=1 if a.map.seats.size()==2 else 1+index*100000
 	b.map.explored.clear()
 	b.vision_nodes.clear()
@@ -179,7 +179,7 @@ static func approach(s:RefCounted,u:Dictionary,p:Vector2i)->bool:
 		return true
 	return false
 
-# Keep a single combat clock per actor. In a three-way fight, choose a
+# Keep a single combat clock per actor. In a free-for-all, choose a
 # visible enemy before acquiring a target and retain the owner while chasing.
 static func closest_side(s:RefCounted,fallback:RefCounted,pos:Vector2,radius:float,buildings:bool)->RefCounted:
 	if s.opponents.size()<2: return fallback

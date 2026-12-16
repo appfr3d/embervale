@@ -10,6 +10,8 @@ var seats:Array[Vector2i]=[HOME]
 var lakes:Array[Vector3]=[]
 var marsh:=FastNoiseLite.new()
 var water_cells:={}
+var handmade:=false
+var roads:={}
 var keep:=Vector2i(-1,-1)
 var keep_radius:=6.5
 var corridors:={}
@@ -41,6 +43,7 @@ func water(p:Vector2i)->bool:
 
 # Signed shoreline distance in cells. The renderer samples the same field.
 func shore(p:Vector2)->float:
+	if handmade: return -1. if water(Vector2i(p.round())) else 2.
 	var d:=9.
 	if layout==0:
 		var south:=p.y>extent*.47
@@ -56,7 +59,7 @@ func shore(p:Vector2)->float:
 	if d<2.:
 		for seat in seats:
 			d=maxf(d,(6.25 if seat==HOME else 8.4)-p.distance_to(seat))
-		if layout or extent!=SIZE or seats.size()==3:
+		if layout or extent!=SIZE or seats.size()>=3:
 			# A broad causeway links every start to the interior.
 			for seat in seats:
 				var a:=Vector2(seat)
@@ -70,7 +73,13 @@ func _init(value:int,side:int=SIZE,style:int=0,opponents:int=1,shared:RefCounted
 	extent=side
 	layout=style
 	bounds=Rect2i(0,0,side,side)
-	if opponents==2:
+	if opponents==4:
+		# Spread starts around the outside of the central objective.
+		var near_edge:=roundi(side*.60)
+		seats.append_array([Vector2i(side-13,13),Vector2i(side-11,near_edge),Vector2i(near_edge,side-11),Vector2i(13,side-13)])
+	elif opponents==3:
+		seats.append_array([Vector2i(side-18,18),Vector2i(side-18,side-18),Vector2i(18,side-18)])
+	elif opponents==2:
 		seats.append(Vector2i(side-11,15))
 		seats.append(Vector2i(roundi(side*.53),side-11))
 	else:
@@ -90,7 +99,7 @@ func _init(value:int,side:int=SIZE,style:int=0,opponents:int=1,shared:RefCounted
 		for i in (5 if style==1 else 9):
 			var center:=Vector2.ONE*side*.5+Vector2.from_angle(i*2.4+value%7)*side*features.randf_range(.18,.43)
 			lakes.append(Vector3(center.x,center.y,side*features.randf_range(.07,.145)*(1. if style==1 else .48)))
-	if style or side!=SIZE or opponents==2:
+	if style or side!=SIZE or opponents>=2:
 		for seat in seats:
 			var start:=Vector2(seat)
 			var end:=Vector2.ONE*side*.5

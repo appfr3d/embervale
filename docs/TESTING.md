@@ -90,3 +90,10 @@ After the suite has generated build/crown.save, run `python3 scripts/crown_web.p
 The default suite includes tests/demolition.gd. It covers all nine buildable types, loss of beds, archer evacuation, training and upgrades, farm income, construction crews, gates, continued wall work, reuse and save/load. It checks UI cancellation, protected targets, repeated commands and ownership in two synchronized Crown simulations.
 
 Run `python3 scripts/demolition_web.py` with the export served locally. Inspect build/demolition-*.png for canceling on an unfinished site, letting the farm finish, rotating the confirmation to portrait and clearing the tile. Add `crown demolish` after the server URL in scripts/rooms_web.py to check a live host demolition, command receipt and matching checksums.
+
+## Map editing and five players
+The headless suite includes tests/cartography.gd. It checks each brush, strokes, undo and redo, safe starts, route validation, save replacement, JSON round trips, tampered starting cells, playtest sight, large-match restoration, four active NPCs and five matching clients through construction and elimination. It samples the larger Crown maps for safe approaches.
+
+Run `python3 scripts/editor_web.py http://127.0.0.1:3000/` against the release build. It uses a disposable touch Chromium profile, reads the map document from IndexedDB, reloads and opens a five-seat draft, plays, returns and rotates the viewport. Inspect build/editor-*.png. Test pinch and persistence on real Safari separately.
+
+Run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ five` for five clients sharing Rowan Kin. This requires enough memory for five simultaneous WebAssembly instances. It checks the 80-cell minimum, five roster entries and hashes at ticks 0 and 160. Inspect build/room-duplicate*.png and build/room-five-live.png for matching colours. This is an opening synchronization check. Run longer battles and measure frame pacing on separate mobile devices before making performance claims.

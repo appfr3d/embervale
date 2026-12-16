@@ -48,9 +48,47 @@ def shot(page,name):
     page.screenshot(path="build/room-"+name+".png",scale="css")
     print(name,page.locator("#roomStatus").inner_text() if page.locator("#rooms").is_visible() else "in game",errors[:2],flush=True)
 
+def five(host):
+    # Preload the other four instances before opening the transient room.
+    pages=[host]+[player(name,url) for name in ("Fir","Elm","Pine","Ash")]
+    for i,p in enumerate(pages):
+        p.touchscreen.tap(390,81)
+        if i: p.tap("#joinRoom")
+        p.fill("#commander",["Alder","Fir","Elm","Pine","Ash"][i])
+        p.fill("#roomName",room)
+        p.select_option("#realm","1")
+        if not i:
+            p.select_option("#humans","5")
+            assert p.is_disabled("#bots") and p.input_value("#extent")=="80"
+            p.fill("#seed","117")
+            shot(p,"five-options")
+        p.tap("#submitRoom")
+        p.wait_for_selector("#waiting")
+        print("Joined",i+1,flush=True)
+    host.wait_for_selector("#launch:enabled")
+    for p in pages:
+        p.wait_for_function("document.querySelector('#seats').textContent.split('Rowan Kin').length===6")
+    shot(host,"five-seats")
+    host.tap("#launch")
+    for p in pages:
+        p.wait_for_selector("#rooms",state="hidden")
+        p.wait_for_function("Object.keys(observed.hashes).length>=2",timeout=110000)
+    observations=[p.evaluate("window.observed") for p in pages]
+    print(observations,flush=True)
+    assert all(not obs["closed"] and obs["hashes"]["160"]==observations[0]["hashes"]["160"] for obs in observations)
+    assert all(obs["hashes"]["0"]==observations[0]["hashes"]["0"] for obs in observations)
+    for i,p in enumerate(pages): shot(p,"duplicate"+str(i))
+    pages[-1].touchscreen.tap(797,28)
+    shot(pages[-1],"five-live")
+    assert not errors,errors[:4]
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-renderer-backgrounding","--disable-background-timer-throttling"])
     h=player("host",url)
+    if "five" in sys.argv[2:]:
+        five(h)
+        b.close()
+        sys.exit(0)
     g=None
     try:
         shot(h,"menu")
@@ -60,7 +98,7 @@ with sync_playwright() as pw:
         h.fill("#roomName",room)
         if three:
             h.select_option("#humans","3")
-            assert h.is_disabled("#bots")
+            assert not h.is_disabled("#bots")
         else:
             h.fill("#roomKey",password)
             h.select_option("#bots","1")

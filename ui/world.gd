@@ -3,6 +3,8 @@ const Sim=preload("res://sim/match.gd")
 const V=Sim.Valley
 const SHEET=preload("res://art/sprites.png")
 const REALMS=preload("res://art/realms.png")
+const CLOTH=preload("res://art/livery.png")
+const Dye=preload("res://art/livery.gd")
 const FRAMES=preload("res://art/realm_cells.gd").CELLS
 const RUINS={"Hall":0,"Cottage":1,"Farm":2,"Barracks":3,"Range":4,"Stable":5,"Forge":6,"Watchtower":7,"Wall":8,"Gate":9,"Rubble":13}
 const SPANS=[135.,86.,92.,105.,98.,103.,95.,66.,41.,59.,135.,135.,70.,60.]
@@ -54,6 +56,23 @@ var material_ground:=ShaderMaterial.new()
 var fog:=ImageTexture.new()
 var revision:=-1
 var overview:=false
+var editing:=false
+var coast_map:Image
+var coast_texture:ImageTexture
+
+func change_tile(p:Vector2i)->void:
+	if not terrain or not terrain.handmade: return
+	coast_map.set_pixelv(p,Color(.24 if terrain.water(p) else .76,1. if terrain.roads.has(p) else 0.,0.))
+	if terrain.nodes.has(p): final_nodes[p]=terrain.nodes[p].sprite
+	else: final_nodes.erase(p)
+	mini.set_pixelv(p,mini_color(p,final_nodes))
+
+func mini_color(p:Vector2i,nodes:Dictionary)->Color:
+	if terrain.water(p): return Color("499cb4")
+	if terrain.roads.has(p): return Color("dec385")
+	if nodes.has(p): return Color.GRAY if nodes[p]==4 else (GOLD if nodes[p]==5 else Color("326040"))
+	return Color("94aa53")
+
 var final_cells:={}
 var final_nodes:={}
 
@@ -112,12 +131,20 @@ func configure_map()->void:
 	if ground:
 		ground.scale=Vector2(64*sim.map.extent,2*sim.map.extent*RISE)/ground.texture.get_size()
 		ground.position=Vector2(0,(sim.map.extent-1)*RISE)
-		var coast:=Image.create(n*2,n*2,false,Image.FORMAT_R8)
-		for y in n*2:
-			for x in n*2:
-				var depth:=terrain.shore(Vector2(x,y)*.5-Vector2.ONE*.25)
-				coast.set_pixel(x,y,Color(clampf(.5+depth/6.,0.,1.),0,0))
-		material_ground.set_shader_parameter("coast",ImageTexture.create_from_image(coast))
+		material_ground.set_shader_parameter("handmade",terrain.handmade)
+		if terrain.handmade:
+			coast_map=Image.create(n,n,false,Image.FORMAT_RG8)
+			coast_map.fill(Color(.76,0.,0.))
+			for p in terrain.water_cells: change_tile(p)
+			for p in terrain.roads: change_tile(p)
+		else:
+			coast_map=Image.create(n*2,n*2,false,Image.FORMAT_R8)
+			for y in n*2:
+				for x in n*2:
+					var depth:=terrain.shore(Vector2(x,y)*.5-Vector2.ONE*.25)
+					coast_map.set_pixel(x,y,Color(clampf(.5+depth/6.,0.,1.),0,0))
+		coast_texture=ImageTexture.create_from_image(coast_map)
+		material_ground.set_shader_parameter("coast",coast_texture)
 		material_ground.set_shader_parameter("extent",float(n))
 		var bypass:=terrain.keep_radius>=Sim.Crown.CLEARING
 		material_ground.set_shader_parameter("bastion",Vector2(terrain.keep) if bypass else Vector2(-100,-100))
@@ -127,7 +154,7 @@ func refresh_fog()->void:
 	revision=sim.sight_version
 	mask.fill(Color.BLACK)
 	mini.fill(INK)
-	overview=sim.result!=""
+	overview=editing or sim.result!=""
 	final_cells.clear()
 	final_nodes.clear()
 	if overview:
@@ -138,10 +165,7 @@ func refresh_fog()->void:
 	for p in (final_cells if overview else sim.map.explored):
 		var live:=visible_at(p)
 		mask.set_pixelv(p,Color(1 if live else 0.45,0,0))
-		var c:=Color("94aa53")
-		if sim.map.water(p): c=Color("499cb4")
-		if nodes.has(p):
-			c=Color.GRAY if nodes[p]==4 else (GOLD if nodes[p]==5 else Color("326040"))
+		var c:=mini_color(p,nodes)
 		mini.set_pixelv(p,c if live else c.darkened(.55))
 	if fog.get_width()!=sim.map.extent:
 		fog.set_image(mask)
@@ -154,7 +178,7 @@ func refresh_fog()->void:
 
 func update_view(delta:float)->void:
 	if screen!=get_viewport_rect().size: resize()
-	if terrain!=sim.map or sim.sight_version!=revision or overview!=(sim.result!=""): refresh_fog()
+	if terrain!=sim.map or sim.sight_version!=revision or overview!=(editing or sim.result!=""): refresh_fog()
 	camera=project(inverse(camera).clamp(Vector2.ZERO,Vector2.ONE*(sim.map.extent-1)))
 	moon=Sim.Night.amount(sim.ticks) if not overview else 0.
 	material_ground.set_shader_parameter("moon",moon)
@@ -164,9 +188,13 @@ func update_view(delta:float)->void:
 	marker=maxf(0,marker-delta)
 	queue_redraw()
 
-func sprite(i:int,base:Vector2,w:float,h:float,tint:=Color.WHITE,flip:=false)->void:
+func sprite(i:int,base:Vector2,w:float,h:float,tint:=Color.WHITE,flip:=false,owner:Sim=null)->void:
 	var rect:=Rect2((base-Vector2(w/2,h)).round(),Vector2(-w if flip else w,h))
 	draw_texture_rect_region(REALMS if i>=1000 else SHEET,rect,Rect2(region(i)),tint)
+	if owner and owner.heraldry:
+		var pose:=Dye.pose(i%1000)
+		if pose>=0:
+			draw_texture_rect_region(CLOTH,rect,Dye.cell(pose,owner.faction,region(i).size),owner.side_color*tint)
 
 func ellipse(at:Vector2,r:float,color:Color,line:=0.0)->void:
 	Marks.disc(self,at,r,color,.48,line)
@@ -381,7 +409,7 @@ func _draw()->void:
 		var flip:bool=i in [87,88] and gate_mirror(side,p,hostile)
 		var color:=Color.WHITE if item[5] else Color(.42,.47,.54)
 		if i in [64,77]: color=Color(1.,.96,.87)
-		if hostile: color=Color(1,.9,.86)
+		if hostile and not side.heraldry: color=Color(1,.9,.86)
 		if moon>0.:
 			color*=Color.WHITE.lerp(Color(.70,.74,1.) if id else Color(.47,.54,.85),moon)
 			if not id and item[5] and not site and item.size()>6 and not wall:
@@ -442,7 +470,7 @@ func _draw()->void:
 			draw_set_transform(Vector2.ZERO)
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
-			sprite(art,base-Vector2(0,lift),w,h,color,flip)
+			sprite(art,base-Vector2(0,lift),w,h,color,flip,side if id else null)
 		if moon>0. and item[5] and item.size()>6 and not site and color.a>.8:
 			if id and actor.role!="Ram":
 				var flame:=base+Vector2(10 if flip else -10,-29-lift)
@@ -458,7 +486,7 @@ func _draw()->void:
 		if i==66 and side.garrison.has(p):
 			var archer:Dictionary=side.units.get(side.garrison[p],{})
 			var pose:=Motion.attack_pose(archer,Sim.ROLES.Archer.delay) if not archer.is_empty() else -1
-			sprite(frame_id(70 if pose<0 else pose,realm),base-Vector2(0,h*.48),20,23,color,archer.get("left",false))
+			sprite(frame_id(70 if pose<0 else pose,realm),base-Vector2(0,h*.48),20,23,color,archer.get("left",false),side)
 		if id and actor.load>0 and (i<52 or i>=64):
 			sprite(12+actor.kind,base+Vector2(-6 if flip else 6,-7-lift),14,14)
 		if not id and item[5]:
@@ -497,7 +525,7 @@ func _draw()->void:
 			var maximum:float=actor.max_hp if id else side.capacity(p)
 			var length:=24. if id else (74. if p==side.home else 44.)
 			var start:=(base-Vector2(length/2,h+lift+7)).round()
-			if hostile or life<maximum or (id and actor.role!="Steward") or p==side.home:
+			if side.heraldry or hostile or life<maximum or (id and actor.role!="Steward") or p==side.home:
 				meters.append([start,length,life/maximum,side.side_color])
 	# Keep the atlas bound through a group of units. Draw their bars together.
 	for bar in meters:

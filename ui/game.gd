@@ -3,6 +3,9 @@ const Hud=preload("res://ui/hud.gd")
 const Storage=preload("res://sim/storage.gd")
 const Siege=preload("res://sim/siege.gd")
 var demo:Siege
+const Editor=preload("res://ui/cartographer.gd")
+var editor:Editor
+var testing:=false
 const Online=preload("res://sim/online.gd")
 var online:Online
 var rooms:JavaScriptObject
@@ -66,7 +69,7 @@ func check_room()->void:
 			hud.speed=1
 			hud.box_mode=false
 			debug=false
-			hud.say("You command "+sim.realm().name)
+			hud.say("You command "+sim.banner())
 		waiting=rooms.visible()
 		if not waiting: redraw_needed=true
 	if online:
@@ -178,7 +181,8 @@ func _ready()->void:
 	hud.difficulty=settings.get_value("game","difficulty",1)
 	hud.map_choice=clampi(settings.get_value("game","map",0),0,4)
 	hud.size_choice=clampi(settings.get_value("game","size",0),0,2)
-	hud.foes=clampi(settings.get_value("game","foes",1),1,2)
+	hud.foes=clampi(settings.get_value("game","foes",1),1,4)
+	if hud.foes>2: hud.size_choice=maxi(1,hud.size_choice)
 	fresh_seed=randi_range(1,99999)
 	hud.setup=true
 	preview_realm()
@@ -232,8 +236,9 @@ func _notification(what:int)->void:
 			suspended=true
 			pending_delta=0.
 			held.clear()
+			if editing: editor.end_stroke()
 			boxing=false
-			if not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
+			if not editing and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
 				Storage.save(sim,"auto")
 				hud.paused=true
 	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -242,6 +247,15 @@ func _notification(what:int)->void:
 
 func _process(delta:float)->void:
 	if suspended: return
+	if editing:
+		var showing:=hud.timeout>0
+		hud.timeout=maxf(hud.timeout-delta,0.)
+		if redraw_needed or screen!=get_viewport_rect().size or (showing and hud.timeout<=0):
+			editor.flush()
+			update_view(delta)
+			hud.queue_redraw()
+			redraw_needed=false
+		return
 	if waiting or online: check_room()
 	if waiting: return
 	var refresh_hud:=true
@@ -283,7 +297,7 @@ func _process(delta:float)->void:
 					elapsed=0
 					break
 				elapsed=maxf(0.,elapsed-.05)
-				if not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
+				if not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
 					if not Storage.save(sim,"auto"): hud.say("Autosave unavailable")
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
@@ -345,6 +359,17 @@ func reset(s:Sim)->void:
 
 func command(key:String)->void:
 	chime(493)
+	if key=="editor" and hud.setup:
+		editor=Editor.new(self)
+		return
+	if editing:
+		editor.command(key)
+		return
+	if testing:
+		if key=="return_editor" or (key in ["again","menu"] and sim.result!=""):
+			editor.show_map(true)
+			return
+		if key in ["auto","save","load","new","slot"]: return
 	if key=="online" and hud.setup:
 		lobby()
 		return
@@ -416,13 +441,18 @@ func command(key:String)->void:
 			preview_realm()
 		"difficulty": hud.difficulty=(hud.difficulty+1)%5
 		"opponent":
-			if hud.foes==2:
+			if hud.foes==4:
 				hud.foes=1
 				hud.opponent=(hud.faction+1)%3
+			elif hud.foes>=2:
+				hud.foes+=1
+				hud.size_choice=maxi(1,hud.size_choice)
 			elif hud.opponent==(hud.faction+1)%3: hud.opponent=(hud.faction+2)%3
 			else: hud.foes=2
 		"map_options": hud.atlas_open=true
-		"size": hud.size_choice=(hud.size_choice+1)%3
+		"size":
+			hud.size_choice=(hud.size_choice+1)%3
+			if hud.foes>2: hud.size_choice=maxi(1,hud.size_choice)
 		"reroll": fresh_seed=randi_range(1,99999)
 		"map_back": hud.atlas_open=false
 		"random_map":
@@ -450,8 +480,7 @@ func command(key:String)->void:
 			if key!="peace":
 				match_state.start_war(hud.faction,hud.opponent)
 				if key=="royal": Sim.Crown.setup(match_state)
-				match_state.rival.tactics.difficulty=hud.difficulty
-				if match_state.third: match_state.third.tactics.difficulty=hud.difficulty
+				for team in match_state.sides(): team.tactics.difficulty=hud.difficulty
 			else:
 				match_state.faction=hud.faction
 				match_state.side_color=Color(match_state.realm().color)
@@ -713,19 +742,27 @@ func begin(point:Vector2)->void:
 	last=point
 	dragged=false
 	zone=hud.action(point)
-	boxing=zone=="" and (hud.box_mode or Input.is_key_pressed(KEY_SHIFT))
+	boxing=not editing and zone=="" and (hud.box_mode or Input.is_key_pressed(KEY_SHIFT))
 	if zone=="map": navigate(point)
 
 func drag(point:Vector2)->void:
 	if point.distance_to(origin)>7: dragged=true
 	if dragged and not boxing:
-		if zone=="" and placing and blueprint=="Wall":
+		if editing and zone=="" and editor.tool:
+			if editor.anchor==Sim.NONE: editor.paint(origin)
+			editor.paint(point)
+		elif zone=="" and placing and blueprint=="Wall":
 			wall_line=sim.wall_cells(tile(origin),tile(point))
 		elif zone=="": camera-=(point-last)/zoom
 		elif zone=="map": navigate(point)
 	last=point
 
 func finish(point:Vector2,right:=false)->void:
+	if editing:
+		if zone=="" and editor.tool: editor.paint(point)
+		editor.end_stroke()
+		if not dragged and zone and hud.action(point)==zone: command(zone)
+		return
 	if boxing and dragged:
 		var area:=Rect2(origin,point-origin).abs()
 		var ids:Array=[]
@@ -750,13 +787,17 @@ func _input(e:InputEvent)->void:
 			held[e.index]=e.position
 			if held.size()==1: begin(e.position)
 			else:
+				if editing:
+					editor.end_stroke()
+					zone="block"
 				dragged=true
 				boxing=false
 		else:
 			held.erase(e.index)
 			if held.is_empty() and not e.canceled: finish(e.position)
+			elif editing and e.canceled: editor.end_stroke()
 	elif e is InputEventScreenDrag and held.has(e.index):
-		if held.size()==2 and not hud.menu and not hud.demolition:
+		if held.size()==2 and not (editing and editor.panel) and not hud.menu and not hud.demolition:
 			var other:Vector2=held.values()[1 if held.keys()[0]==e.index else 0]
 			zoom_at((e.position+other)/2,e.position.distance_to(other)/maxf(1.,held[e.index].distance_to(other)))
 		elif held.size()==1: drag(e.position)
@@ -764,13 +805,19 @@ func _input(e:InputEvent)->void:
 	elif e is InputEventMouse and e.device!=InputEvent.DEVICE_ID_EMULATION and held.is_empty():
 		if e is InputEventMouseButton:
 			if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-				if e.pressed: zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
+				if e.pressed and not (editing and editor.panel): zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
 			elif e.pressed: begin(e.position)
 			else: finish(e.position,e.button_index==MOUSE_BUTTON_RIGHT)
 		elif e is InputEventMouseMotion:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if editing:
+			if e.keycode==KEY_ESCAPE: command("back")
+			elif e.ctrl_pressed and not editor.panel:
+				if e.keycode==KEY_Z: command("undo")
+				if e.keycode==KEY_Y: command("redo")
+			return
 		if hud.demolition:
 			if e.keycode==KEY_ESCAPE: command("keep_building")
 			return

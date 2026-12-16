@@ -217,7 +217,7 @@ static func steal(teams:Array,c:Dictionary)->bool:
 	c.pos=thief.cell(thief.units[choice])
 	former.refresh()
 	thief.order([choice],"Return",thief.home)
-	announce(teams,thief.realm().name+" stole the Crown!")
+	announce(teams,thief.banner()+" stole the Crown!")
 	return true
 
 static func advance(root:RefCounted,teams:Array)->void:
@@ -238,7 +238,7 @@ static func advance(root:RefCounted,teams:Array)->void:
 				c.unit=0
 				holder.idle(u)
 				holder.refresh()
-				announce(teams,holder.realm().name+" holds the Crown • 5:00")
+				announce(teams,holder.banner()+" holds the Crown • 5:00")
 			elif u.job=="Idle" and root.ticks%30==0:
 				holder.order([u.id],"Return",holder.home)
 			return
@@ -269,7 +269,7 @@ static func advance(root:RefCounted,teams:Array)->void:
 		c.unit=choice
 		c.pos=bearer.cell(bearer.units[choice])
 		bearer.order([choice],"Return",bearer.home)
-		announce(teams,bearer.realm().name+" took the Crown!")
+		announce(teams,bearer.banner()+" took the Crown!")
 
 # The marker is public. NPCs still need live sight to target a moving bearer.
 static func campaign(s:RefCounted,difficulty:int)->bool:

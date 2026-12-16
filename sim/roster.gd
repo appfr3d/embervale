@@ -9,6 +9,9 @@ const ROLES={
 	"Rider":{"art":71,"hp":145,"damage":21,"reach":1.6,"delay":18,"speed":3.8,"sight":7,"cost":[0,0,20,55],"from":"Stable","time":130},
 	"Ram":{"art":76,"hp":210,"damage":6,"reach":1.6,"delay":28,"speed":1.9,"sight":5,"cost":[35,0,20,30],"from":"Forge","time":150}
 }
+# In large games and online, heraldry belongs to a seat, independent of realm.
+const LIVERY=["5db5ff","ff6156","d697ff","60e392","ffce4d"]
+const COLORS=["Blue","Red","Violet","Green","Gold"]
 const REALMS=[
 	{"name":"Slate Concord","color":"5daaff","bonus":"+30% Hall and guard HP  •  +20% defense HP","fort":1.2,"strike":1.0,"armor":1.3,"timber":9,"horse":1.0,"bow":1.0,"sight":0},
 	{"name":"Rowan Kin","color":"6adc92","bonus":"Faster logging  •  +1 sight  •  +20% bow damage","fort":1.0,"strike":1.0,"armor":1.0,"timber":6,"horse":1.0,"bow":1.2,"sight":1},

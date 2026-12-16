@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D grain : repeat_enable,filter_linear;
 uniform sampler2D sight : repeat_disable,filter_linear;
+uniform bool handmade=false;
 uniform float extent=60.;
 uniform sampler2D coast : repeat_disable,filter_linear;
 uniform float water_time;
@@ -19,9 +20,10 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 	grass=mix(grass,vec3(.45,.64,.245),.25);
 	grass*=.83+light*.31;
 	vec2 b=q-18.;
-	float shore=(texture(coast,(q+.5)/extent).r-.5)*6.;
+	vec2 sample_map=texture(coast,(q+.5)/extent).rg;
+	float shore=(sample_map.r-.5)*6.;
 	bool riverside=shore<1.1;
-	bool roadside=abs(b.x-1.5)<2. || abs(b.y-1.)<2. || dot(b,b)<6.25;
+	bool roadside=handmade ? sample_map.g>.08 : abs(b.x-1.5)<2. || abs(b.y-1.)<2. || dot(b,b)<6.25;
 	vec2 ring=q-bastion;
 	float rr=dot(ring,ring);
 	bool bypass=rr>60. && rr<100.;
@@ -32,7 +34,9 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 	vec3 sand=mix(vec3(.60,.433,.232),vec3(1.,.865,.545),h);
 	float rough=(n.g-.5)*.51+fine*.23;
 	vec3 col=grass;
-	if(roadside){
+	if(handmade && roadside){
+		col=mix(grass,sand,smoothstep(.17,.73,sample_map.g-rough));
+	}else if(roadside){
 		float path=min(abs(b.x-1.5-sin(b.y*.73)*.58),abs(b.y-1.-sin(b.x*.66)*.53));
 		path=min(path,length(b)-1.28);
 		col=mix(grass,sand,1.-smoothstep(.28,.8,path+rough));
