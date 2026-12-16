@@ -433,7 +433,10 @@ func command(key:String)->void:
 		"back_crown": hud.crown_open=false
 		"beacon":
 			camera=project(sim.crown.pos)-Vector2(0,43)
-			if sim.crown.hp: hud.say("Send rams and fighters • tap the Bastion to attack")
+			if sim.crown.hp:
+				if selected.size() and selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
+					hud.say("Bastion ignores scouts • only fighters can claim the Crown")
+				else: hud.say("Follow the outer road to pass • tap the Bastion to attack")
 			elif sim.crown.owner==-1: hud.say("Bring a fighter to the Crown")
 			elif sim.crown.unit: hud.say("Kill the bearer to drop the Crown")
 			else: hud.say("The Crown is inside this Hall")

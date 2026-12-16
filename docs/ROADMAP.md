@@ -38,6 +38,7 @@ The first pass on these six requests is playable. See [testing](TESTING.md) for 
 - [x] Add a shared five-minute cycle, watchtower night vision, torchlight, returning fog and local moonwolf encounters.
 - [x] Add an optional neutral siege objective to solo and multiplayer, including a visible bearer, drops, Hall raids, an uninterrupted hold and victory by ordinary conquest.
 - [x] Test map reachability across all layout, size and rival count combinations, two simulated clients through dawn, interrupted theft, save and resume, and Expert games with two and three realms.
+- [x] Keep a traversable road outside Bastion range, exempt Explorers from Bastion fire and assemble counterattacks against the Crown holder. Verify early contact and coordinated arrivals against walled settlements.
 - [ ] Measure the breach and steal rates over larger batches on all difficulties. Check sustained night battles on mobile Safari and tune tower sight and Bastion damage with playtest feedback.
 
 ## Settlement management

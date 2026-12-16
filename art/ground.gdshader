@@ -6,6 +6,7 @@ uniform float extent=60.;
 uniform sampler2D coast : repeat_disable,filter_linear;
 uniform float water_time;
 uniform float moon;
+uniform vec2 bastion=vec2(-100.);
 uniform sampler2D meadow : repeat_enable,filter_linear;
 
 // Use the baked shore distance to skip sand, paths and wave math in the
@@ -21,7 +22,10 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 	float shore=(texture(coast,(q+.5)/extent).r-.5)*6.;
 	bool riverside=shore<1.1;
 	bool roadside=abs(b.x-1.5)<2. || abs(b.y-1.)<2. || dot(b,b)<6.25;
-	if(!riverside && !roadside) return grass;
+	vec2 ring=q-bastion;
+	float rr=dot(ring,ring);
+	bool bypass=rr>60. && rr<100.;
+	if(!riverside && !roadside && !bypass) return grass;
 	float t=texture(grain,fract(pix/47.)).r;
 	float fine=n.b-.5;
 	float h=floor((n.r*.31+n.g*.18+fine*.13+t*.16+.18)*12.)/12.;
@@ -32,6 +36,10 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 		float path=min(abs(b.x-1.5-sin(b.y*.73)*.58),abs(b.y-1.-sin(b.x*.66)*.53));
 		path=min(path,length(b)-1.28);
 		col=mix(grass,sand,1.-smoothstep(.28,.8,path+rough));
+	}
+	if(bypass){
+		float track=abs(sqrt(rr)-8.93+.25*sin(ring.x*1.18+ring.y*.62)+.13*sin(ring.y*1.9));
+		col=mix(col,sand,.82*(1.-smoothstep(.19,.71,track+rough)));
 	}
 	if(!riverside) return col;
 	float dist=max(0.,shore+1.34+rough*.47);

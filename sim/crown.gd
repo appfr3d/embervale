@@ -1,5 +1,9 @@
 extends RefCounted
 const HP:=2600
+const RANGE_CELLS:=7.25
+const CLEARING:=10.
+# Leave enough margin for diagonal steps between cell centers.
+const DANGER:=RANGE_CELLS+.5
 const HOLD:=6000
 const BEARERS:=["Guard","Rider","Archer"]
 const STRIKES:={"Guard":16,"Rider":19,"Archer":5,"Ram":120}
@@ -9,19 +13,32 @@ static func setup(root:RefCounted,saved:Dictionary={})->void:
 	var center:Vector2i=Vector2i.ONE*(m.extent/2)
 	var shift:=posmod(m.seed_value*7,5)-2
 	var at:=center+Vector2i(shift,-shift)
-	var c:Dictionary=saved if saved else {"fort":at,"pos":at,"hp":HP,"owner":-1,"unit":0,"held":0,"quiet":0,"winner":-1,"shot":0}
+	var c:Dictionary=saved if saved else {"fort":at,"clearing":CLEARING,"pos":at,"hp":HP,"owner":-1,"unit":0,"held":0,"quiet":0,"winner":-1,"shot":0}
 	for s in root.sides():
 		s.crown=c
 		s.map.keep=c.fort
-	# Clear a dry ring connecting the approaches before sealing the vault.
-	for x in range(-7,8):
-		for y in range(-7,8):
+		# Earlier saves retain their original banks and resource patches.
+		s.map.keep_radius=c.get("clearing",6.5)
+	# The radial starting lanes meet a continuous band outside bow range.
+	var edge:=ceili(m.keep_radius)
+	for x in range(-edge,edge+1):
+		for y in range(-edge,edge+1):
 			var p:Vector2i=c.fort+Vector2i(x,y)
-			if p.distance_to(c.fort)>6.5: continue
+			if p.distance_to(c.fort)>m.keep_radius: continue
 			m.water_cells.erase(p)
 			m.nodes.erase(p)
 			m.block(p,c.hp>0 and maxi(absi(x),absi(y))<=1)
+	if c.hp>0: danger_cost(m,c.fort,32.)
 	for s in root.sides(): s.refresh()
+
+# Both players and bots prefer a safe crossing, but can still enter the
+# range on an explicit order. Update the shared grid only at setup/breach.
+static func danger_cost(m:RefCounted,fort:Vector2i,cost:float)->void:
+	var edge:=ceili(DANGER)
+	for x in range(-edge,edge+1):
+		for y in range(-edge,edge+1):
+			var p:=Vector2i(x,y)
+			if p.length_squared()<=DANGER*DANGER: m.grid.set_point_weight_scale(fort+p,cost)
 
 static func seconds(c:Dictionary)->int:
 	return ceili((HOLD-c.held)/20.)
@@ -100,6 +117,7 @@ static func announce(teams:Array,text:String)->void:
 
 static func breach(root:RefCounted,teams:Array,c:Dictionary)->void:
 	c.hp=0
+	danger_cost(root.map,c.fort,1.)
 	for x in range(-1,2):
 		for y in range(-1,2):
 			root.map.block(c.fort+Vector2i(x,y),false)
@@ -113,14 +131,14 @@ static func breach(root:RefCounted,teams:Array,c:Dictionary)->void:
 static func defend(root:RefCounted,teams:Array,c:Dictionary)->void:
 	var fire:bool=root.ticks%18==0
 	var sentries:=[]
-	var d1:=7.25
+	var d1:=RANGE_CELLS
 	var d2:=d1
 	for side in teams:
 		if side.eliminated: continue
 		for u in side.units.values():
-			if u.job=="Garrison": continue
+			if u.job=="Garrison" or u.role=="Explorer": continue
 			var dist:float=u.pos.distance_to(c.fort)
-			if dist>7.25: continue
+			if dist>RANGE_CELLS: continue
 			if fire:
 				if dist<=d1:
 					d2=d1
@@ -258,6 +276,43 @@ static func campaign(s:RefCounted,difficulty:int)->bool:
 	var c:Dictionary=s.crown
 	var t:Dictionary=s.tactics
 	if not c: return false
+	if c.hp>0:
+		if s.ticks<([11900,9000,7000,5300,4250][difficulty]+t.offset) or s.ticks<t.get("objective_call",0): return false
+		var group:=[]
+		var rams:=0
+		for id in s.troops(false):
+			var u:Dictionary=s.units[id]
+			if t.squads.has(id) or u.job!="Idle" or s.targets.has(id): continue
+			if u.role=="Ram": rams+=1
+			group.append(id)
+		if group.size()<8 or rams<3: return false
+		send(s,group)
+		t.waves+=1
+		t.next_wave=s.ticks+600
+		t.objective_call=s.ticks+300
+		return true
+	if not c.unit and c.owner>=0 and c.owner!=s.seat:
+		# A secured Crown needs a coordinated siege. The normal campaign
+		# keeps those squads together and attacks visible defensive works.
+		if t.get("royal_target",-1)!=c.owner:
+			t.royal_target=c.owner
+			t.erase("muster")
+			t.next_wave=s.ticks
+			t.squads.clear()
+			s.memory[c.pos]="Hall"
+			s.memory_owner[c.pos]=c.owner
+			for id in s.troops(false):
+				var u:Dictionary=s.units[id]
+				if u.job=="Station": continue
+				if u.pos.distance_to(c.pos)<=12:
+					t.squads[id]=c.pos
+				elif u.pos.distance_to(s.home)>10 and not s.targets.has(id):
+					s.War.march(s,[id],s.home)
+		return false
+	if t.erase("royal_target"):
+		t.squads.clear()
+		t.erase("muster")
+		t.objective_call=0
 	if c.owner==s.seat:
 		if c.get("raid",0) and s.ticks>=t.get("protect",0):
 			s.War.march(s,s.troops(false),s.home)
@@ -268,22 +323,15 @@ static func campaign(s:RefCounted,difficulty:int)->bool:
 			t.recalled=true
 		return true
 	t.recalled=false
-	if s.ticks<t.get("objective_call",0): return false
-	var group:=[]
-	var rams:=0
+	if s.ticks<t.get("objective_call",0): return true
+	# Pursue with nearby mobile troops. Rams cannot recover a loose Crown.
+	var pursuit:=[]
 	for id in s.troops(false):
 		var u:Dictionary=s.units[id]
-		if u.job in ["Station","Assault","Recover","Return"]: continue
-		if c.hp>0 and (t.squads.has(id) or u.job!="Idle"): continue
-		if u.role=="Ram": rams+=1
-		group.append(id)
-	if c.hp>0:
-		if s.ticks<([11900,9000,7000,5300,4250][difficulty]+t.offset) or group.size()<8 or rams<3: return false
-		t.waves+=1
-		t.next_wave=s.ticks+600
-	elif group.is_empty(): return true
-	elif c.owner>=0 and not c.unit and group.size()<4 and c.held<5000: return true
-	t.squads.clear()
-	send(s,group)
-	t.objective_call=s.ticks+(75 if c.unit or c.owner<0 else 300)
+		if u.job in ["Station","Return"] or u.role=="Ram": continue
+		if c.unit and u.pos.distance_to(c.pos)>18: continue
+		if not c.unit and u.job=="Recover" and u.goal==c.pos: continue
+		pursuit.append(id)
+	if pursuit: send(s,pursuit)
+	t.objective_call=s.ticks+75
 	return true

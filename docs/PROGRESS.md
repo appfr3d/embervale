@@ -22,6 +22,8 @@ The day cycle affects every game. Contested matches add moonwolves. Watchtower s
 
 Verified with the headless suite, two Expert Crown games, four Expert conquest games and touch Chromium. A locked two-browser room with one NPC synchronized through the opening builds on a test-only loopback relay. The five-minute multiplayer hold is covered by two independent simulated clients. Longer live-network matches and physical iOS testing remain open. The Crown marker is public by design. A direct transfer between friendly bearers is not implemented.
 
+New Crown matches have a marked outer route. Explorers can pass the Bastion without taking its fire. Old saves retain their original shoreline. NPCs scout both flanks, raid discovered settlements and reserve resources for a Forge. Once a rival secures the Crown, idle troops gather at a common exit. The AI counts soldiers already committed separately from the next wave and can send smaller groups in the final minute. Human-built walls and gates can still block the road.
+
 ## Multiplayer beta
 The [browser lobby](MULTIPLAYER.md) supports named open and password-locked rooms, invitations, two or three humans, and one optional NPC within the three-realm limit. Host-led simulation timing, private camera and fog views, human commands and conquest are playable. Static hosting relies on PeerJS signaling and WebRTC connectivity. A dedicated relay, reconnection and broader cross-device validation remain open.
 

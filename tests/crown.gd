@@ -18,16 +18,82 @@ func duel()->Sim:
 	return s
 
 func approaches()->void:
+	var total:=0
 	for style in 4:
 		for size in Sim.Valley.SIZES:
 			for count in [1,2]:
-				var s:=Sim.new(73,size,style,count)
-				s.start_war(0,1)
-				C.setup(s)
-				for side in s.sides():
-					var road:Array=s.map.route(side.home+Vector2i(1,2),s.crown.fort,2)
-					check(road.size()>0 and not s.map.water(s.crown.fort),"dry reachable Bastion")
-					check(side.map.blocked(s.crown.fort),"vault locked")
+				# Exercise all five seed-dependent offsets of the fortress.
+				for seed_id in [73,42,110,109,116]:
+					var s:=Sim.new(seed_id,size,style,count)
+					s.start_war(0,1)
+					C.setup(s)
+					var fort:Vector2i=s.crown.fort
+					for side in s.sides():
+						var start:Vector2i=side.home+Vector2i(1,2)
+						var road:Array=side.map.route(start,fort,2)
+						check(road.size()>0 and not side.map.water(fort),"dry reachable Bastion")
+						check(side.map.blocked(fort),"vault locked")
+						for other in s.sides():
+							if side==other: continue
+							total+=1
+							var path:Array=side.map.route(start,other.home,2)
+							var safe:=not path.is_empty()
+							var prev:=start
+							for p in path:
+								var nearest:=Geometry2D.get_closest_point_to_segment(Vector2(fort),Vector2(prev),Vector2(p))
+								if nearest.distance_to(fort)<=C.RANGE_CELLS or side.map.blocked(p): safe=false
+								prev=p
+							check(safe,"bypass "+str([seed_id,style,size,side.seat,other.seat]))
+	print("Safe Crown routes checked ",total)
+
+func explorers()->void:
+	var s:=duel()
+	var fort:Vector2i=s.crown.fort
+	s.spawn(fort+Vector2i(2,0),"Explorer")
+	var scout:Dictionary=s.units[s.next_id-1]
+	s.rival.spawn(fort+Vector2i(-2,0),"Explorer")
+	var rival:Dictionary=s.rival.units[s.rival.next_id-1]
+	for i in 100: s.step()
+	check(s.crown.shot==0 and scout.hp==scout.max_hp and rival.hp==rival.max_hp,"Bastion ignores both scouts")
+	s.spawn(fort+Vector2i(4,0),"Guard")
+	var guard:Dictionary=s.units[s.next_id-1]
+	for i in 18: s.step()
+	check(guard.hp<guard.max_hp and scout.hp==scout.max_hp,"scouts cannot shield fighters")
+	C.breach(s,s.sides(),s.crown)
+	scout.pos=Vector2(fort)
+	C.advance(s,s.sides())
+	check(s.crown.owner==-1,"scout cannot claim exposed Crown")
+	check(s.map.grid.get_point_weight_scale(fort+Vector2i(2,0))==1.,"short crossings restored")
+
+func counterattack()->void:
+	for difficulty in 5:
+		var s:=duel()
+		var bot:Sim=s.rival
+		bot.tactics.difficulty=difficulty
+		C.breach(s,s.sides(),s.crown)
+		s.crown.owner=0
+		s.crown.pos=s.home
+		army_at_home(bot,2,0)
+		Sim.War.think(bot,s)
+		check(not bot.tactics.has("muster") and bot.tactics.squads.is_empty(),"wait for a party")
+		army_at_home(bot,6,2)
+		for i in 300:
+			Sim.War.think(bot,s)
+			s.step()
+			if bot.tactics.waves: break
+		check(bot.tactics.squads.size()>=6 and bot.tactics.waves==1,"respond in force")
+		check(bot.tactics.squads.values().all(func(p:Vector2i)->bool:return p==s.home),"public Crown target")
+		# Reinforcements must not hitch a ride on the previous wave count.
+		army_at_home(bot,1,0)
+		var fresh:int=bot.next_id-1
+		bot.tactics.next_wave=0
+		for i in 50:
+			Sim.War.think(bot,s)
+			s.step()
+		check(not bot.tactics.squads.has(fresh) and not bot.tactics.has("muster"),"no solo reinforcement")
+
+func army_at_home(s:Sim,guards:int,rams:int)->void:
+	for i in guards+rams: s.spawn(s.home+Vector2i(1,2),"Guard" if i<guards else "Ram")
 
 func moon()->void:
 	var s:=duel()
@@ -135,6 +201,8 @@ func network()->void:
 
 func _init()->void:
 	approaches()
+	explorers()
+	counterattack()
 	moon()
 	siege()
 	network()

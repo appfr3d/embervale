@@ -30,6 +30,13 @@ with sync_playwright() as pw:
             shot("day",1350)
             tap(409,80)
             shot("map")
+            tap(790,132)
+            page.wait_for_timeout(600)
+            tap(409,80)
+            shot("scout-hint")
+            # Just beyond the keep's touch bounds, well inside bow range.
+            tap(512,244)
+            shot("scout-road",11500)
             page.set_viewport_size({"width":390,"height":844})
             shot("portrait",1200)
         else:

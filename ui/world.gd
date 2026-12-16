@@ -119,6 +119,8 @@ func configure_map()->void:
 				coast.set_pixel(x,y,Color(clampf(.5+depth/6.,0.,1.),0,0))
 		material_ground.set_shader_parameter("coast",ImageTexture.create_from_image(coast))
 		material_ground.set_shader_parameter("extent",float(n))
+		var bypass:=terrain.keep_radius>=Sim.Crown.CLEARING
+		material_ground.set_shader_parameter("bastion",Vector2(terrain.keep) if bypass else Vector2(-100,-100))
 
 func refresh_fog()->void:
 	if terrain!=sim.map: configure_map()

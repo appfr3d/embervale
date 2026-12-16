@@ -9,6 +9,8 @@ Every five game minutes the valley passes through daylight, dusk, night and dawn
 
 Choose **Crown → Start Crown** in solo play or **Victory → Crown** when hosting a room. Your other victory route stays open. Destroy the rival Halls and you can ignore the Crown entirely.
 
+The outer dirt road circles the Bastion beyond its firing range. Armies crossing the map prefer this route until the Bastion falls. An Explorer can scout right up to the gates safely from Bastion fire. Rival forces and moonwolves can still hurt scouts. NPCs can raid your settlement before the breach, then gather fresh troops and rams outside their own gates for a coordinated assault if you secure the Crown.
+
 1. Tap the purple Crown banner to center the camera on the objective. Build a Forge after upgrading your Hall. Bring rams and an escort. The Bastion fires at two targets and heals if left alone.
 2. Select troops and tap **Siege Crown** or the Bastion. A guard, rider or archer can pick up the exposed Crown. The bearer heads home at 70% speed. Every realm can track the marker, even in fog. Killing the bearer drops the Crown.
 3. Defend your Hall for five uninterrupted game minutes. A rival fighter left unopposed within three cells can steal it in eight seconds. Keep a fighter on the ground at the door. A tower archer can fire on thieves but cannot contest the doorway from the tower.
