@@ -1,5 +1,5 @@
 # Playable conquest build
-[Roadmap](ROADMAP.md) tracks the broader design. This file describes what works now.
+This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
 | Milestone | State | Evidence and limits |
 | --- | --- | --- |

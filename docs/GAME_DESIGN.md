@@ -8,6 +8,8 @@ Four stewards and a Hearth Hall begin beside a ford. Spend 40 timber on a farm, 
 A realm falls when its Hall reaches zero health. Losing your own Hall ends a solo match. In multiplayer, eliminated players can watch until the last Hall stands. A defeated realm in a free-for-all leaves ruins and its army disbands. Repeated realms share their bonuses but each player owns a separate army, economy, vision and colour. Each NPC and the player spend the same costs. Begin with four stewards, an explorer and five beds. Raise food first, then commit to recruitment, defenses or a level-two siege economy. The opponent can lose workers and buildings. The archer tower requires a stationed unit. Palisades block both armies. See README.md for the counter cycle, costs and controls.
 
 ## Future expansion
+The [release plan](RELEASE_PLAN.md#09-strategy) expands the three realm concepts below into proposed playtests. Check the current rules and issue discussion before choosing balance values.
+
 Track allies separately. End when one alliance survives. Later rules can listen to the same elimination and scoring events for monument defence, territory, timed score, economy and survival.
 * Hearth starts with cottage, depot, farms, militia and stakes. Each worker carries one kind per journey. Cutting trips with specialized lumber and mining stores should repay construction on distant groves.
 * Hamlet adds market, archery and watch. Food spent advancing competes with replenishing losses.
