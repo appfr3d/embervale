@@ -1,4 +1,7 @@
 # Implementation sequence and acceptance gates
+
+For the player experience and design brief behind each GitHub task, see the [release plan](RELEASE_PLAN.md). The engineering milestones below use their own numbering.
+
 0. Bootstrap pinned headless imports, tests, CI, single-thread Web export, private preview and Pages publishing. Gate on real wasm startup.
 1. Paint one cohesive valley. Implement inverse projection, sorting, picking, pan and zoom. Gate on four visible workers and successful touch move.
 2. Build the carry loop and repeat on depletion. Add foundations, cooperative work, beds, independent production queues and rally points, repair, material stores, farms as the sole food supply and garrison. Test no instant credit and no eviction on house loss.
