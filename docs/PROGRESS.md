@@ -79,3 +79,7 @@ The match menu cycles through three saved sizes. The HUD limits enlargement to k
 ## Idle steward shortcut
 
 The edge button and I key cycle through free workers by stable ID. Builders, queued wall crews, defenders, cargo carriers and eliminated seats are excluded. With an army selected, visiting a free worker offers a return to the previous group and camera. Tests cover depletion followed by delivery, a two-post build, defense, elimination and returning to the army. Run scripts/idle_web.py after the suite for mouse and touch checks.
+
+## Army groups
+
+The Groups panel gives touch and mouse players the same nine slots as the keyboard. Group membership follows stable IDs and drops defeated and garrisoned members. Solo saves retain their groups. New matches start empty and other commanders do not receive local group selections. The headless suite checks mixed groups, persistence and changing matches. Run scripts/groups_web.py after the suite to exercise the panel and keyboard in Chromium.

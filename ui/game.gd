@@ -39,7 +39,6 @@ var hud_clock:=0.
 const TOUCH_FRAME:=1./20.
 const TOUCH_AUTOSAVE:=300 # 15 game seconds
 const DESKTOP_AUTOSAVE:=1200
-var groups:Dictionary={}
 var last_tap:=0
 var new_pending:=false
 var rubble_focus:=false
@@ -340,7 +339,9 @@ func _process(delta:float)->void:
 				if sim.event.begins_with("+"): cues.play("delivery")
 				else: chime(880 if sim.won else 660)
 			sim.event=""
-	if sim.result!="" or sim.eliminated: hud.choices=[]
+	if sim.result!="" or sim.eliminated:
+		hud.choices=[]
+		hud.group_mode=""
 	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
 		hud.demolition=""
 		refresh_hud=true
@@ -392,11 +393,44 @@ func reset(s:Sim)->void:
 	hud.menu=false
 	hud.mixing=false
 	hud.paused=false
-	groups.clear()
+	hud.group_mode=""
 	elapsed=0
 	resize()
 
+func use_group(n:int,mode:String)->void:
+	if sim.eliminated or sim.result!="" or n<1 or n>9: return
+	match mode:
+		"Assign":
+			if selected.is_empty():
+				hud.say("Select units first")
+				return
+			sim.assign_group(n,selected)
+			hud.say("Group %d saved"%n)
+		"Clear":
+			sim.groups.erase(n)
+			hud.say("Group %d cleared"%n)
+		"Recall","Center":
+			if not sim.groups.has(n):
+				hud.say("Group %d is empty"%n)
+				return
+			choose(sim.groups[n])
+			if mode=="Center" and selected:
+				var centre:=Vector2.ZERO
+				for id in selected: centre+=project(sim.units[id].pos)
+				camera=centre/selected.size()
+
 func command(key:String)->void:
+	if key=="groups":
+		hud.group_mode="Recall"
+		hud.queue_redraw()
+		return
+	if hud.group_mode:
+		if key.begins_with("mode:"): hud.group_mode=key.substr(5)
+		else:
+			if key.begins_with("group:"): use_group(int(key.substr(6)),hud.group_mode)
+			hud.group_mode=""
+		hud.queue_redraw()
+		return
 	if key=="hud_scale":
 		hud.scale_index=(hud.scale_index+1)%3
 		hud.layout()
@@ -975,6 +1009,10 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if hud.group_mode:
+			if e.keycode==KEY_ESCAPE: command("close_groups")
+			elif e.keycode in range(KEY_1,KEY_9+1): command("group:"+str(e.keycode-KEY_0))
+			return
 		if hud.choices:
 			if e.keycode==KEY_ESCAPE: command("dismiss_pick")
 			return
@@ -1021,5 +1059,6 @@ func _input(e:InputEvent)->void:
 				KEY_L: command("auto")
 				_:
 					if e.keycode in range(KEY_1,KEY_9+1):
-						if e.ctrl_pressed: groups[e.keycode]=selected.duplicate()
-						elif groups.has(e.keycode): choose(groups[e.keycode].duplicate())
+						var mode:="Center" if e.shift_pressed else "Recall"
+						if e.ctrl_pressed: mode="Clear" if e.shift_pressed else "Assign"
+						use_group(e.keycode-KEY_0,mode)

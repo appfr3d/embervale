@@ -178,6 +178,22 @@ func troops(include_scouts:bool=true)->Array:
 func workers()->Array:
 	return units.keys().filter(func(id:int)->bool:return units[id].role=="Steward")
 
+# Local selection metadata. Kept outside lockstep checksums and orders.
+var groups:Dictionary={}
+
+func forget_member(id:int)->void:
+	for n in groups.keys():
+		groups[n].erase(id)
+		if groups[n].is_empty(): groups.erase(n)
+
+func assign_group(n:int,ids:Array)->void:
+	if n<1 or n>9: return
+	var members:Array[int]=[]
+	for id in ids:
+		if id is int and units.has(id) and units[id].job!="Garrison" and id not in members: members.append(id)
+	if members.is_empty(): groups.erase(n)
+	else: groups[n]=members
+
 func free_workers()->Array[int]:
 	var ids:Array[int]=[]
 	if eliminated or result!="": return ids
@@ -650,6 +666,7 @@ func economy()->void:
 			else: retarget(u)
 		elif u.job=="Station" and levels.has(u.goal) and not garrison.has(u.goal):
 			u.job="Garrison"
+			forget_member(u.id)
 			garrison[u.goal]=u.id
 			u.pos=Vector2(u.goal)
 			u.prev=u.pos
