@@ -121,6 +121,10 @@ func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 	label(title,r.position.x+4,r.get_center().y-(8 if sub else 0),r.size.x-8,16,TEXT)
 	if sub: label(sub,r.position.x+3,r.get_center().y+10,r.size.x-6,14,GOLD)
 
+func warning_ring(at:Vector2)->void:
+	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
+	Marks.disc(self,at,12,GOLD,1.,1.)
+
 func action(p:Vector2)->String:
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
@@ -231,17 +235,22 @@ func _draw()->void:
 		if s.eliminated: goal="Your Hall fell • awaiting the final battle"
 		if s.result!="": goal=s.result+"  •  Results"
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
-	frame(gr,Color("162834e9"),Color("887449"))
-	label(goal,gx+7,gr.get_center().y,gw-14,15,GOLD)
-	zones["goal"]=gr
+	if s.hall_warning:
+		frame(gr,Color("80271e"),GOLD)
+		label("!  Hall under attack",gx+5,gr.get_center().y,gw-10,16,TEXT)
+		zones["hall_alarm"]=gr
+	else:
+		frame(gr,Color("162834e9"),Color("887449"))
+		label(goal,gx+7,gr.get_center().y,gw-14,15,GOLD)
+		zones["goal"]=gr
 	if s.crown:
 		var pos:=Vector2(pad+91,gr.end.y+6) if portrait else Vector2(gr.end.x+7,y)
 		var tile:=Rect2(pos,Vector2(minf(166,w-207) if portrait else 163.,40))
-		frame(tile,Color("392449"),GOLD)
+		frame(tile,Color("80271e") if s.theft_warning else Color("392449"),GOLD)
 		draw_texture_rect(World.CROWN,Rect2(pos+Vector2(8,10),Vector2(25,19)),false)
 		label(Sim.Crown.status(s),pos.x+34,pos.y+20,tile.size.x-39,14,GOLD)
 		zones["beacon"]=tile
-	if goal_open:
+	if goal_open and not s.hall_warning:
 		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
@@ -279,6 +288,9 @@ func _draw()->void:
 		var mark:=origin+Vector2(s.crown.pos)*f
 		Marks.disc(self,mark,8,Color("39163a"))
 		draw_texture_rect(World.CROWN,Rect2(mark-Vector2(8,6),Vector2(17,13)),false)
+	if s.hall_warning: warning_ring(origin+Vector2(s.home)*f)
+	if s.theft_warning and (not s.hall_warning or s.crown.pos!=s.home):
+		warning_ring(origin+Vector2(s.crown.pos)*f)
 	var left:=pad if portrait else chart.end.x+10
 	var bw:=minf(740.,w-left-pad)
 	left=maxf(left,(w-bw)/2)

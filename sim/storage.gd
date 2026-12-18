@@ -4,7 +4,7 @@ const FIELDS=["levels","upgrades","units","bank","earned","ticks","cap","won","f
 const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
-	var data:={"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
+	var data:={"hall_warning_until":s.hall_warning_until,"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"queues":s.queues,"rallies":s.rallies}
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -24,6 +24,7 @@ static func save(s:Sim,slot:String)->bool:
 
 static func restore(s:RefCounted,data:Dictionary)->void:
 	s.memory_owner=data.get("owners",{})
+	s.hall_warning_until=data.get("hall_warning_until",0)
 	s.eliminated=data.get("eliminated",false)
 	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])

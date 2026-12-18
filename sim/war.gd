@@ -123,7 +123,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 		if e.health[key]==0:
 			s.razed+=1
 			bring_down(e,key)
-		elif key==e.home and e.ticks%3==0: e.event="Your hall is under attack!"
+		elif key==e.home: e.hall_warning_until=e.ticks+e.HALL_WARNING_TICKS
 	s.impacts.append([s.ticks,from,to])
 
 static func bring_down(e:RefCounted,key:Vector2i,leave_ruin:=true)->void:
