@@ -55,3 +55,7 @@ The menu, day, night, combat, Crown and final-minute arrangements share a melody
 ## Projectile feedback
 
 Arrows mark the hit immediately and leave a shrinking trail. Rams strike with a larger expanding ring. The renderer uses the original positions and checks current sight along the path. A rider test compares match checksums after moving and removing the target with effects retained or discarded. A 40-second local Chromium raid at 844×390 held steady at 39 WebGL buffers and 12 vertex arrays. Physical phone readability is unverified.
+
+## Defeat and destruction
+
+Defeated units leave orders immediately. Their silhouettes fall for 0.8 seconds in live sight only. The existing faction art folds into the saved ruin over 0.6 seconds, with brief procedural flames and smoke at the edges. No new external assets. Staged Chromium review at 844×390 covered a guard, rider, archer and level-three cottage. The realm tests cover hidden casualties, cleanup, wall clearance and paid rebuilding after reload. The projectile test now sets the clock to full night and checks the computed darkness.

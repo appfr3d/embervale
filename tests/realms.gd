@@ -146,6 +146,29 @@ func combat()->void:
 	War.advance(s,e)
 	check(e.units[ids[0]].hp==46,"no splash through a corner")
 
+func casualties()->void:
+	var view:=preload("res://ui/world.gd").new()
+	var s:=view.sim
+	s.start_war(1,2)
+	var e:Sim=s.rival
+	var id:=e.next_id
+	e.spawn(SITE,"Guard")
+	War.hit(s,e,Vector2(SITE),id,999,"Ram")
+	check(not e.units.has(id) and id not in e.troops(),"fallen guard removed from orders")
+	var loss:Array=e.casualties[0]
+	check(view.loss_visible(loss,s.ticks+4),"visible fall")
+	s.map.visible.erase(SITE)
+	check(not view.loss_visible(loss,s.ticks+4),"fog hides a fall")
+	s.refresh()
+	check(not view.loss_visible(loss,s.ticks+16),"fall expires")
+	check(not Save.pack(e).has("casualties"),"no bodies in saves")
+	War.neutral_hit(e,e.units.values()[0],Vector2(SITE),999)
+	check(e.casualties.size()==2,"wildlife attack")
+	e.ticks+=16
+	War.advance(e,s)
+	check(e.casualties.is_empty(),"old casualty records removed")
+	view.free()
+
 func _init()->void:
 	for realm in [1,2]:
 		for i in [0,1,6,8,22,23,24,25,26,27,28,29,30,87,88]+range(48,80)+range(80,87)+range(92,108):
@@ -153,6 +176,7 @@ func _init()->void:
 			var frame:=Game.frame_id(i,realm)
 			var box:=Game.region(frame)
 			check(frame>=1000 and box.has_area() and Rect2i(Vector2i.ZERO,Game.REALMS.get_size()).encloses(box),"sprite %d / %d"%[realm,i])
+	casualties()
 	rebuild()
 	overview()
 	combat()

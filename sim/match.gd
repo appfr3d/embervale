@@ -129,6 +129,7 @@ func fortify(ids:Array,cells:Array)->String:
 	return "Wall started"
 
 var impacts:Array=[]
+var casualties:Array=[] # Recent losses only. Like impacts, omitted from saves.
 var memory:={}
 var kills:=0
 var losses:=0
