@@ -25,3 +25,7 @@ Original OpenAI image generations for Embervale supplied art/bastion_source.png 
 
 ## Player colours
 In online and four- or five-player games, blue, red, violet, green and gold identify players independently of their realm. Keep the original architecture, faces, hair, tools and armour. Recolour the shaded cloth using a single aligned grayscale overlay for each original pose. The coverage is estimated from hue and saturation, so check edge pixels whenever costume artwork changes. Run `godot --headless -s scripts/livery.gd` after refreshing sprites.png or realms.png, then reimport. The generated art/livery.png mask uses the existing original Embervale atlases and adds no third-party content.
+
+## Work and combat sounds
+
+The effects in ui/cues.gd are original procedural sounds written for Embervale. Each waveform uses only oscillators and seeded noise. No sampled material, external audio library, paid generation or third-party asset license is involved. The score and effects have separate controls. The horn has a dedicated player and interrupts ordinary work sounds. Group nearby attacks by cue and keep pitch variations local to the listener.

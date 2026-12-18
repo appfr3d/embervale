@@ -152,7 +152,7 @@ static func defend(root:RefCounted,teams:Array,c:Dictionary)->void:
 			u.cool=side.ROLES[u.role].delay
 			c.hp-=STRIKES[u.role]
 			c.quiet=0
-			side.impacts.append([side.ticks,u.pos,Vector2(c.fort)])
+			side.impacts.append([side.ticks,u.pos,Vector2(c.fort),u.role])
 			if c.hp<=0:
 				breach(root,teams,c)
 				return
