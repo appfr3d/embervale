@@ -4,6 +4,9 @@
 
 A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against up to four rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
 
+## Respond to a raid
+Tap **Hall under attack** to jump home without losing your selection. The red banner and minimap ring stay visible for four game seconds after the latest hit. During a Crown theft, tap the red Crown countdown to jump to the contested door. Both warnings work with sound muted.
+
 ## Nightfall and the Crown
 Every five game minutes the valley passes through daylight, dusk, night and dawn. Dusk starts at 3:00. Watchtowers retain nine cells of sight at night, compared with three for a cottage or farm. Station an archer to cover the approach. Moonwolves stalk the forest edges at night in military matches. Tap the clock for sight ranges.
 

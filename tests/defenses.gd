@@ -9,7 +9,37 @@ func check(ok:bool,what:String)->void:
 		failures+=1
 		printerr("FAILED ",what)
 
+func warnings()->void:
+	var s:=Sim.new(73)
+	s.start_war(0,1)
+	s.human_seats=2
+	s.step() # A hit on tick one used to be discarded.
+	var worker:Dictionary=s.units[1]
+	worker.job="Deliver"
+	worker.returning=true
+	worker.kind=0
+	worker.load=10
+	var enemy:=s.rival
+	enemy.spawn(s.home+Vector2i(2,0),"Ram")
+	enemy.refresh()
+	War.attack(enemy,s,[enemy.next_id-1],s.home)
+	s.step()
+	check(s.event=="+10 Timber" and s.hall_warning,"delivery and Hall strike in one tick")
+	check(not enemy.hall_warning,"warning belongs only to victim")
+	var first:=s.hall_warning_until
+	check(not s.map.visible.has(enemy.home),"distant source hidden")
+	War.hit(enemy,s,Vector2(enemy.home),s.home,1)
+	check(s.hall_warning_until>first and not s.map.visible.has(enemy.home) and not s.memory.has(enemy.home),"repeat hit extends warning without revealing source")
+	check(Save.save(s,"alert_test"),"save ongoing attack")
+	var restored:=Save.load_slot("alert_test")
+	check(restored.hall_warning_until==s.hall_warning_until,"restore warning deadline")
+	var fixture:=ProjectSettings.globalize_path("res://build/alert.save")
+	check(DirAccess.copy_absolute(ProjectSettings.globalize_path("user://alert_test"),fixture)==OK,"web alert fixture")
+	for i in Sim.HALL_WARNING_TICKS: s.economy()
+	check(not s.hall_warning,"quiet Hall clears")
+
 func _init()->void:
+	warnings()
 	var s:=Sim.new(73)
 	s.start_war(2,1)
 	var tower:=Vector2i(22,17)

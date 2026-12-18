@@ -207,7 +207,6 @@ static func steal(teams:Array,c:Dictionary)->bool:
 	if c.get("thief",-1)!=thief.seat: c.raid=0
 	c.thief=thief.seat
 	c.raid=c.get("raid",0)+1
-	if c.raid==1: announce(teams,"Crown under threat • guard the Hall")
 	if c.raid<160: return false
 	var former:RefCounted=teams[c.owner]
 	c.raid=0

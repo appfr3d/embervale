@@ -25,6 +25,8 @@ var zone:=""
 var elapsed:=0.
 var audio:=AudioStreamPlayer.new()
 var sounds:={}
+var hall_alarm:=false
+var theft_alarm:=false
 var touch_screen:=false
 var suspended:=false
 var redraw_needed:=true
@@ -306,10 +308,16 @@ func _process(delta:float)->void:
 					if sim.map.visible.has(sim.rival.home) and lead.distance_to(sim.rival.home)<7: lead=Vector2(sim.rival.home)
 					camera=camera.lerp(project(lead),minf(delta*7,1.))
 			blend=elapsed*20
+		var new_alarm:=(sim.hall_warning and not hall_alarm) or (sim.theft_warning and not theft_alarm)
+		if hall_alarm!=sim.hall_warning or theft_alarm!=sim.theft_warning:
+			hall_alarm=sim.hall_warning
+			theft_alarm=sim.theft_warning
+			refresh_hud=true
+			if new_alarm and not demo: chime(220)
 		if sim.event:
 			refresh_hud=true
 			hud.say(sim.event)
-			if not demo: chime(880 if sim.won else 660)
+			if not demo and not new_alarm: chime(880 if sim.won else 660)
 			sim.event=""
 	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
 		hud.demolition=""
@@ -337,6 +345,8 @@ func navigate(p:Vector2)->void:
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
+	hall_alarm=false
+	theft_alarm=false
 	new_pending=false
 	pending_delta=0.
 	frame_budget=0.
@@ -461,9 +471,13 @@ func command(key:String)->void:
 		"time": hud.say("Night sight • towers 9, Halls 6+, troops 3–6")
 		"show_crown": hud.crown_open=true
 		"back_crown": hud.crown_open=false
+		"hall_alarm":
+			camera=project(sim.home)-Vector2(0,43)
 		"beacon":
 			camera=project(sim.crown.pos)-Vector2(0,43)
-			if sim.crown.hp:
+			if sim.theft_warning:
+				hud.say("Contest the door with a ground fighter")
+			elif sim.crown.hp:
 				if selected.size() and selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
 					hud.say("Bastion ignores scouts • only fighters can claim the Crown")
 				else: hud.say("Follow the outer road to pass • tap the Bastion to attack")

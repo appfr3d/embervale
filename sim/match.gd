@@ -207,6 +207,13 @@ var ticks:=0
 var won:=false
 var sight_version:=0
 var event: String=""
+# Keep only a deadline on the victim. An alarm never needs attacker data.
+const HALL_WARNING_TICKS:=80
+var hall_warning_until:=0
+var hall_warning:bool:
+	get: return ticks<hall_warning_until and not eliminated and result==""
+var theft_warning:bool:
+	get: return crown.get("raid",0)>0 and result==""
 const STAGES={"Hall":[22,23,24,0],"Cottage":[25,1,26,27],"Farm":[28,6,29,30]}
 const UPGRADE_TIME:=160
 var levels:={Valley.HOME:1}
