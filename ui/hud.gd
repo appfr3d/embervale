@@ -12,6 +12,8 @@ const NAVY:=Color("272527")
 const BUTTON:=Color("523422")
 var game:World
 var zones:Dictionary={}
+var choices:Array=[]
+var choice_page:=0
 var chart:Rect2
 var font:=ThemeDB.fallback_font
 var toast:=""
@@ -126,9 +128,29 @@ func warning_ring(at:Vector2)->void:
 	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
 	Marks.disc(self,at,12,GOLD,1.,1.)
 
+func target_panel()->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.5))
+	var count:=mini(4,choices.size()-choice_page)
+	var w:=minf(314.,size.x-20.)
+	var h:=60.+count*49.
+	var at:=((size-Vector2(w,h))*.5).round()
+	frame(Rect2(at,Vector2(w,h)))
+	label("Choose target",at.x+10,at.y+27,w-(175 if choices.size()>4 else 110),18,GOLD)
+	button("dismiss_pick",Rect2(at+Vector2(w-92,8),Vector2(83,38)),"Cancel")
+	for i in count:
+		var n:=choice_page+i
+		var item:Array=choices[n]
+		var row:=Rect2(at+Vector2(10,49+i*49),Vector2(w-20,44))
+		var p:Vector2i=item[1]
+		button("pick:"+str(n),row,item[0],"Cell %d, %d"%[p.x,p.y],i==0)
+	if choices.size()>4:
+		button("more_picks",Rect2(at+Vector2(w-158,8),Vector2(62,38)),"Next")
+
 func action(p:Vector2)->String:
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
+	if choices: return "dismiss_pick"
 	return "block" if (game.editing and game.get("editor").panel) or menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
 
 func _draw()->void:
@@ -450,6 +472,9 @@ func _draw()->void:
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
+	if choices:
+		target_panel()
+		return
 	if demolition:
 		demolition_dialog(s,point)
 		return

@@ -71,6 +71,7 @@ Tap the flagged timber hall and train two stewards for 30 food each. Deliver at 
 
 ## Controls
 * Tap or click a steward, then tap a destination or resource. Right-click also orders. Double-tap for nearby units of the same type. With any recruiting building selected, tap open land to set its rally point. A blue flag marks the destination when you select that building. Tap the lower Hall entrance to select it. Tapping where its roof overlaps a rear building selects the rear building and fades the Hall.
+* Hold a finger or the left mouse button still for half a second, then release to choose a target. Pick the steward behind a roof or the building itself. Cancel or tap outside the list to dismiss it.
 * Drag to pan, pinch or scroll to zoom. Tap or drag on the minimap. Use Select then drag a rectangle, or Shift-drag. Shift-click toggles selection. Ctrl + number stores a group. Number recalls it.
 * Arrows pan. H jumps home. I cycles idle workers. F plans a farm. B opens construction in conquest or plans a peaceful cottage. D sends cargo home. Space pauses while keeping orders open. Escape cancels placement or opens the menu. F3 shows paths, obstacles and counters.
 * On touch devices leaving the game requests a pause and autosave. Use **Resume** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every 15 game seconds on touch devices and every 60 game seconds elsewhere. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
