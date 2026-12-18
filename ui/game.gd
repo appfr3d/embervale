@@ -763,7 +763,7 @@ func tap(point:Vector2,right:=false)->void:
 	if online or sim.order(selected,job,p):
 		cursor=p
 		marker=1.
-		cues.play("order")
+		if not mixer.muted: cues.play("order")
 	else: hud.say("No clear route")
 
 func adjust_mix(point:Vector2)->void:
