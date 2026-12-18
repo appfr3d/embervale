@@ -91,17 +91,17 @@ func rebuild()->void:
 	g.sim=old
 	g.focus=SITE
 	g.rubble_focus=true
-	g.hud.muted=true
+	g.mixer.muted=true
 	g.command("clear")
 	check(old.fell.is_empty() and old.bank[0]==70,"free clearance")
 	g.hud.free()
-	g.audio.free()
+	g.mixer.free()
 	g.free()
 
 func overview()->void:
 	for won in [false,true]:
 		var g:=Game.new()
-		g.hud.muted=true
+		g.mixer.muted=true
 		var s:=g.sim
 		s.start_war(0,2)
 		g.refresh_fog()
@@ -121,7 +121,7 @@ func overview()->void:
 		g.refresh_fog()
 		check(not g.overview and not g.visible_at(War.KEEP),"fog reset")
 		g.hud.free()
-		g.audio.free()
+		g.mixer.free()
 		g.free()
 
 func combat()->void:

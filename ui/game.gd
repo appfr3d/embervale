@@ -23,7 +23,7 @@ var origin:=Vector2.ZERO
 var last:=Vector2.ZERO
 var zone:=""
 var elapsed:=0.
-var audio:=AudioStreamPlayer.new()
+var mixer:=preload("res://ui/mixer.gd").new()
 var sounds:={}
 var hall_alarm:=false
 var theft_alarm:=false
@@ -172,7 +172,8 @@ func _ready()->void:
 		OS.low_processor_usage_mode=true
 	super()
 	settings.load("user://preferences.cfg")
-	hud.muted=settings.get_value("game","muted",false)
+	add_child(mixer)
+	mixer.restore(settings)
 	slot=settings.get_value("game","slot",1)
 	var layer:=CanvasLayer.new()
 	add_child(layer)
@@ -192,7 +193,6 @@ func _ready()->void:
 		rooms=JavaScriptBridge.get_interface("EmberRooms")
 		if rooms and rooms.invited(): lobby()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(audio)
 	update_view(0)
 
 
@@ -203,7 +203,7 @@ func preview_realm()->void:
 	sim.refresh()
 
 func persist()->void:
-	settings.set_value("game","muted",hud.muted)
+	mixer.store(settings)
 	settings.set_value("game","slot",slot)
 	settings.set_value("game","realm",hud.faction)
 	settings.set_value("game","foe",hud.opponent)
@@ -214,7 +214,8 @@ func persist()->void:
 	settings.save("user://preferences.cfg")
 
 func chime(hz:int)->void:
-	if hud.muted: return
+	if mixer.muted: return
+	var audio:=mixer.effects
 	if sounds.has(hz):
 		audio.stream=sounds[hz]
 		audio.play()
@@ -362,6 +363,7 @@ func reset(s:Sim)->void:
 	camera=project(sim.home)
 	revision=-1
 	hud.menu=false
+	hud.mixing=false
 	hud.paused=false
 	groups.clear()
 	elapsed=0
@@ -527,6 +529,7 @@ func command(key:String)->void:
 			hud.say("Train an explorer at your hall")
 		"menu","resume","cancelmenu":
 			new_pending=false
+			hud.mixing=false
 			hud.menu=not hud.menu
 		"pause": hud.paused=not hud.paused
 		"speed": hud.speed=1 if hud.speed==4 else hud.speed*2
@@ -551,7 +554,12 @@ func command(key:String)->void:
 				new_pending=true
 
 		"sound":
-			hud.muted=not hud.muted
+			hud.mixing=true
+		"mix_done":
+			hud.mixing=false
+		"mute":
+			mixer.muted=not mixer.muted
+			mixer.apply_mute()
 			persist()
 		"debug":
 			debug=not debug
@@ -751,15 +759,24 @@ func tap(point:Vector2,right:=false)->void:
 		chime(392)
 	else: hud.say("No clear route")
 
+func adjust_mix(point:Vector2)->void:
+	var track:Rect2=hud.zones[zone]
+	mixer.set_level(int(zone[-1]),roundi(100.*(point.x-track.position.x)/track.size.x))
+	hud.queue_redraw()
+
 func begin(point:Vector2)->void:
 	origin=point
 	last=point
 	dragged=false
 	zone=hud.action(point)
 	boxing=not editing and zone=="" and (hud.box_mode or Input.is_key_pressed(KEY_SHIFT))
-	if zone=="map": navigate(point)
+	if zone.begins_with("level:"): adjust_mix(point)
+	elif zone=="map": navigate(point)
 
 func drag(point:Vector2)->void:
+	if zone.begins_with("level:") and hud.zones.has(zone):
+		adjust_mix(point)
+		return
 	if point.distance_to(origin)>7: dragged=true
 	if dragged and not boxing:
 		if editing and zone=="" and editor.tool:
@@ -772,6 +789,10 @@ func drag(point:Vector2)->void:
 	last=point
 
 func finish(point:Vector2,right:=false)->void:
+	if zone.begins_with("level:"):
+		persist()
+		chime(493)
+		return
 	if editing:
 		if zone=="" and editor.tool: editor.paint(point)
 		editor.end_stroke()
@@ -849,7 +870,8 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_ENTER: command("royal" if hud.crown_open else "start")
 			return
 		if e.keycode==KEY_ESCAPE:
-			if hud.palette:
+			if hud.mixing: command("mix_done")
+			elif hud.palette:
 				hud.palette=false
 				return
 			if placing: placing=false

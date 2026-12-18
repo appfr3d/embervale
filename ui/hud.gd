@@ -1,4 +1,5 @@
 extends Control
+const Mixer=preload("res://ui/mixer.gd")
 const World=preload("res://ui/world.gd")
 const Marks=World.Marks
 const Sim=World.Sim
@@ -36,7 +37,7 @@ const STONE:=Color("211a1b")
 const OAK:=Color("503324")
 var speed:=1
 var paused:=false
-var muted:=false
+var mixing:=false
 var styles:Dictionary={}
 var box:=Rect2()
 var box_mode:=false
@@ -451,6 +452,9 @@ func _draw()->void:
 		x=(w-side)/2
 		y=h/2-157
 		frame(Rect2(x,y,side,314))
+		if mixing:
+			mix_panel(x,y,side)
+			return
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
 		label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-30,43),"Resume", "",true)
@@ -466,15 +470,32 @@ func _draw()->void:
 				var i:int=team.seat
 				var who:String=names[i] if i<names.size() else "NPC"
 				label(("%s  •  %s"%[who,team.banner()])+("  ×" if team.eliminated else "  (you)" if team==s else ""),x+14,y+165+i*18,side-28,14,team.side_color)
-			button("sound",Rect2(x+15,y+250,(side-35)/2,47),"Sound off" if muted else "Sound on")
+			button("sound",Rect2(x+15,y+250,(side-35)/2,47),"Audio")
 			var exit_text:="End for all" if s.seat==0 else "Leave match"
 			button("new",Rect2(x+20+(side-35)/2,y+250,(side-35)/2,47),"Confirm exit" if game.get("new_pending") else exit_text)
 			return
 		for i in 8:
 			var key:String=["save","load","sound","debug","new","help","auto","slot"][i]
-			var text:String=["Save","Load","Sound off" if muted else "Sound on","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
+			var text:String=["Save","Load","Audio","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
 			button(key,Rect2(x+15+(i%2)*(side-25)/2,y+124+(i/2)*46,(side-35)/2,42),text)
 
+
+func mix_panel(x:float,y:float,width:float)->void:
+	var mix:Mixer=game.get("mixer")
+	label("Audio",x,y+32,width,24,GOLD)
+	for i in mix.CHANNELS.size():
+		var row:=y+77+i*48
+		var track:=Rect2(x+106,row-21,width-180,42)
+		zones["level:"+str(i)]=track
+		var fill:float=track.size.x*mix.levels[i]/100.
+		label(mix.CHANNELS[i],x+12,row,86,16,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+		draw_rect(Rect2(track.position.x,row-3,track.size.x,6),Color("544536"))
+		draw_rect(Rect2(track.position.x,row-3,fill,6),GOLD)
+		Marks.disc(self,Vector2(track.position.x+fill,row),10,Color("78451f"))
+		Marks.disc(self,Vector2(track.position.x+fill,row),7,GOLD)
+		label(str(mix.levels[i])+"%",track.end.x+9,row,60,15,TEXT)
+	button("mute",Rect2(x+15,y+250,(width-35)/2,47),"Unmute all" if mix.muted else "Mute all")
+	button("mix_done",Rect2(x+20+(width-35)/2,y+250,(width-35)/2,47),"Done","",true)
 
 func demolition_dialog(s:Sim,point:Vector2i)->void:
 	zones.clear()

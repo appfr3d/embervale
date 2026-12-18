@@ -124,7 +124,7 @@ func sorties()->void:
 func selection()->void:
 	var g:=Game.new()
 	var s:=g.sim
-	g.hud.muted=true
+	g.mixer.muted=true
 	g.screen=Vector2(1180,760)
 	var p:=Vector2i(22,18)
 	var tree:=p+Vector2i.ONE
@@ -142,7 +142,7 @@ func selection()->void:
 	g.tap((g.project(tree)-g.camera)*g.zoom+g.screen/2)
 	check(s.units[1].job=="Gather" and s.units[1].goal==tree,"tree root still selectable")
 	g.hud.free()
-	g.audio.free()
+	g.mixer.free()
 	g.free()
 
 func _init()->void:

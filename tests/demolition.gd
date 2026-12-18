@@ -82,7 +82,7 @@ func construction()->void:
 
 func controls()->void:
 	var g:=Game.new()
-	g.hud.muted=true
+	g.mixer.muted=true
 	var s:=g.sim
 	build(s,"Farm")
 	g.choose([],s.home)
@@ -106,7 +106,7 @@ func controls()->void:
 	g.command("confirm_demolition")
 	check(g.focus==Sim.NONE and not s.map.sites.has(SITE),"settlement removal and deselect")
 	g.hud.free()
-	g.audio.free()
+	g.mixer.free()
 	g.free()
 
 func multiplayer()->void:
