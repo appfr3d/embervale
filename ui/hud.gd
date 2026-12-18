@@ -348,7 +348,10 @@ func _draw()->void:
 			for u in foe.units.values():
 				if u.job!="Garrison" and s.map.visible.has(foe.cell(u)): map_mark(origin+u.pos*f,foe,foe.side_color)
 		var military_row:=row+top+8 if portrait else y
-		if not watching: button("army",Rect2(w-pad-94,military_row,94,44),"Army %d"%s.troops(false).size())
+		if not watching:
+			var army_button:=Rect2(w-pad-94,military_row,94,44)
+			if game.get("previous_army"): button("back_army",army_button,"Back","Army")
+			else: button("army",army_button,"Army %d"%s.troops(false).size())
 		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
@@ -380,9 +383,11 @@ func _draw()->void:
 	var face:=s.art_at(s.home)
 	var cmds:Array=[]
 	var point:=game.focus
-	var idle:=0
-	for u in s.units.values():
-		if u.job=="Idle" and u.role=="Steward": idle+=1
+	var idle:=s.free_workers().size()
+	if not watching and not s.eliminated:
+		var anchor_y:=row+top+(8. if portrait else 7.)
+		if not s.opponents.is_empty(): anchor_y+=102
+		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle %d"%idle,"",idle>0)
 	if game.placing:
 		title="New "+game.blueprint
 		status="Drag a line" if game.blueprint=="Wall" else "Tap a clear site"

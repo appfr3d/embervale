@@ -178,6 +178,16 @@ func troops(include_scouts:bool=true)->Array:
 func workers()->Array:
 	return units.keys().filter(func(id:int)->bool:return units[id].role=="Steward")
 
+func free_workers()->Array[int]:
+	var ids:Array[int]=[]
+	if eliminated or result!="": return ids
+	for u in units.values():
+		if u.role!="Steward" or u.job!="Idle" or u.returning or u.load>0: continue
+		if u.has("defense") or targets.has(u.id) or not u.route.is_empty(): continue
+		if lines.has(u.id) and not lines[u.id].is_empty(): continue
+		ids.append(u.id)
+	return ids
+
 func hall_hp()->int:
 	return roundi((950+160*(levels.get(home,1)-1))*realm().armor)
 
