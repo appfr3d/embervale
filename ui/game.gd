@@ -24,6 +24,7 @@ var last:=Vector2.ZERO
 var zone:=""
 var elapsed:=0.
 var mixer:=preload("res://ui/mixer.gd").new()
+var score:=preload("res://ui/score.gd").new()
 var sounds:={}
 var cues:=preload("res://ui/cues.gd").new()
 var hall_alarm:=false
@@ -176,6 +177,8 @@ func _ready()->void:
 	add_child(mixer)
 	mixer.restore(settings)
 	cues.setup(mixer)
+	score.setup(mixer)
+	if not OS.has_feature("web") and DisplayServer.get_name()!="headless": score.unlock()
 	slot=settings.get_value("game","slot",1)
 	var layer:=CanvasLayer.new()
 	add_child(layer)
@@ -253,6 +256,7 @@ func _notification(what:int)->void:
 func _process(delta:float)->void:
 	if suspended: return
 	cues.clock+=delta
+	score.advance(sim,hud.setup or editing or waiting,cues.danger_until>cues.clock,inverse(camera),delta)
 	if editing:
 		var showing:=hud.timeout>0
 		hud.timeout=maxf(hud.timeout-delta,0.)
@@ -821,6 +825,8 @@ func finish(point:Vector2,right:=false)->void:
 		elif hud.action(point)==zone: command(zone)
 
 func _input(e:InputEvent)->void:
+	if not score.unlocked and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
+		score.unlock()
 	if waiting: return
 	redraw_needed=true
 	if e is InputEventScreenTouch:

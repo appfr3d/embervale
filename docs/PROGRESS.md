@@ -47,3 +47,7 @@ Menu → Audio controls music, ambience, effects and voices. Settings migrate th
 
 ## Sound effects
 Orders, deliveries, axe work, construction, archery, melee, rams and attack warnings have distinct synthesized cues. During the local Chromium raid check, the sampled peak was 0.154 at default levels and 0 after master mute. This is a short desktop browser sample, not a hardware loudness assessment.
+
+## Dusk and adaptive ambience
+
+The menu, day, night, combat, Crown and final-minute arrangements share a melody. Victory and defeat resolve it differently. On Web the first interaction starts the mix. The uncompressed Web pack grew from 8,996,500 to 10,589,980 bytes (1.52 MiB). The mix runs one or two music streams plus three ambience streams. A desktop headless simulation of 12,000 score updates took 0.32 seconds including frame waits, excluding real-time device decoding costs. Offline peak was 0.235 for the two-cycle arrangement. Ear checks on physical devices remain open.
