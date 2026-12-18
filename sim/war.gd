@@ -57,14 +57,53 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 		s.idle(s.units[id])
 		s.targets[id]=key
 
+# Expand from the clicked ground cell through legal steps. A nearby tile
+# across a wall must not send a squad on a separate route around it.
+static func arrivals(s:RefCounted,ids:Array,goal:Vector2i)->Array[Vector2i]:
+	var spots:Array[Vector2i]=[]
+	if ids.size()<2 or not s.map.bounds.has_point(goal) or s.map.blocked(goal): return spots
+	var count:=0
+	for id in ids:
+		if s.units.has(id) and s.units[id].role!="Steward" and s.units[id].job!="Garrison": count+=1
+	if count<2: return spots
+	spots.append(goal)
+	var seen:={goal:true}
+	var i:=0
+	while i<spots.size() and spots.size()<count:
+		var p:=spots[i]
+		i+=1
+		for d:Vector2i in [Vector2i.UP,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN,Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i.ONE]:
+			var q:=p+d
+			if seen.has(q) or not s.map.bounds.has_point(q) or not s.map.can_step(p,q): continue
+			seen[q]=true
+			spots.append(q)
+			if spots.size()==count: break
+	return spots
+
+# Queue only while sharing a route. Yield to the closest traveller at a
+# merge, then break exact ties by stable ID. Never push a unit off its path.
+static func pace(u:Dictionary,dest:Vector2,others:Array)->float:
+	var distance:float=u.pos.distance_to(dest)
+	var factor:=1.
+	for v in others:
+		if v.id==u.id: continue
+		var gap:float=u.pos.distance_squared_to(v.pos)
+		if gap>.64: continue
+		var ahead:float=v.pos.distance_to(dest)
+		if ahead>distance or (ahead==distance and v.id>u.id): continue
+		factor=minf(factor,clampf((sqrt(gap)-.46)*3.,.12,1.))
+	return factor
+
 static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 	var n:=0
+	var spots:=arrivals(s,ids,goal)
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		var u:Dictionary=s.units[id]
 		u.erase("defense")
 		s.targets.erase(id)
 		var end:=goal+Vector2i(n%3-1,n/3) if ids.size()>1 else goal
+		if not spots.is_empty() and u.role!="Steward": end=spots.pop_front()
 		var path:Array=s.map.route(s.cell(u),end,0)
 		if path.is_empty(): path=s.map.route(s.cell(u),goal,2)
 		if path.is_empty(): path=s.map.partial(s.cell(u),goal)

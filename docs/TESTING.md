@@ -109,3 +109,15 @@ Run `python3 scripts/sound_web.py http://127.0.0.1:3000/` after the raid fixture
 ## Score
 
 Run `python3 scripts/check_score.py` with FFmpeg, libmp3lame and NumPy to inspect the decoded loop boundaries and produce build/Valley.mp3 and build/two-cycles.mp3. The latter is a 10-minute offline test arrangement with two day cycles and an interrupted Crown finale. Listen for seams, transitions and fatigue in addition to the peak and RMS checks. The separate headless test advances the real score selector for 12,000 ticks and checks result and theft transitions. These are independent of phone speaker and hardware performance testing.
+
+## Army spacing
+
+Run `godot --headless -s tests/spacing.gd`. To compare with commit 195477b, copy the same test into a separate checkout at that revision and add `-- baseline`. The trial clears props from the test patch, preserves the River Valley ford in the ford case and supplies a controlled barrier for the gate. It counts extra units sharing a rounded cell each tick for 250 ticks, including after arrival. Clear time is the tick the last unit crosses the reference row. A unit over three cells from the goal at the end counts as stuck.
+
+| Seed 73 | Clear tick before / after | Shared cell counts | Unique arrivals | Stuck | Mean µs per economy tick before / after |
+| --- | --- | --- | --- | --- | --- |
+| Gate | 71 / 82 | 1524 / 236 | 1 / 9 | 0 / 0 | 52 / 94 |
+| Ford | 67 / 67 | 1398 / 119 | 1 / 9 | 0 / 0 | 53 / 64 |
+| Hall | 67 / 67 | 1401 / 66 | 1 / 9 | 0 / 0 | 58 / 65 |
+
+Costs are medians of three desktop runs, excluding drawing and initial path planning. The separate march case checks a working gate, denied hostile entry, a loaded steward, a save mid-crossing and host and guest simulation checksums.
