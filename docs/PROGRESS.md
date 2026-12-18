@@ -51,3 +51,7 @@ Orders, deliveries, axe work, construction, archery, melee, rams and attack warn
 ## Dusk and adaptive ambience
 
 The menu, day, night, combat, Crown and final-minute arrangements share a melody. Victory and defeat resolve it differently. On Web the first interaction starts the mix. The uncompressed Web pack grew from 8,996,500 to 10,589,980 bytes (1.52 MiB). The mix runs one or two music streams plus three ambience streams. A desktop headless simulation of 12,000 score updates took 0.32 seconds including frame waits, excluding real-time device decoding costs. Offline peak was 0.235 for the two-cycle arrangement. Ear checks on physical devices remain open.
+
+## Projectile feedback
+
+Arrows mark the hit immediately and leave a shrinking trail. Rams strike with a larger expanding ring. The renderer uses the original positions and checks current sight along the path. A rider test compares match checksums after moving and removing the target with effects retained or discarded. A 40-second local Chromium raid at 844×390 held steady at 39 WebGL buffers and 12 vertex arrays. Physical phone readability is unverified.

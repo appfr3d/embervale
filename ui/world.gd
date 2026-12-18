@@ -23,6 +23,7 @@ static func frame_id(i:int,realm:int)->int:
 static func region(i:int)->Rect2i:
 	return FRAMES[i] if i>=1000 else CELLS[i]
 
+const Strike=preload("res://ui/strike.gd")
 const Marks=preload("res://ui/marks.gd")
 const Motion=preload("res://ui/motion.gd")
 const RISE:=18.0
@@ -534,13 +535,11 @@ func _draw()->void:
 	for side in sim.sides():
 		if side==null: continue
 		for effect in side.impacts:
-			if not visible_at(Vector2i(effect[1].round())) or not visible_at(Vector2i(effect[2].round())): continue
-			var t:=clampf((time-effect[0])/8.,0.,1.)
 			var start:=project(effect[1])-Vector2(0,20)
 			var end:=project(effect[2])-Vector2(0,16)
-			var dot:=start.lerp(end,t)-Vector2(0,sin(t*PI)*16)
-			if start.distance_to(end)>63: draw_line(dot,dot+start.direction_to(end)*9,GOLD,2.)
-			Motion.sparkle(self,end,1.-absf(t-.65)*3.)
+			if not view.has_point(end) and not view.has_point(start): continue
+			if not overview and not Strike.revealed(effect,sim.map.visible): continue
+			Strike.paint(self,effect,start,end,time-effect[0],zoom)
 	if not sim.opponents.is_empty() and not overview:
 		for p in sim.memory:
 			if visible_at(p) or not view.has_point(project(p)): continue
