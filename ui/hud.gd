@@ -135,7 +135,8 @@ func group_panel(s:Sim)->void:
 	var w:=minf(420.,size.x-16.)
 	var at:=((size-Vector2(w,298.))*.5).round()
 	frame(Rect2(at,Vector2(w,298.)))
-	label("Army groups",at.x+12,at.y+29,w-113,20,GOLD)
+	label("Groups",at.x+8,at.y+29,w-211,19,GOLD)
+	button("form",Rect2(at+Vector2(w-196,10),Vector2(96,40)),"Formation")
 	button("close_groups",Rect2(at+Vector2(w-94,10),Vector2(84,40)),"Close")
 	var actions:=["Recall","Center","Assign","Clear"]
 	var step:=(w-14.)/4.
@@ -417,7 +418,12 @@ func _draw()->void:
 		var anchor_y:=row+top+(8. if portrait else 7.)
 		if not s.opponents.is_empty(): anchor_y+=102
 		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle %d"%idle,"",idle>0)
-	if game.placing:
+	if game.formation!="":
+		title="Formation"
+		status="Tap ground" if game.places.is_empty() else "%d positions"%game.places.size()
+		face=69
+		cmds=[["shape",game.formation,"Shape"],["rotate","Turn","90°"],["deploy","Move","Confirm"],["cancel_form","Cancel",""]]
+	elif game.placing:
 		title="New "+game.blueprint
 		status="Drag a line" if game.blueprint=="Wall" else "Tap a clear site"
 		if game.blueprint=="Gate": status="Tap a wall or clear site"

@@ -342,20 +342,35 @@ func _process(delta:float)->void:
 	if sim.result!="" or sim.eliminated:
 		hud.choices=[]
 		hud.group_mode=""
+		clear_formation()
 	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
 		hud.demolition=""
 		refresh_hud=true
+	var prior_size:=selected.size()
 	for i in range(selected.size()-1,-1,-1):
 		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison":
 			selected.remove_at(i)
 			refresh_hud=true
+	if formation!="" and prior_size!=selected.size():
+		if selected.is_empty(): clear_formation()
+		else: preview_slots()
 	update_view(delta)
 	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
 	if refresh_hud:
 		hud_clock=0.
 		hud.queue_redraw()
 
+func clear_formation()->void:
+	formation=""
+	formation_goal=Sim.NONE
+	places.clear()
+
+func preview_slots()->void:
+	if formation_goal!=Sim.NONE:
+		places=Sim.Formation.slots(sim,selected,formation_goal,formation,facing,true)
+
 func choose(ids:Array,point:=Sim.NONE)->void:
+	clear_formation()
 	previous_army=[]
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
 	attack_move=false
@@ -420,6 +435,35 @@ func use_group(n:int,mode:String)->void:
 				camera=centre/selected.size()
 
 func command(key:String)->void:
+	if key=="form":
+		hud.group_mode=""
+		if Sim.Formation.soldiers(sim,selected).is_empty():
+			hud.say("Select soldiers first")
+			return
+		clear_formation()
+		placing=false
+		attack_move=false
+		formation="Line"
+		return
+	if key=="shape":
+		formation=Sim.Formation.STYLES[(Sim.Formation.STYLES.find(formation)+1)%3]
+		preview_slots()
+		return
+	if key=="rotate":
+		facing=(facing+1)%4
+		preview_slots()
+		return
+	if key=="deploy":
+		if places.is_empty():
+			hud.say("Tap the ground to preview")
+			return
+		if online: submit("formation",formation_goal,formation,facing)
+		else: hud.say(Sim.Formation.issue(sim,selected,formation_goal,formation,facing))
+		clear_formation()
+		return
+	if key=="cancel_form":
+		clear_formation()
+		return
 	if key=="groups":
 		hud.group_mode="Recall"
 		hud.queue_redraw()
@@ -803,6 +847,12 @@ func pick_at(local:Vector2,right:=false)->Variant:
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
 	if sim.result!="" or demo or sim.eliminated: return
+	if formation!="":
+		if sim.map.bounds.has_point(p):
+			if formation_goal==Sim.NONE: facing=Sim.Formation.heading(sim,selected,p)
+			formation_goal=p
+			preview_slots()
+		return
 	if placing:
 		if blueprint=="Wall": wall_line=sim.wall_cells(p,p)
 		elif blueprint=="Gate" and sim.structures.get(p)!="Wall":
@@ -963,7 +1013,7 @@ func finish(point:Vector2,right:=false)->void:
 	boxing=false
 	if not dragged:
 		if zone=="":
-			if not right and not placing and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
+			if not right and not placing and formation=="" and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
 				var options:=options_at((point-screen/2)/zoom+camera)
 				if not options.is_empty():
 					hud.choices=options
@@ -1043,7 +1093,8 @@ func _input(e:InputEvent)->void:
 			elif hud.palette:
 				hud.palette=false
 				return
-			if placing: placing=false
+			if formation!="": clear_formation()
+			elif placing: placing=false
 			else: command("menu")
 		elif not hud.menu and not hud.setup and not hud.palette:
 			match e.keycode:

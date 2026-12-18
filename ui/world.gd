@@ -43,6 +43,10 @@ const SKY:=Color("8aeaf6")
 var sim:=Sim.new()
 var selected:Array=[1]
 var focus:=Sim.NONE
+var formation:=""
+var formation_goal:=Sim.NONE
+var facing:=0
+var places:Dictionary={}
 var placing:=false
 var blueprint:="Farm"
 var candidate:=Sim.NONE
@@ -579,6 +583,20 @@ func _draw()->void:
 		ellipse(flag,9,SKY,2)
 		draw_rect(Rect2(flag-Vector2(1,27),Vector2(2,27)),INK)
 		Marks.convex(self,PackedVector2Array([flag+Vector2(1,-27),flag+Vector2(16,-22),flag+Vector2(1,-17)]),SKY)
+	if formation!="" and formation_goal!=Sim.NONE:
+		for id in places:
+			var slot:Vector2i=places[id]
+			if not sim.units.has(id): continue
+			var color:=GOLD if sim.units[id].role=="Archer" else SKY
+			if not visible_at(slot): color=Color(.7,.72,.78,.75)
+			diamond(slot,color)
+			ellipse(project(slot),7.,color,3.)
+		var center:=project(formation_goal)
+		var dir:=project(Sim.Formation.AXES[facing]).normalized()
+		var tip:=center+dir*26.
+		draw_line(center,tip,INK,6.)
+		draw_line(center,tip,GOLD,3.)
+		Marks.convex(self,PackedVector2Array([tip+dir*6,tip+dir.orthogonal()*6,tip-dir.orthogonal()*6]),GOLD)
 	if placing and blueprint=="Wall":
 		for p in wall_line:
 			diamond(p,GOLD if sim.valid(p,"Wall") else Color.RED)
