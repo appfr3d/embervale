@@ -11,6 +11,7 @@ const CAPACITY:=10
 const Roster=preload("res://sim/roster.gd")
 const BUILDINGS=Roster.BUILDINGS
 const ROLES=Roster.ROLES
+const Tactic=preload("res://sim/tactic.gd")
 const Formation=preload("res://sim/formation.gd")
 const War=preload("res://sim/war.gd")
 # Only the root owns the other realms. The duel and trio accessors
@@ -478,6 +479,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 		if job=="Deliver" and u.load==0: continue
 		if job=="Gather" and (not map.nodes.has(p) or not map.visible.has(p)): continue
 		if job=="Build" and not map.sites.has(p): continue
+		u.erase("tactic")
 		u.goal=spots.pop_front() if not spots.is_empty() and u.role!="Steward" else p
 		u.job=job
 		u.clock=0

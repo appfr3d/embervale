@@ -109,3 +109,5 @@ See [the shot-list guide](docs/CINEMA.md) for JSON camera keyframes, scripted re
 
 ## Project map
 Start with [game design](docs/GAME_DESIGN.md), [architecture](docs/ARCHITECTURE.md), [art direction](docs/ART_DIRECTION.md), [roadmap](docs/ROADMAP.md) and [progress](docs/PROGRESS.md).
+
+With troops selected, open **Groups → Orders**. **Patrol** takes two map taps and loops between them. **Guard** takes one position and posts troops beside a friendly gate. **Escort** follows a visible friendly unit until it dies, garrisons or leaves sight. If you pick the Crown bearer, losing the Crown ends the escort too. Troops fight within reach without pursuing. **Retreat** ignores combat until arrival or a blocked route. **Stop** or a replacement order cancels the assignment.
