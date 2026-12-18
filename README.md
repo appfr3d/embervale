@@ -71,6 +71,7 @@ Tap the flagged timber hall and train two stewards for 30 food each. Deliver at 
 
 ## Controls
 * Tap or click a steward, then tap a destination or resource. Right-click also orders. Double-tap for nearby units of the same type. With any recruiting building selected, tap open land to set its rally point. A blue flag marks the destination when you select that building. Tap the lower Hall entrance to select it. Tapping where its roof overlaps a rear building selects the rear building and fades the Hall.
+* Open the match menu and tap **Interface** to cycle through Compact, Standard and Large. The game remembers your preference and fits the controls around the screen edges. In shared-realm matches, seat order uses a circle, square, triangle, diamond and cross.
 * Hold a finger or the left mouse button still for half a second, then release to choose a target. Pick the steward behind a roof or the building itself. Cancel or tap outside the list to dismiss it.
 * Drag to pan, pinch or scroll to zoom. Tap or drag on the minimap. Use Select then drag a rectangle, or Shift-drag. Shift-click toggles selection. Ctrl + number stores a group. Number recalls it.
 * Arrows pan. H jumps home. I cycles idle workers. F plans a farm. B opens construction in conquest or plans a peaceful cottage. D sends cargo home. Space pauses while keeping orders open. Escape cancels placement or opens the menu. F3 shows paths, obstacles and counters.

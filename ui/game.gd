@@ -198,7 +198,9 @@ func _ready()->void:
 	if OS.has_feature("web"):
 		rooms=JavaScriptBridge.get_interface("EmberRooms")
 		if rooms and rooms.invited(): lobby()
-	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.scale_index=clampi(settings.get_value("game","hud_scale",1),0,2)
+	hud.layout()
+	get_viewport().size_changed.connect(hud.layout)
 	update_view(0)
 
 
@@ -210,6 +212,7 @@ func preview_realm()->void:
 
 func persist()->void:
 	mixer.store(settings)
+	settings.set_value("game","hud_scale",hud.scale_index)
 	settings.set_value("game","slot",slot)
 	settings.set_value("game","realm",hud.faction)
 	settings.set_value("game","foe",hud.opponent)
@@ -256,6 +259,7 @@ func _notification(what:int)->void:
 
 func _process(delta:float)->void:
 	if suspended: return
+	if hud.showing_match!=(not hud.setup and not editing): hud.layout()
 	cues.clock+=delta
 	score.advance(sim,hud.setup or editing or waiting,cues.danger_until>cues.clock,inverse(camera),delta)
 	if editing:
@@ -343,7 +347,7 @@ func _process(delta:float)->void:
 			selected.remove_at(i)
 			refresh_hud=true
 	update_view(delta)
-	hud.box=Rect2(origin,last-origin).abs() if boxing else Rect2()
+	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
 	if refresh_hud:
 		hud_clock=0.
 		hud.queue_redraw()
@@ -358,6 +362,7 @@ func choose(ids:Array,point:=Sim.NONE)->void:
 	candidate=Sim.NONE
 
 func navigate(p:Vector2)->void:
+	p=hud.to_panel(p)
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
@@ -387,6 +392,11 @@ func reset(s:Sim)->void:
 	resize()
 
 func command(key:String)->void:
+	if key=="hud_scale":
+		hud.scale_index=(hud.scale_index+1)%3
+		hud.layout()
+		persist()
+		return
 	if hud.choices:
 		if key=="more_picks":
 			hud.choice_page+=4
@@ -847,6 +857,7 @@ func tap(point:Vector2,right:=false)->void:
 	else: hud.say("No clear route")
 
 func adjust_mix(point:Vector2)->void:
+	point=hud.to_panel(point)
 	var track:Rect2=hud.zones[zone]
 	mixer.set_level(int(zone[-1]),roundi(100.*(point.x-track.position.x)/track.size.x))
 	hud.queue_redraw()

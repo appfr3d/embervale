@@ -71,3 +71,7 @@ Groups moving to open ground spread onto connected cells. At a gate or within fo
 ## Choosing crowded targets
 
 Hold for 420 ms and release to inspect overlapping friendly units, buildings, ruins and resources without issuing an order. The list shows unit IDs and grid cells. The occupied tower controls its sheltered archer. Quick taps prefer the nearest unit centre, with narrower tower and gate hit areas. Run scripts/picking_web.py after the suite to capture the Hall, archer tower, gate and unfinished wall beside timber. Reviewed all four in Chromium at 844×390 with mouse input and 390×844 with touch input.
+
+## Interface size and seat markers
+
+The match menu cycles through three saved sizes. The HUD limits enlargement to keep controls inside the available area. Minimap navigation, box selection and audio slider input use the same transform. Seat shapes follow lobby order on health bars, minimap units, the selected group and the live roster. Run scripts/hud_web.py after the suite for a staged five-seat Rowan Kin fight at night. Chromium checks include 720×375 and 375×720 with synthetic insets. Device cutouts and native safe areas remain unverified.
