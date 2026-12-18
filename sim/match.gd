@@ -11,6 +11,7 @@ const CAPACITY:=10
 const Roster=preload("res://sim/roster.gd")
 const BUILDINGS=Roster.BUILDINGS
 const ROLES=Roster.ROLES
+const Formation=preload("res://sim/formation.gd")
 const War=preload("res://sim/war.gd")
 # Only the root owns the other realms. The duel and trio accessors
 # remain for the scripted replay and legacy saves.

@@ -83,3 +83,7 @@ The edge button and I key cycle through free workers by stable ID. Builders, que
 ## Army groups
 
 The Groups panel gives touch and mouse players the same nine slots as the keyboard. Group membership follows stable IDs and drops defeated and garrisoned members. Solo saves retain their groups. New matches start empty and other commanders do not receive local group selections. The headless suite checks mixed groups, persistence and changing matches. Run scripts/groups_web.py after the suite to exercise the panel and keyboard in Chromium.
+
+## Formations
+
+Players can preview a line, square or spread and rotate it in quarter turns before issuing a ground move. Guards lead and archers stand behind the line. Exact legal cells are reserved before displaced troops take nearby open cells. Grey previews are provisional and do not inspect hidden obstacles. Troops use the usual route planner and can separate at different speeds. A sealed destination can still be unreachable. The two-client test repeats orders on a ford and gate and checks settled positions. Run scripts/formation_web.py after the suite for the touch preview.

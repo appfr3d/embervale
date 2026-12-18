@@ -98,6 +98,9 @@ func execute(seat:int,packet:Variant)->String:
 				if other.eliminated: return ""
 				if arg=="" and other.health.has(p): Sim.War.attack(s,other,ids,p)
 				elif arg.is_valid_int() and other.units.has(int(arg)): Sim.War.attack(s,other,ids,int(arg))
+		"formation":
+			if number(aux,0,3) and arg in Sim.Formation.STYLES and p!=Sim.NONE:
+				return Sim.Formation.issue(s,ids,p,arg,int(aux))
 		"march":
 			if p!=Sim.NONE: Sim.War.march(s,ids,p)
 		"hold":
