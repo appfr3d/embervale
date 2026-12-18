@@ -25,6 +25,7 @@ var zone:=""
 var elapsed:=0.
 var mixer:=preload("res://ui/mixer.gd").new()
 var sounds:={}
+var cues:=preload("res://ui/cues.gd").new()
 var hall_alarm:=false
 var theft_alarm:=false
 var touch_screen:=false
@@ -174,6 +175,7 @@ func _ready()->void:
 	settings.load("user://preferences.cfg")
 	add_child(mixer)
 	mixer.restore(settings)
+	cues.setup(mixer)
 	slot=settings.get_value("game","slot",1)
 	var layer:=CanvasLayer.new()
 	add_child(layer)
@@ -214,7 +216,7 @@ func persist()->void:
 	settings.save("user://preferences.cfg")
 
 func chime(hz:int)->void:
-	if mixer.muted: return
+	if mixer.muted or (cues.horn and cues.horn.playing): return
 	var audio:=mixer.effects
 	if sounds.has(hz):
 		audio.stream=sounds[hz]
@@ -250,6 +252,7 @@ func _notification(what:int)->void:
 
 func _process(delta:float)->void:
 	if suspended: return
+	cues.clock+=delta
 	if editing:
 		var showing:=hud.timeout>0
 		hud.timeout=maxf(hud.timeout-delta,0.)
@@ -314,11 +317,14 @@ func _process(delta:float)->void:
 			hall_alarm=sim.hall_warning
 			theft_alarm=sim.theft_warning
 			refresh_hud=true
-			if new_alarm and not demo: chime(220)
+			if new_alarm and not demo: cues.play("horn")
+		cues.observe(sim,inverse(camera))
 		if sim.event:
 			refresh_hud=true
 			hud.say(sim.event)
-			if not demo and not new_alarm: chime(880 if sim.won else 660)
+			if not demo and not new_alarm:
+				if sim.event.begins_with("+"): cues.play("delivery")
+				else: chime(880 if sim.won else 660)
 			sim.event=""
 	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
 		hud.demolition=""
@@ -346,6 +352,7 @@ func navigate(p:Vector2)->void:
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
+	if cues.horn: cues.reset()
 	hall_alarm=false
 	theft_alarm=false
 	new_pending=false
@@ -756,7 +763,7 @@ func tap(point:Vector2,right:=false)->void:
 	if online or sim.order(selected,job,p):
 		cursor=p
 		marker=1.
-		chime(392)
+		cues.play("order")
 	else: hud.say("No clear route")
 
 func adjust_mix(point:Vector2)->void:

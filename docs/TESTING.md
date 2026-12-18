@@ -103,3 +103,5 @@ Run `python3 scripts/alert_web.py` against the locally served export after `scri
 
 ## Mixer
 Run `python3 scripts/mixer_web.py http://127.0.0.1:3000/` against the served export. Compare build/mix-start.png, mix-changed.png and mix-restored.png. tests/mixer.gd uses temporary silent loops to check routing and crossfade lifecycle.
+
+Run `python3 scripts/sound_web.py http://127.0.0.1:3000/` after the raid fixture is generated. The probe samples the Web Audio mix in Chromium before and after muting. The cue suite compares the same siege with and without playback, checks fog at both ends of a shot and exercises a delivery during a horn warning.

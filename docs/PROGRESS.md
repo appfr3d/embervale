@@ -44,3 +44,6 @@ Hall hits refresh a single four-second warning independently of income notificat
 
 ## Audio controls
 Menu → Audio controls music, ambience, effects and voices. Settings migrate the prior Sound toggle. The session owns one mixer through restarts, with two music players for crossfades. Headless checks cover channels, interrupted fades and focus changes. Chromium verified a single running audio context after a gesture, touch mute, mouse drag and reload. Physical Safari audio and actual music assets still need testing.
+
+## Sound effects
+Orders, deliveries, axe work, construction, archery, melee, rams and attack warnings have distinct synthesized cues. During the local Chromium raid check, the sampled peak was 0.154 at default levels and 0 after master mute. This is a short desktop browser sample, not a hardware loudness assessment.

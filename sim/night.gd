@@ -59,7 +59,7 @@ static func advance(s:RefCounted,teams:Array)->void:
 						if archer.cool>0 or w.pos.distance_to(p)>8.: continue
 						w.hp-=19
 						archer.cool=16
-						side.impacts.append([side.ticks,Vector2(p),w.pos])
+						side.impacts.append([side.ticks,Vector2(p),w.pos,"Archer"])
 						if w.hp<=0: break
 				if w.hp<=0: break
 				for u in side.units.values():
@@ -73,7 +73,7 @@ static func advance(s:RefCounted,teams:Array)->void:
 					if u.role!="Archer" and not side.War.clear_line(side.map,side.cell(u),Vector2i(w.pos.round())): continue
 					u.cool=side.ROLES[u.role].delay
 					w.hp-=side.ROLES[u.role].damage
-					side.impacts.append([side.ticks,u.pos,w.pos])
+					side.impacts.append([side.ticks,u.pos,w.pos,u.role])
 					if w.hp<=0: break
 				if w.hp<=0: break
 			if w.hp<=0:

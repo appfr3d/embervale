@@ -102,7 +102,7 @@ static func neutral_hit(side:RefCounted,u:Dictionary,origin:Vector2,damage:int)-
 		side.lines.erase(u.id)
 		side.refresh()
 
-static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->void:
+static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:String="")->void:
 	var to:Vector2
 	if key is int:
 		var v:Dictionary=e.units[key]
@@ -124,7 +124,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int)->voi
 			s.razed+=1
 			bring_down(e,key)
 		elif key==e.home: e.hall_warning_until=e.ticks+e.HALL_WARNING_TICKS
-	s.impacts.append([s.ticks,from,to])
+	s.impacts.append([s.ticks,from,to,role])
 
 static func bring_down(e:RefCounted,key:Vector2i,leave_ruin:=true)->void:
 	if leave_ruin: e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
@@ -212,7 +212,7 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 			sentry.cool=R.ROLES.Archer.delay
 			var aim:Vector2=e.units[intruder].pos-Vector2(p)
 			sentry.left=aim.x<aim.y
-			hit(s,e,Vector2(p),intruder,16+s.levels[p]*3)
+			hit(s,e,Vector2(p),intruder,16+s.levels[p]*3,"Archer")
 	for id in s.units:
 		if primary.health[primary.home]<=0 and s.opponents.size()==1: return
 		var e:RefCounted=primary
@@ -310,7 +310,7 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 				if role=="Guard": damage*=1.5
 				if u.pos.distance_to(pos)<2.: damage*=.75
 		u.cool=stats.delay
-		hit(s,e,u.pos,target,roundi(damage))
+		hit(s,e,u.pos,target,roundi(damage),u.role)
 
 # One frontal 120-degree arc. Shields stop collateral damage. Resolve
 # the two closest eligible units in stable order, without a second proc.
