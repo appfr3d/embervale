@@ -147,11 +147,50 @@ func target_panel()->void:
 	if choices.size()>4:
 		button("more_picks",Rect2(at+Vector2(w-158,8),Vector2(62,38)),"Next")
 
+var showing_match:=false
+var scale_index:=1
+const SCALES:=[.90,1.,1.15]
+
+func to_panel(p:Vector2)->Vector2:
+	return (p-position)/scale
+
+func layout()->void:
+	showing_match=not setup and not game.editing
+	var bounds:=get_viewport_rect()
+	if not game.editing:
+		if OS.has_feature("web"):
+			var edges:Variant=JSON.parse_string(JavaScriptBridge.eval("""(()=>{
+				const el=document.createElement('div');
+				el.style.cssText='position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+				document.body.append(el);
+				const css=getComputedStyle(el);
+				const inset=[css.paddingLeft,css.paddingTop,css.paddingRight,css.paddingBottom].map(parseFloat);
+				el.remove();
+				return JSON.stringify(inset);
+			})()"""))
+			if edges is Array: bounds=bounds.grow_individual(-edges[0],-edges[1],-edges[2],-edges[3])
+		elif OS.has_feature("mobile"):
+			bounds=bounds.intersection(Rect2(DisplayServer.get_display_safe_area()))
+	var requested:float=1. if setup or game.editing else SCALES[scale_index]
+	var floor_size:=Vector2(344,530) if bounds.size.y>bounds.size.x else Vector2(640,332)
+	if not bounds.has_area(): return
+	var fit:=minf(bounds.size.x/floor_size.x,bounds.size.y/floor_size.y)
+	var factor:=1. if game.editing else minf(requested,fit)
+	position=bounds.position
+	scale=Vector2.ONE*factor
+	size=bounds.size/factor
+	queue_redraw()
+
 func action(p:Vector2)->String:
+	p=to_panel(p)
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
 	if choices: return "dismiss_pick"
 	return "block" if (game.editing and game.get("editor").panel) or menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
+
+func map_mark(at:Vector2,team:Sim,color:Color)->void:
+	if team.heraldry: Marks.badge(self,at,team.seat,2.8,team.side_color)
+	else: Marks.disc(self,at,2,color)
 
 func _draw()->void:
 	zones.clear()
@@ -194,7 +233,7 @@ func _draw()->void:
 	var portrait:=w<595
 	var pad:=7. if tight else 14.
 	var top:=46. if tight else 56.
-	var span:=minf(w-2*pad-(0 if portrait else 202),565)
+	var span:=minf(w-2*pad-(0 if portrait else 226),565)
 	var x:float=(w-span)/2 if not portrait else pad
 	frame(Rect2(x,pad,span,top))
 	for i in 5:
@@ -299,7 +338,7 @@ func _draw()->void:
 	var origin:=chart.position+Vector2(4+f*.5,4+f*.5)
 	Marks.disc(self,origin+Vector2(s.home)*f,4,s.side_color if s.heraldry else GOLD)
 	for p in s.map.sites: Marks.disc(self,origin+Vector2(p)*f,2,s.side_color if s.heraldry else GOLD)
-	for u in s.units.values(): Marks.disc(self,origin+u.pos*f,2,s.side_color if s.heraldry else Color.WHITE)
+	for u in s.units.values(): map_mark(origin+u.pos*f,s,Color.WHITE)
 	if not s.opponents.is_empty():
 		for p in s.memory:
 			var owner:=s.opponent(s.memory_owner.get(p,1))
@@ -307,13 +346,13 @@ func _draw()->void:
 		for ref in s.opponents:
 			var foe:RefCounted=ref.get_ref()
 			for u in foe.units.values():
-				if u.job!="Garrison" and s.map.visible.has(foe.cell(u)): Marks.disc(self,origin+u.pos*f,2,foe.side_color)
+				if u.job!="Garrison" and s.map.visible.has(foe.cell(u)): map_mark(origin+u.pos*f,foe,foe.side_color)
 		var military_row:=row+top+8 if portrait else y
 		if not watching: button("army",Rect2(w-pad-94,military_row,94,44),"Army %d"%s.troops(false).size())
 		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
-		points.append(origin+game.inverse(game.camera+(v-size/2)/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(s.map.extent-1))*f)
+		points.append(origin+game.inverse(game.camera+(v-size/2)*scale/game.zoom).clamp(Vector2.ZERO,Vector2.ONE*(s.map.extent-1))*f)
 	Marks.outline(self,points,TEXT,1.2)
 	if s.crown:
 		var mark:=origin+Vector2(s.crown.pos)*f
@@ -450,6 +489,9 @@ func _draw()->void:
 		frame(Rect2(left+8,y+8,fs,fs),World.INK,EDGE,5)
 		icon(face,left+10,y+9,fs-4)
 	var start:=left+(10 if portrait else fs+19)
+	if s.heraldry and (game.selected or s.health.has(point)):
+		Marks.badge(self,Vector2(start+5,y+bar*.35),s.seat,5.,s.side_color)
+		start+=15
 	label(title,start,y+bar*.36,split-start-6,19,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
 	label(status,start,y+bar*.66,split-start-6,15,MUTED,HORIZONTAL_ALIGNMENT_LEFT)
 	if s.queues.has(point) and not game.placing:
@@ -493,7 +535,8 @@ func _draw()->void:
 			return
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
 		label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
-		button("resume",Rect2(x+15,y+76,side-30,43),"Resume", "",true)
+		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
+		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
 		if game.get("testing"):
 			label("Conquest playtest",x+15,y+154,side-30,22,GOLD)
 			label("Your draft and regular saves are untouched.",x+15,y+185,side-30,14)
@@ -505,7 +548,8 @@ func _draw()->void:
 			for team in game.get("online").teams:
 				var i:int=team.seat
 				var who:String=names[i] if i<names.size() else "NPC"
-				label(("%s  •  %s"%[who,team.banner()])+("  ×" if team.eliminated else "  (you)" if team==s else ""),x+14,y+165+i*18,side-28,14,team.side_color)
+				Marks.badge(self,Vector2(x+24,y+165+i*18),i,5.,team.side_color)
+				label(("%s  •  %s"%[who,team.banner()])+("  ×" if team.eliminated else "  (you)" if team==s else ""),x+35,y+165+i*18,side-50,14,team.side_color)
 			button("sound",Rect2(x+15,y+250,(side-35)/2,47),"Audio")
 			var exit_text:="End for all" if s.seat==0 else "Leave match"
 			button("new",Rect2(x+20+(side-35)/2,y+250,(side-35)/2,47),"Confirm exit" if game.get("new_pending") else exit_text)
@@ -591,14 +635,15 @@ func dialog(s:Sim)->void:
 			label(kind,left,mid.y+(.035 if compact else -.14)*r.size.y,space,16,MUTED if locked else TEXT)
 			costs(building_price(kind),mid+Vector2(0,r.size.y*(.29 if compact else .15)),space,20 if compact else 23)
 			if locked:
-				var lock_pos:=center if compact else center-Vector2(0,8)
-				draw_rect(Rect2(lock_pos-Vector2(16,16),Vector2(32,32)),Color("231916e0"))
-				draw_rect(Rect2(lock_pos-Vector2(6,11),Vector2(12,12)),GOLD,false,3)
-				draw_rect(Rect2(lock_pos-Vector2(10,3),Vector2(20,14)),GOLD)
-				draw_rect(Rect2(lock_pos-Vector2(2,0),Vector2(4,7)),STONE)
+				if not compact:
+					var lock_pos:=center-Vector2(0,8)
+					draw_rect(Rect2(lock_pos-Vector2(16,16),Vector2(32,32)),Color("231916e0"))
+					draw_rect(Rect2(lock_pos-Vector2(6,11),Vector2(12,12)),GOLD,false,3)
+					draw_rect(Rect2(lock_pos-Vector2(10,3),Vector2(20,14)),GOLD)
+					draw_rect(Rect2(lock_pos-Vector2(2,0),Vector2(4,7)),STONE)
 				var anchor:=r.position.x+4
 				var lock_y:=r.position.y+r.size.y*(.21 if compact else .84)
-				var width:=r.size.x*.29 if compact else side
+				var width:=r.size.x-8. if compact else side
 				draw_rect(Rect2(anchor,lock_y-9,width,18),Color("191312ef"))
 				label("Hall "+str(def.hall),anchor,lock_y,width,13,GOLD)
 				zones["locked:"+kind]=r

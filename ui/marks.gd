@@ -34,3 +34,19 @@ static func convex(canvas:CanvasItem,points:PackedVector2Array,c:Color)->void:
 static func outline(canvas:CanvasItem,points:PackedVector2Array,c:Color,width:float)->void:
 	for i in range(1,points.size()):
 		canvas.draw_line(points[i-1],points[i],c,width)
+
+# Seat order matches the five symbols in the room lobby.
+static func badge(canvas:CanvasItem,at:Vector2,seat:int,r:float,tint:Color)->void:
+	for outline in [true,false]:
+		var a:=r+1.3 if outline else r
+		var c:=Color("111e2a") if outline else tint
+		var x:=Vector2(a,0)
+		var y:=Vector2(0,a)
+		match seat:
+			0: disc(canvas,at,a,c)
+			1: canvas.draw_rect(Rect2(at-x-y,2.*(x+y)),c)
+			2: convex(canvas,PackedVector2Array([at-y,at+x+y,at-x+y]),c)
+			3: convex(canvas,PackedVector2Array([at-y,at+x,at+y,at-x]),c)
+			4:
+				canvas.draw_line(at-x,at+x,c,a*.75)
+				canvas.draw_line(at-y,at+y,c,a*.75)

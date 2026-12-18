@@ -549,9 +549,10 @@ func _draw()->void:
 			var length:=24. if id else (74. if p==side.home else 44.)
 			var start:=(base-Vector2(length/2,h+lift+7)).round()
 			if side.heraldry or hostile or life<maximum or (id and actor.role!="Steward") or p==side.home:
-				meters.append([start,length,life/maximum,side.side_color])
+				meters.append([start,length,life/maximum,side.side_color,side.seat if side.heraldry else -1])
 	# Keep the atlas bound through a group of units. Draw their bars together.
 	for bar in meters:
+		if bar[4]>=0: Marks.badge(self,bar[0]+Vector2(-6.,1.5),bar[4],4.,bar[3])
 		draw_rect(Rect2(bar[0]-Vector2.ONE,Vector2(bar[1]+2,5)),INK)
 		draw_rect(Rect2(bar[0],Vector2(bar[1]*bar[2],3)),bar[3])
 	for side in sim.sides():

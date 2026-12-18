@@ -109,7 +109,7 @@
     for(let i=0;i<config.humans+config.bots;i++){
       const row=document.createElement("li"),flag=document.createElement("b"),tag=document.createElement("span");
       const id=config.realms[i];
-      flag.textContent=colors[i]+" · "+(i<config.humans&&!config.names[i]?"Open":realms[id]);
+      flag.textContent=["●","■","▲","◆","✚"][i]+" "+colors[i]+" · "+(i<config.humans&&!config.names[i]?"Open":realms[id]);
       flag.style.color=livery[i];
       tag.textContent=i>=config.humans?"NPC · "+levels[config.difficulty]:
         (config.names[i]||"Waiting…")+(i===seat?" (you)":"")+(i===0?" · Host":"");
