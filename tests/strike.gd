@@ -9,6 +9,9 @@ func _init()->void:
 	for game:Online in [on,off]:
 		var s:=game.root
 		var e:RefCounted=s.rival
+		s.ticks=s.Night.DARK
+		e.ticks=s.ticks
+		assert(s.darkness==4)
 		var id:int=e.next_id
 		e.spawn(s.home+Vector2i(4,0),"Rider")
 		var rider:Dictionary=e.units[id]
@@ -21,7 +24,6 @@ func _init()->void:
 		if game==on:
 			var event:Array=s.impacts[0]
 			assert(event[2]==point and s.impacts[1][2]==point+Vector2.RIGHT)
-			s.darkness=4
 			s.refresh()
 			assert(Strike.revealed(event,s.map.visible))
 			var fog:=s.map.visible.duplicate()
@@ -30,7 +32,6 @@ func _init()->void:
 				assert(not Strike.revealed(event,fog))
 				fog=s.map.visible.duplicate()
 		else: s.impacts.clear()
-		s.darkness=4
 		s.refresh()
 		for i in 20: game.tick()
 	assert(on.checksum()==off.checksum())

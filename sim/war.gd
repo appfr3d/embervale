@@ -91,16 +91,21 @@ static func nearest(s:RefCounted,enemy:RefCounted,pos:Vector2,radius:float,build
 				found=p
 	return found
 
-static func neutral_hit(side:RefCounted,u:Dictionary,origin:Vector2,damage:int)->void:
-	side.impacts.append([side.ticks,origin,u.pos])
+static func wound(side:RefCounted,u:Dictionary,damage:int)->bool:
 	u.hp-=damage
 	u.hit=side.ticks
-	if u.hp<=0:
-		side.losses+=1
-		side.units.erase(u.id)
-		side.targets.erase(u.id)
-		side.lines.erase(u.id)
-		side.refresh()
+	if u.hp>0: return false
+	side.casualties.append([side.ticks,u.pos,u.role,u.left])
+	side.losses+=1
+	side.units.erase(u.id)
+	side.targets.erase(u.id)
+	side.lines.erase(u.id)
+	side.refresh()
+	return true
+
+static func neutral_hit(side:RefCounted,u:Dictionary,origin:Vector2,damage:int)->void:
+	side.impacts.append([side.ticks,origin,u.pos])
+	wound(side,u,damage)
 
 static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:String="")->void:
 	var to:Vector2
@@ -108,15 +113,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:
 		var v:Dictionary=e.units[key]
 		if v.role=="Ram" and from.distance_to(v.pos)>2.: dmg=maxi(1,dmg/5)
 		to=v.pos
-		v.hp-=dmg
-		v.hit=e.ticks
-		if v.hp<=0:
-			s.kills+=1
-			e.losses+=1
-			e.units.erase(key)
-			e.targets.erase(key)
-			e.lines.erase(key)
-			e.refresh()
+		if wound(e,v,dmg): s.kills+=1
 	else:
 		to=Vector2(key)
 		e.health[key]=maxi(0,e.health[key]-dmg)
@@ -127,7 +124,9 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:
 	s.impacts.append([s.ticks,from,to,role])
 
 static func bring_down(e:RefCounted,key:Vector2i,leave_ruin:=true)->void:
-	if leave_ruin: e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
+	if leave_ruin:
+		e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
+		if not e.levels.has(key): e.fell[key].site=true
 	e.restoring.erase(key)
 	e.queues.erase(key)
 	e.rallies.erase(key)
@@ -202,6 +201,7 @@ static func target_side(s:RefCounted,fallback:RefCounted,key:Variant)->RefCounte
 	return fallback
 
 static func advance(s:RefCounted,primary:RefCounted)->void:
+	while s.casualties.size() and s.casualties.front()[0]+16<=s.ticks: s.casualties.pop_front()
 	while s.impacts.size() and s.impacts.front()[0]+8<s.ticks: s.impacts.pop_front()
 	for p in s.levels:
 		if not s.garrison.has(p) or s.ticks%16!=0: continue

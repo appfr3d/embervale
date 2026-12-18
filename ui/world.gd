@@ -316,7 +316,9 @@ func _draw()->void:
 				if p==focus: ellipse(at,span*.52,GOLD,2.)
 				picks.append([Rect2(foot-Vector2(span/2,rise),Vector2(span,rise)).grow(5.),p,0,false])
 			sprite(art,foot,span,rise,Color.WHITE if visible_at(p) else Color(.5,.5,.5),wreck.flip if wreck.kind in ["Wall","Gate"] else false)
-			if time-wreck.tick<180 and visible_at(p): Motion.smoke(self,at-Vector2(4,rise*.42),time)
+			if not overview and visible_at(p): collapse(side,at,wreck,time-wreck.tick)
+		if not overview:
+			for loss in side.casualties: fallen(side,loss,time,view)
 		for p in side.health:
 			if side.health[p]<=0 or (hostile and not visible_at(p)): continue
 			var pos:=project(p)
@@ -682,3 +684,60 @@ func timber_site(at:Vector2,gate:bool,mirror:bool,realm:int)->void:
 		var root:=at+Vector2(-5,4-n*4)
 		draw_line(root-axis*12,root+axis*12,Color("542a1e"),5)
 		draw_line(root-axis*12-Vector2.UP,root+axis*12-Vector2.UP,Color("d58d4c"),2)
+
+# Render from value snapshots only. No unit, order target or pick rectangle survives.
+func loss_visible(loss:Array,time:float)->bool:
+	var age:float=time-loss[0]
+	return age>=0. and age<16. and not overview and visible_at(Vector2i(loss[1].round()))
+
+func fallen(side:Sim,loss:Array,time:float,view:Rect2)->void:
+	if not loss_visible(loss,time): return
+	var age:float=time-loss[0]
+	var at:=project(loss[1])
+	if not view.has_point(at): return
+	var role:String=loss[2]
+	var flip:bool=loss[3]
+	var i:int=Sim.ROLES[role].art
+	var art:=frame_id(i,side.faction)
+	var size:=region(art).size
+	var h:=47. if role=="Rider" else (31. if role=="Ram" else (height(i) if i==8 else 37.))
+	var fall:=smoothstep(0.,9.,age)
+	var alpha:=1.-smoothstep(7.,16.,age)
+	var hit:=1. if flip else -1.
+	var angle:=.22 if role=="Ram" else 1.32
+	var foot:=at+Vector2(hit*3.,4.)*fall
+	ellipse(foot,10.+5.*fall,Color(INK,.42*alpha))
+	draw_set_transform(foot,hit*angle*fall,Vector2(1.,1.-.34*fall))
+	sprite(art,Vector2.ZERO,h*size.x/size.y,h,Color(1.,.75,.65,alpha),flip,side)
+	draw_set_transform(Vector2.ZERO)
+
+func collapse(side:Sim,at:Vector2,wreck:Dictionary,age:float)->void:
+	if age<0. or age>=48. or wreck.kind=="Rubble": return
+	var narrow:bool=wreck.kind in ["Wall","Gate"]
+	if age<12.:
+		var i:int
+		if wreck.get("site",false): i=Sim.BUILDINGS[wreck.kind].get("site",11)
+		elif Sim.STAGES.has(wreck.kind): i=Sim.STAGES[wreck.kind][wreck.level-1]
+		else: i=Sim.BUILDINGS[wreck.kind].sprite
+		var t:=smoothstep(0.,12.,age)
+		var w:float=39. if i==11 else WIDTHS[i]
+		var h:=47. if i==11 else height(i,side.faction)
+		var lift:=7. if narrow else (26. if wreck.kind=="Farm" else 18.)
+		var tint:=Color.WHITE.lerp(Color(.53,.29,.19),t)
+		tint.a=1.-smoothstep(4.,11.,age)
+		draw_set_transform(at+Vector2(0,lift),(.19 if wreck.flip else -.19)*t)
+		sprite(frame_id(i,side.faction),Vector2.ZERO,w,h*(1.-.83*t),tint,wreck.flip if narrow else false)
+		draw_set_transform(Vector2.ZERO)
+	var edge:=10. if narrow else 24.
+	for sign_x in [-1.,1.]:
+		var base:=at+Vector2(sign_x*edge,-4.)
+		var heat:=1.-smoothstep(6.,32.,age)
+		if heat>0.:
+			var tip:=base+Vector2(sin(age+sign_x)*3.,-(12.+3.*sin(age*1.7))*heat)
+			Marks.convex(self,PackedVector2Array([base-Vector2(5,0),tip,base+Vector2(5,0)]),Color("ff6726",heat))
+			draw_line(base,base.lerp(tip,.56),Color(GOLD,heat),3.)
+		for j in 4:
+			var t:float=(age-j*4.)/36.
+			if t<0. or t>=1.: continue
+			var center:=base+Vector2(sign_x*t*9.+sin(j+age*.17)*3.,-31.*t)
+			Marks.disc(self,center,3.+6.*t,Color(.74,.65,.54,.48*(1.-t)))
