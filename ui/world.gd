@@ -522,6 +522,14 @@ func _draw()->void:
 				var stem:=maxf(13.,minf(22.,19./zoom))
 				picks.append([Rect2(base-Vector2(stem,h*.48),Vector2(2*stem,h*.48+5)),p,0,false,side])
 				picks.append([Rect2(base-Vector2(w*.32,h*.86),Vector2(w*.64,h*.52)),p,0,false,side])
+			elif not id and i in [87,88]:
+				# Posts sit 16px either side of the centre, below the roof.
+				picks.append([Rect2(base-Vector2(24,54),Vector2(48,72)),p,0,hostile,side])
+			elif not id and i==66:
+				picks.append([Rect2(rect.position+Vector2(w*.2,0),Vector2(w*.6,h)).grow(4.),p,0,hostile,side])
+			elif id:
+				var pad:=Vector2(padding,maxf(4.,(48./zoom-h)/2.))
+				picks.append([Rect2(rect.position-pad,rect.size+pad*2.),p,id,hostile,side])
 			else: picks.append([rect.grow(padding),p,id,hostile,side])
 		if not id and not hostile and sim.queues.has(p):
 			var top:=base+Vector2(-27,10 if sim.upgrades.has(p) else 2)

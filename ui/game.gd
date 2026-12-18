@@ -22,6 +22,7 @@ var fresh_seed:=73
 var origin:=Vector2.ZERO
 var last:=Vector2.ZERO
 var zone:=""
+var press_started:=0
 var elapsed:=0.
 var mixer:=preload("res://ui/mixer.gd").new()
 var score:=preload("res://ui/score.gd").new()
@@ -333,6 +334,7 @@ func _process(delta:float)->void:
 				if sim.event.begins_with("+"): cues.play("delivery")
 				else: chime(880 if sim.won else 660)
 			sim.event=""
+	if sim.result!="" or sim.eliminated: hud.choices=[]
 	if hud.demolition and sim.structures.get(focus)!=hud.demolition:
 		hud.demolition=""
 		refresh_hud=true
@@ -359,6 +361,7 @@ func navigate(p:Vector2)->void:
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
+	hud.choices=[]
 	if cues.horn: cues.reset()
 	hall_alarm=false
 	theft_alarm=false
@@ -384,6 +387,13 @@ func reset(s:Sim)->void:
 	resize()
 
 func command(key:String)->void:
+	if hud.choices:
+		if key=="more_picks":
+			hud.choice_page+=4
+			if hud.choice_page>=hud.choices.size(): hud.choice_page=0
+		else: resolve_pick(int(key.substr(5)) if key.begins_with("pick:") else -1)
+		hud.queue_redraw()
+		return
 	chime(493)
 	if key=="editor" and hud.setup:
 		editor=Editor.new(self)
@@ -632,18 +642,79 @@ func command(key:String)->void:
 
 # Units keep their generous touch targets. A Hall only claims its lower
 # facade, and yields to buildings behind it where the roof overlaps them.
+# A deliberate hold offers explicit friendly picks without dispatching orders.
+func options_at(local:Vector2)->Array:
+	var choices:Array=[]
+	var seen:={}
+	for i in range(picks.size()-1,-1,-1):
+		var item:Array=picks[i]
+		if item[3] or not item[0].has_point(local): continue
+		var p:Vector2i=item[1]
+		var id:int=item[2]
+		if id:
+			if seen.has(id) or not sim.units.has(id): continue
+			var u:Dictionary=sim.units[id]
+			if u.job=="Garrison": continue
+			seen[id]=true
+			choices.append([u.role+" #"+str(id),p,id,"unit"])
+		elif not seen.has(p):
+			seen[p]=true
+			if sim.health.has(p) and sim.health[p]>0:
+				var title:=sim.kind_at(p)
+				if sim.garrison.has(p): title+=" + Archer"
+				elif not sim.levels.has(p): title+=" site"
+				choices.append([title,p,0,"building"])
+			elif sim.fell.has(p): choices.append(["Ruins",p,0,"ruin"])
+			elif sim.map.visible.has(p) and sim.map.nodes.has(p):
+				choices.append([Sim.Valley.NAMES[sim.map.nodes[p].kind],p,0,"resource"])
+	return choices
+
+func resolve_pick(index:int)->void:
+	var list:=hud.choices
+	hud.choices=[]
+	if index<0 or index>=list.size(): return
+	var item:Array=list[index]
+	var p:Vector2i=item[1]
+	var id:int=item[2]
+	match item[3]:
+		"unit":
+			if sim.units.has(id) and sim.units[id].job!="Garrison":
+				choose([id])
+				return
+		"building":
+			if sim.health.get(p,0)>0:
+				choose([],p)
+				return
+		"ruin":
+			if sim.fell.has(p):
+				choose([],p)
+				rubble_focus=true
+				return
+		"resource":
+			if sim.map.visible.has(p) and sim.map.nodes.has(p):
+				choose([],p)
+				return
+	hud.say("Target no longer available")
+
 func pick_at(local:Vector2,right:=false)->Variant:
 	var hit:Variant=null
 	var hall:Variant=null
 	var tree:Variant=null
 	var site:Variant=null
 	var nearest:=INF
+	var closest:Variant=null
+	var unit_dist:=INF
 	for i in range(picks.size()-1,-1,-1):
 		var item:Array=picks[i]
 		if not item[0].has_point(local): continue
 		if item[2]!=0:
 			if right and item[2]>0: continue
-			return item
+			var area:Rect2=item[0]
+			var dist:=local.distance_squared_to(area.get_center())
+			if dist<unit_dist:
+				unit_dist=dist
+				closest=item
+			continue
 		var side:RefCounted=item[4] if item.size()>4 else (sim.rival if item[3] else sim)
 		if not item[3] and sim.map.nodes.has(item[1]) and sim.map.nodes[item[1]].kind==0:
 			if tree==null: tree=item
@@ -661,6 +732,7 @@ func pick_at(local:Vector2,right:=false)->Variant:
 				hall=item
 			continue
 		if hit==null: hit=item
+	if closest!=null: return closest
 	if site!=null: return site
 	if hit!=null: return hit
 	return hall if hall!=null else tree
@@ -780,6 +852,7 @@ func adjust_mix(point:Vector2)->void:
 	hud.queue_redraw()
 
 func begin(point:Vector2)->void:
+	press_started=Time.get_ticks_msec()
 	origin=point
 	last=point
 	dragged=false
@@ -825,7 +898,15 @@ func finish(point:Vector2,right:=false)->void:
 		return
 	boxing=false
 	if not dragged:
-		if zone=="": tap(point,right)
+		if zone=="":
+			if not right and not placing and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
+				var options:=options_at((point-screen/2)/zoom+camera)
+				if not options.is_empty():
+					hud.choices=options
+					hud.choice_page=0
+					hud.queue_redraw()
+					return
+			tap(point,right)
 		elif hud.action(point)==zone: command(zone)
 
 func _input(e:InputEvent)->void:
@@ -864,6 +945,9 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if hud.choices:
+			if e.keycode==KEY_ESCAPE: command("dismiss_pick")
+			return
 		if editing:
 			if e.keycode==KEY_ESCAPE: command("back")
 			elif e.ctrl_pressed and not editor.panel:

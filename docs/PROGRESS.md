@@ -67,3 +67,7 @@ The Crown now carries the owner's colour on the map and minimap, with a ring at 
 ## Army spacing
 
 Groups moving to open ground spread onto connected cells. At a gate or within four waypoints of arrival, troops sharing a waypoint slow down behind a closer unit. This is soft spacing, so tight queues can still briefly overlap. Workers keep their existing routes. Seed 73 tests with three rams, three archers and three guards ended on nine distinct tiles instead of one at a gate, ford and Hall. None got stuck. The gate took 0.55 seconds longer to clear. See [the comparison](TESTING.md#army-spacing) for costs and limits.
+
+## Choosing crowded targets
+
+Hold for 420 ms and release to inspect overlapping friendly units, buildings, ruins and resources without issuing an order. The list shows unit IDs and grid cells. The occupied tower controls its sheltered archer. Quick taps prefer the nearest unit centre, with narrower tower and gate hit areas. Run scripts/picking_web.py after the suite to capture the Hall, archer tower, gate and unfinished wall beside timber. Reviewed all four in Chromium at 844×390 with mouse input and 390×844 with touch input.
