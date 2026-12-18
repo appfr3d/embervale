@@ -29,3 +29,9 @@ In online and four- or five-player games, blue, red, violet, green and gold iden
 ## Work and combat sounds
 
 The effects in ui/cues.gd are original procedural sounds written for Embervale. Each waveform uses only oscillators and seeded noise. No sampled material, external audio library, paid generation or third-party asset license is involved. The score and effects have separate controls. The horn has a dedicated player and interrupts ordinary work sounds. Group nearby attacks by cue and keep pitch variations local to the listener.
+
+## Dusk score
+
+All eleven cues in audio/ are original Embervale arrangements generated from the Dusk sketch with scripts/dusk_music.py. The script synthesizes plucked strings, pads, flute, drums, water, wind, birds and insects from oscillators and noise. There are no recordings, licensed samples, external music services or new third-party asset terms. Use Python 3, NumPy, SciPy and FFmpeg with libvorbis, then run `python3 scripts/dusk_music.py` from the root and reimport with Godot. Commit the Ogg files and import settings. Only runtime assets ship.
+
+Six arrangements share 16 bars at 90 BPM so the mixer can start the new arrangement at the current position. Notes crossing a bar cycle and the reverb tail wrap to the beginning. The result cues play once. Birdsong, crickets and water run on independent clocks. A camera near explored water raises the river level. Six quiet seconds release the combat cue. A secure final minute takes precedence over battle until theft begins.

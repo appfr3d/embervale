@@ -105,3 +105,7 @@ Run `python3 scripts/alert_web.py` against the locally served export after `scri
 Run `python3 scripts/mixer_web.py http://127.0.0.1:3000/` against the served export. Compare build/mix-start.png, mix-changed.png and mix-restored.png. tests/mixer.gd uses temporary silent loops to check routing and crossfade lifecycle.
 
 Run `python3 scripts/sound_web.py http://127.0.0.1:3000/` after the raid fixture is generated. The probe samples the Web Audio mix in Chromium before and after muting. The cue suite compares the same siege with and without playback, checks fog at both ends of a shot and exercises a delivery during a horn warning.
+
+## Score
+
+Run `python3 scripts/check_score.py` with FFmpeg, libmp3lame and NumPy to inspect the decoded loop boundaries and produce build/Valley.mp3 and build/two-cycles.mp3. The latter is a 10-minute offline test arrangement with two day cycles and an interrupted Crown finale. Listen for seams, transitions and fatigue in addition to the peak and RMS checks. The separate headless test advances the real score selector for 12,000 ticks and checks result and theft transitions. These are independent of phone speaker and hardware performance testing.

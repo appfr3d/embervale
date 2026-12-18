@@ -61,7 +61,7 @@ func set_ambience(stream:AudioStream)->void:
 	ambience.stream=stream
 	if stream: ambience.play()
 
-func score(stream:AudioStream,seconds:=1.5)->void:
+func score(stream:AudioStream,seconds:=1.5,offset:=0.)->void:
 	if music[current].stream==stream: return
 	if fade: fade.kill()
 	var old:=music[current]
@@ -70,7 +70,7 @@ func score(stream:AudioStream,seconds:=1.5)->void:
 	if next.stream!=stream:
 		next.stream=stream
 		next.volume_linear=0.
-		if stream: next.play()
+		if stream: next.play(offset)
 	fade=create_tween().set_parallel()
 	fade.tween_property(old,"volume_linear",0.,seconds)
 	fade.tween_property(next,"volume_linear",1.,seconds)
