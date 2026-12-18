@@ -189,6 +189,53 @@ func siege()->void:
 	var restored:=Save.load_slot("crown_test")
 	check(restored.crown==s.crown and not restored.map.blocked(s.crown.fort),"restore stolen Crown and open vault")
 
+func pressure()->void:
+	var opts:={"humans":2,"bots":0,"realm":0,"realms":[1,1],"map":0,"seed":73,"difficulty":2,"size":60,"names":["Oak","Ash"],"crown":true}
+	var host:=Online.new(opts,0)
+	var guest:=Online.new(opts,1)
+	for game in [host,guest]:
+		var a:Sim=game.root
+		var b:Sim=a.rival
+		var c:=a.crown
+		var teams:Array=game.teams
+		C.breach(a,teams,c)
+		var fort:Vector2i=c.pos
+		var fog:=b.map.visible.duplicate()
+		a.spawn(fort,"Guard")
+		C.advance(a,teams)
+		check(c.owner==0 and c.unit and "took" in game.local.event,"public pickup")
+		game.local.event="+10 Timber"
+		check("took" in game.local.crown_notice,"delivery preserves announcement")
+		check(C.detail(b)=="Blue" and C.status(b)=="Intercept" and b.map.visible==fog,"public banner without sight")
+		Sim.War.hit(b,a,Vector2(fort),c.unit,999)
+		C.advance(a,teams)
+		check(c.owner==-1 and C.detail(b)=="" and "dropped" in b.event,"drop clears owner")
+		b.spawn(c.pos,"Archer")
+		C.advance(a,teams)
+		var defender:Dictionary=b.units[c.unit]
+		defender.pos=Vector2(b.home)+Vector2.RIGHT
+		C.advance(a,teams)
+		check(C.status(a)=="Hold 5:00" and not C.urgent(c),"five minute hold")
+		c.held=C.HOLD-1201
+		check(not C.urgent(c),"before final minute")
+		var raider:=a.next_id
+		a.spawn(b.home+Vector2i.DOWN,"Guard")
+		C.advance(a,teams)
+		check(C.urgent(c) and C.status(a)=="Hold 1:00","last minute")
+		defender.job="Garrison"
+		C.advance(a,teams)
+		check(C.detail(a)=="Theft in 8s" and C.status(b)=="Hold 1:00","simultaneous timers")
+		defender.job="Idle"
+		C.advance(a,teams)
+		check(not b.theft_warning and C.detail(b)=="Your Hall","interruption")
+		defender.pos=Vector2(fort)
+		for i in C.THEFT-1: C.advance(a,teams)
+		check(C.detail(b)=="Theft in 1s","last second")
+		C.advance(a,teams)
+		check(c.unit==raider and not C.urgent(c) and C.detail(a)=="Your bearer" and not b.theft_warning,"theft clears both clocks")
+		check("stole" in game.local.event,"theft announcement")
+	check(host.checksum()==guest.checksum(),"two room perspectives agree")
+
 func network()->void:
 	var opts:={"humans":2,"bots":0,"realm":0,"map":0,"seed":73,"difficulty":2,"size":60,"names":["Oak","Ash"],"crown":true}
 	var host:=Online.new(opts,0)
@@ -212,6 +259,7 @@ func _init()->void:
 	counterattack()
 	moon()
 	siege()
+	pressure()
 	network()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://crown_test"))
 	if not errors: print("ALL PASSED")

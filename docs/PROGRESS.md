@@ -59,3 +59,7 @@ Arrows mark the hit immediately and leave a shrinking trail. Rams strike with a 
 ## Defeat and destruction
 
 Defeated units leave orders immediately. Their silhouettes fall for 0.8 seconds in live sight only. The existing faction art folds into the saved ruin over 0.6 seconds, with brief procedural flames and smoke at the edges. No new external assets. Staged Chromium review at 844×390 covered a guard, rider, archer and level-three cottage. The realm tests cover hidden casualties, cleanup, wall clearance and paid rebuilding after reload. The projectile test now sets the clock to full night and checks the computed darkness.
+
+## Crown ownership
+
+The Crown now carries the owner's colour on the map and minimap, with a ring at the public bearer cell. Hidden unit details stay private. Theft and hold clocks share a tile, with a shrinking bar for the last minute. Ownership announcements take priority over a simultaneous delivery. The solo siege and duplicate-faction host and guest simulations cover death, recovery, garrison versus ground defense, interruption and a completed steal.

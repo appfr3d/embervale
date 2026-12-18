@@ -3,6 +3,7 @@ const Valley=preload("res://sim/valley.gd")
 const Night=preload("res://sim/night.gd")
 const Crown=preload("res://sim/crown.gd")
 var crown:Dictionary={}
+var crown_notice:=""
 var wolves:Array=[]
 var darkness:int:
 	get: return roundi(Night.amount(ticks)*4.)

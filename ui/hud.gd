@@ -247,9 +247,17 @@ func _draw()->void:
 	if s.crown:
 		var pos:=Vector2(pad+91,gr.end.y+6) if portrait else Vector2(gr.end.x+7,y)
 		var tile:=Rect2(pos,Vector2(minf(166,w-207) if portrait else 163.,40))
-		frame(tile,Color("80271e") if s.theft_warning else Color("392449"),GOLD)
+		var urgent:=Sim.Crown.urgent(s.crown)
+		var detail:=Sim.Crown.detail(s)
+		frame(tile,Color("80271e") if s.theft_warning or urgent else Color("392449"),GOLD)
 		draw_texture_rect(World.CROWN,Rect2(pos+Vector2(8,10),Vector2(25,19)),false)
-		label(Sim.Crown.status(s),pos.x+34,pos.y+20,tile.size.x-39,14,GOLD)
+		if detail:
+			var owner:Sim=s if s.crown.owner==s.seat else s.opponent(s.crown.owner)
+			draw_rect(Rect2(pos+Vector2(9,30),Vector2(23,3)),owner.side_color)
+			label(detail,pos.x+34,pos.y+12,tile.size.x-39,13,TEXT)
+		label(Sim.Crown.status(s),pos.x+34,pos.y+(27 if detail else 20),tile.size.x-39,15,GOLD)
+		if urgent:
+			draw_rect(Rect2(pos+Vector2(36,34),Vector2((tile.size.x-45)*Sim.Crown.seconds(s.crown)/60.,2)),GOLD)
 		zones["beacon"]=tile
 	if goal_open and not s.hall_warning:
 		if portrait: gr.position.y+=46
@@ -287,6 +295,9 @@ func _draw()->void:
 	Marks.outline(self,points,TEXT,1.2)
 	if s.crown:
 		var mark:=origin+Vector2(s.crown.pos)*f
+		if s.crown.owner>=0:
+			var bearer:Sim=s if s.crown.owner==s.seat else s.opponent(s.crown.owner)
+			Marks.disc(self,mark,10.,bearer.side_color)
 		Marks.disc(self,mark,8,Color("39163a"))
 		draw_texture_rect(World.CROWN,Rect2(mark-Vector2(8,6),Vector2(17,13)),false)
 	if s.hall_warning: warning_ring(origin+Vector2(s.home)*f)
