@@ -12,7 +12,7 @@ static func pack(s:RefCounted)->Dictionary:
 static func save(s:Sim,slot:String)->bool:
 	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
 	if not f: return false
-	var data:={"version":9,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.third: data.third=pack(s.third)
 	if s.rivals.size()>2:
@@ -81,6 +81,10 @@ static func load_slot(slot:String)->Sim:
 		side.wolves=data.get("wolves",[])
 		side.map.nodes=data.nodes
 		restore(side,records[side.seat])
+	var saved:Variant=data.get("groups",{})
+	if saved is Dictionary:
+		for n in range(1,10):
+			if saved.get(n) is Array: s.assign_group(n,saved[n])
 	# Match the revision used by saved siege routes, including both rivals.
 	if data.has("geometry"): s.map.changes[0]=data.geometry
 	return s

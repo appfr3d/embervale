@@ -137,6 +137,7 @@ static func wound(side:RefCounted,u:Dictionary,damage:int)->bool:
 	side.casualties.append([side.ticks,u.pos,u.role,u.left])
 	side.losses+=1
 	side.units.erase(u.id)
+	side.forget_member(u.id)
 	side.targets.erase(u.id)
 	side.lines.erase(u.id)
 	side.refresh()

@@ -14,6 +14,7 @@ var game:World
 var zones:Dictionary={}
 var choices:Array=[]
 var choice_page:=0
+var group_mode:=""
 var chart:Rect2
 var font:=ThemeDB.fallback_font
 var toast:=""
@@ -128,6 +129,31 @@ func warning_ring(at:Vector2)->void:
 	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
 	Marks.disc(self,at,12,GOLD,1.,1.)
 
+func group_panel(s:Sim)->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.55))
+	var w:=minf(420.,size.x-16.)
+	var at:=((size-Vector2(w,298.))*.5).round()
+	frame(Rect2(at,Vector2(w,298.)))
+	label("Army groups",at.x+12,at.y+29,w-113,20,GOLD)
+	button("close_groups",Rect2(at+Vector2(w-94,10),Vector2(84,40)),"Close")
+	var actions:=["Recall","Center","Assign","Clear"]
+	var step:=(w-14.)/4.
+	for i in actions.size():
+		var action:String=actions[i]
+		button("mode:"+action,Rect2(at+Vector2(10+i*step,59),Vector2(step-6,44)),action,"",group_mode==action)
+	step=(w-14.)/3.
+	for i in 9:
+		var n:=i+1
+		var ids:Array=s.groups.get(n,[])
+		var detail:="Empty"
+		if ids.size():
+			var role:String=s.units[ids[0]].role
+			if ids.any(func(id:int)->bool:return s.units[id].role!=role): role="Mixed"
+			detail="%d • %s"%[ids.size(),role]
+		var row:=Rect2(at+Vector2(10+(i%3)*step,112+(i/3)*59),Vector2(step-6,52))
+		button("group:"+str(n),row,"Group %d"%n,detail,not ids.is_empty())
+
 func target_panel()->void:
 	zones.clear()
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.5))
@@ -185,6 +211,7 @@ func action(p:Vector2)->String:
 	p=to_panel(p)
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
+	if group_mode: return "close_groups"
 	if choices: return "dismiss_pick"
 	return "block" if (game.editing and game.get("editor").panel) or menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
 
@@ -330,6 +357,8 @@ func _draw()->void:
 	var bar:=68 if tight else 90
 	var ms:=92. if tight else 150.
 	chart=Rect2(pad,h-pad-ms-(bar+8 if portrait else 0),ms,ms)
+	if not watching and not s.eliminated and s.conquest:
+		button("groups",Rect2(pad,chart.position.y-103,ms,44),"Groups")
 	if not watching: button("box",Rect2(pad,chart.position.y-52,ms,44),"Drag box" if box_mode else "Select", "",box_mode)
 	frame(chart)
 	draw_texture_rect(game.minimap,chart.grow(-4),false)
@@ -519,6 +548,9 @@ func _draw()->void:
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
+	if group_mode:
+		group_panel(s)
+		return
 	if choices:
 		target_panel()
 		return
