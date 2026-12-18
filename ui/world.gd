@@ -256,8 +256,20 @@ func crown_marker(time:float)->void:
 		keep_hit=box.grow(-10)
 		lift=28.
 	elif c.owner>=0:
-		if c.unit: lift=84.
+		# Public cell and banner only. Never look up the private unit pose.
+		var owner:Sim=sim if c.owner==sim.seat else sim.opponent(c.owner)
+		var tint:=owner.side_color
+		if c.unit:
+			lift=68.
+			light(base-Vector2(0,18),45,.58,tint)
+			ellipse(base,21.,INK,5.)
+			ellipse(base,21.,tint,3.)
+			ellipse(base,25.+sin(time*.2)*2.,GOLD,1.5)
 		else: lift=160.
+		var seal:=base-Vector2(0,lift+sin(time*.17)*3)
+		Marks.disc(self,seal,21.,INK)
+		Marks.disc(self,seal,19.,tint)
+		Marks.disc(self,seal,15.,INK)
 	var at:=base-Vector2(0,lift+sin(time*.17)*3)
 	light(at,41,.8)
 	crown_hit=Rect2(at-Vector2(17,13),Vector2(34,26))

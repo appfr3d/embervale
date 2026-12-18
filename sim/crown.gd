@@ -5,6 +5,7 @@ const CLEARING:=10.
 # Leave enough margin for diagonal steps between cell centers.
 const DANGER:=RANGE_CELLS+.5
 const HOLD:=6000
+const THEFT:=160
 const BEARERS:=["Guard","Rider","Archer"]
 const STRIKES:={"Guard":16,"Rider":19,"Archer":5,"Ram":120}
 
@@ -43,14 +44,24 @@ static func danger_cost(m:RefCounted,fort:Vector2i,cost:float)->void:
 static func seconds(c:Dictionary)->int:
 	return ceili((HOLD-c.held)/20.)
 
+static func urgent(c:Dictionary)->bool:
+	return c.owner>=0 and not c.unit and c.winner<0 and seconds(c)<=60
+
 static func status(s:RefCounted)->String:
 	var c:Dictionary=s.crown
 	if c.hp>0: return "Crown Bastion"
-	if c.get("raid",0): return "Theft • %ds"%ceili((160-c.raid)/20.)
 	if c.owner<0: return "Claim the Crown"
 	if c.unit: return "Escort home" if c.owner==s.seat else "Intercept"
 	var left:=seconds(c)
-	return ("Defend" if c.owner==s.seat else "Raid")+" %d:%02d"%[left/60,left%60]
+	return "Hold %d:%02d"%[left/60,left%60]
+
+static func detail(s:RefCounted)->String:
+	var c:Dictionary=s.crown
+	if c.owner<0: return ""
+	if s.theft_warning: return "Theft in %ds"%ceili((THEFT-c.raid)/20.)
+	var side:RefCounted=s if c.owner==s.seat else s.opponent(c.owner)
+	if c.owner==s.seat: return "Your bearer" if c.unit else "Your Hall"
+	return s.Roster.COLORS[c.owner] if side.heraldry else side.banner()
 
 static func carrying(s:RefCounted,id:int)->bool:
 	return not s.crown.is_empty() and s.crown.owner==s.seat and s.crown.unit==id
@@ -113,7 +124,9 @@ static func send(s:RefCounted,ids:Array)->String:
 	return "Hunting the Crown"
 
 static func announce(teams:Array,text:String)->void:
-	for s in teams: s.event=text
+	for s in teams:
+		s.event=text
+		s.crown_notice=text
 
 static func breach(root:RefCounted,teams:Array,c:Dictionary)->void:
 	c.hp=0
@@ -207,7 +220,7 @@ static func steal(teams:Array,c:Dictionary)->bool:
 	if c.get("thief",-1)!=thief.seat: c.raid=0
 	c.thief=thief.seat
 	c.raid=c.get("raid",0)+1
-	if c.raid<160: return false
+	if c.raid<THEFT: return false
 	var former:RefCounted=teams[c.owner]
 	c.raid=0
 	c.held=0
