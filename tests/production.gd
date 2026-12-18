@@ -101,5 +101,5 @@ func picking()->void:
 		g.picks=[hall]
 		check(g.pick_at(hall[0].position+Vector2(8,8))==null,"ignore corner")
 	g.hud.free()
-	g.audio.free()
+	g.mixer.free()
 	g.free()

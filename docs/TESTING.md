@@ -100,3 +100,6 @@ Run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ five` for five clients 
 
 ## Hall and Crown warnings
 Run `python3 scripts/alert_web.py` against the locally served export after `scripts/test.sh` creates `build/alert.save`. The fixture records a ram strike and timber delivery on the same tick. The browser test resumes the game, pauses, jumps away on the minimap and checks that tapping the warning restores the same view. Inspect `build/alert-portrait.png` for fit. The defenses and Crown suites check repeated strikes, fog, expiry, save restoration, interrupted theft and successful theft.
+
+## Mixer
+Run `python3 scripts/mixer_web.py http://127.0.0.1:3000/` against the served export. Compare build/mix-start.png, mix-changed.png and mix-restored.png. tests/mixer.gd uses temporary silent loops to check routing and crossfade lifecycle.

@@ -10,7 +10,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls, patrol and projectile travel damage remain open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts use public starting regions. Building offsets and square defenses remain predictable. |
 | 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Full research, unique units and teams remain open. |
-| 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Extra settings, score history and full audio mixer pending. |
+| 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
 
@@ -41,3 +41,6 @@ The [browser lobby](MULTIPLAYER.md) supports named open and password-locked room
 
 ## Urgent warnings
 Hall hits refresh a single four-second warning independently of income notifications. The public Crown countdown turns red during theft. Tap either warning to jump to the threatened location without selecting a new unit. Rings mark only the local Hall or the public Crown. Verified simultaneous timber delivery, repeated hits, save restoration and theft interruption in simulation. Touch Chromium verified the Hall camera jump at 844×390 and the layout at 390×844. Physical mobile and live network checks remain open.
+
+## Audio controls
+Menu → Audio controls music, ambience, effects and voices. Settings migrate the prior Sound toggle. The session owns one mixer through restarts, with two music players for crossfades. Headless checks cover channels, interrupted fades and focus changes. Chromium verified a single running audio context after a gesture, touch mute, mouse drag and reload. Physical Safari audio and actual music assets still need testing.
