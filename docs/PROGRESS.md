@@ -63,3 +63,7 @@ Defeated units leave orders immediately. Their silhouettes fall for 0.8 seconds 
 ## Crown ownership
 
 The Crown now carries the owner's colour on the map and minimap, with a ring at the public bearer cell. Hidden unit details stay private. Theft and hold clocks share a tile, with a shrinking bar for the last minute. Ownership announcements take priority over a simultaneous delivery. The solo siege and duplicate-faction host and guest simulations cover death, recovery, garrison versus ground defense, interruption and a completed steal.
+
+## Army spacing
+
+Groups moving to open ground spread onto connected cells. At a gate or within four waypoints of arrival, troops sharing a waypoint slow down behind a closer unit. This is soft spacing, so tight queues can still briefly overlap. Workers keep their existing routes. Seed 73 tests with three rams, three archers and three guards ended on nine distinct tiles instead of one at a gate, ford and Hall. None got stuck. The gate took 0.55 seconds longer to clear. See [the comparison](TESTING.md#army-spacing) for costs and limits.

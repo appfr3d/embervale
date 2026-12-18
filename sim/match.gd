@@ -439,6 +439,7 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false)->String:
 
 func order(ids:Array,job:String,p:Vector2i)->bool:
 	var success:=false
+	var spots:Array=War.arrivals(self,ids,p) if job=="Move" else []
 	for id in ids:
 		if not units.has(id): continue
 		var u:Dictionary=units[id]
@@ -450,7 +451,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 		if job=="Deliver" and u.load==0: continue
 		if job=="Gather" and (not map.nodes.has(p) or not map.visible.has(p)): continue
 		if job=="Build" and not map.sites.has(p): continue
-		u.goal=p
+		u.goal=spots.pop_front() if not spots.is_empty() and u.role!="Steward" else p
 		u.job=job
 		u.clock=0
 		u.returning=u.load>0 and (job=="Deliver" or (job=="Gather" and u.kind!=map.nodes[p].kind))
@@ -590,6 +591,14 @@ func economy()->void:
 			event="+%d food from farm"%amount
 	var dirty:=produce() or darkness!=shade
 	var crews:={}
+	var traffic:={}
+	for u in units.values():
+		if u.job not in ["Move","March"] or u.role=="Steward" or u.route.is_empty(): continue
+		var next:Vector2i=u.route[0]
+		# Preserve long-distance march cadence. Queue at gates and on final approach.
+		if u.route.size()>4 and not map.gates.has(next) and not map.gates.has(u.route[1]): continue
+		if not traffic.has(next): traffic[next]=[]
+		traffic[next].append(u)
 	for u in units.values():
 		u.prev=u.pos
 		if u.job=="Idle" and lines.has(u.id):
@@ -613,6 +622,8 @@ func economy()->void:
 			if u.role in ["Rider","Explorer"]: speed*=realm().horse
 			if Crown.carrying(self,u.id): speed*=.7
 			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed
+			if u.job in ["Move","March"] and u.role!="Steward" and traffic.has(u.route[0]) and traffic[u.route[0]].size()>1:
+				speed*=War.pace(u,dest,traffic[u.route[0]])
 			u.pos=u.pos.move_toward(dest,speed/20.0)
 			if u.pos==dest: u.route.pop_front()
 			if cell(u)!=before: dirty=true
