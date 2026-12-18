@@ -44,7 +44,9 @@ var last_tap:=0
 var new_pending:=false
 var rubble_focus:=false
 var slot:=1
-var idle_index:=0
+var last_worker:=0
+var previous_army:Array=[]
+var battle_view:=Vector2.ZERO
 var boxing:=false
 var settings:=ConfigFile.new()
 
@@ -353,6 +355,7 @@ func _process(delta:float)->void:
 		hud.queue_redraw()
 
 func choose(ids:Array,point:=Sim.NONE)->void:
+	previous_army=[]
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
 	attack_move=false
 	focus=point
@@ -366,6 +369,8 @@ func navigate(p:Vector2)->void:
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
+	last_worker=0
+	previous_army=[]
 	hud.choices=[]
 	if cues.horn: cues.reset()
 	hall_alarm=false
@@ -617,15 +622,29 @@ func command(key:String)->void:
 		"cancel":
 			hud.palette=false
 			placing=false
-		"idle":
-			for offset in sim.units.size():
-				idle_index=(idle_index+1)%sim.units.size()
-				var id:int=sim.units.keys()[idle_index]
-				if sim.units[id].job=="Idle" and sim.units[id].role=="Steward":
-					choose([id])
-					camera=project(sim.units[id].pos)
-					return
-			hud.say("All stewards busy")
+		"idle","idle_cycle":
+			if sim.eliminated: return
+			var available:=sim.free_workers()
+			if available.is_empty():
+				hud.say("All stewards busy")
+				return
+			var army:=previous_army
+			if selected.any(func(k:int)->bool:return sim.units.has(k) and sim.units[k].role!="Steward"):
+				army=selected.duplicate()
+				battle_view=camera
+			var next:=available[0]
+			for id in available:
+				if id>last_worker:
+					next=id
+					break
+			last_worker=next
+			choose([next])
+			previous_army=army
+			camera=project(sim.units[next].pos)
+		"back_army":
+			if previous_army.is_empty(): return
+			choose(previous_army)
+			camera=battle_view
 		"all": choose(sim.workers())
 		"deliver": sim.order(selected,"Deliver",sim.home)
 		"box": hud.box_mode=not hud.box_mode

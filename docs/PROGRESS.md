@@ -75,3 +75,7 @@ Hold for 420 ms and release to inspect overlapping friendly units, buildings, ru
 ## Interface size and seat markers
 
 The match menu cycles through three saved sizes. The HUD limits enlargement to keep controls inside the available area. Minimap navigation, box selection and audio slider input use the same transform. Seat shapes follow lobby order on health bars, minimap units, the selected group and the live roster. Run scripts/hud_web.py after the suite for a staged five-seat Rowan Kin fight at night. Chromium checks include 720×375 and 375×720 with synthetic insets. Device cutouts and native safe areas remain unverified.
+
+## Idle steward shortcut
+
+The edge button and I key cycle through free workers by stable ID. Builders, queued wall crews, defenders, cargo carriers and eliminated seats are excluded. With an army selected, visiting a free worker offers a return to the previous group and camera. Tests cover depletion followed by delivery, a two-post build, defense, elimination and returning to the army. Run scripts/idle_web.py after the suite for mouse and touch checks.
