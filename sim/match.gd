@@ -8,6 +8,7 @@ var wolves:Array=[]
 var darkness:int:
 	get: return roundi(Night.amount(ticks)*4.)
 const CAPACITY:=10
+const Keystone=preload("res://sim/keystone.gd")
 const Research=preload("res://sim/research.gd")
 var studies:={"active":-1,"ticks":0,"done":[]}
 const Roster=preload("res://sim/roster.gd")
@@ -324,6 +325,7 @@ func cell(u:Dictionary)->Vector2i:
 func train(role:String="Steward",at:Vector2i=NONE)->String:
 	if at==NONE: at=home
 	if not levels.has(at) or kind_at(at)!=ROLES[role].from: return "Requires "+ROLES[role].from
+	if role=="Warden" and not Keystone.unlocked(self): return "Slate • Hall 2 and Iron hinges required"
 	if units.size()+queued>=cap: return "Build a cottage for more beds"
 	var cost:Array=ROLES[role].cost
 	for k in 4:

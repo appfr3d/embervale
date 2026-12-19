@@ -523,6 +523,10 @@ func _draw()->void:
 				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
 				if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
 				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+				if u.role=="Warden":
+					title="Iron Warden" if game.selected.size()==1 else title
+					cmds[1]=["hold","Hold","Brace wall"]
+					if s.Keystone.post(s,u)!=Sim.NONE: status="Keystone • −30% wall damage"
 				if s.crown and u.role!="Explorer":
 					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
 					cmds[3]=["crown_order",action,"Crown"]
@@ -623,6 +627,13 @@ func _draw()->void:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):
 		button("recruits",Rect2(left+bw-111,y-50,105,44),"Queue %d"%s.queues[point].roles.size())
+	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.levels.has(point) and s.kind_at(point)=="Barracks" and s.faction==0:
+		var shift:=111 if s.queues.has(point) else 0
+		var rect:=Rect2(left+bw-123-shift,y-50,117,44)
+		if s.Keystone.unlocked(s):
+			button("hire:Warden",rect,"Warden"," ")
+			costs(Sim.ROLES.Warden.cost,rect.get_center()+Vector2(0,10),104.,16.)
+		else: button("hire:Warden",rect,"Warden","Iron hinges")
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and point==s.home:
 		var shift:=111 if s.queues.has(point) else 0
 		var study:="Research" if s.studies.active<0 else "Study %ds"%ceili(s.studies.ticks/20.)

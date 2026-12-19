@@ -103,3 +103,7 @@ The Queue panel lists three recruits per page with progress, total remaining gam
 ## Hall research
 
 One study per Hall level, no prior study required. Each uses the same stock as building upgrades. The AI studies when it has spare materials at its current level, retaining a reserve for buildings and troops. Its usual build order only targets Hall level two. Tests cover four level gates, payment, duplicates, the farm-only opening, mid-study saves, old saves, two clients, carrying and actual combat. Run scripts/research_web.py to inspect the Hall in Chromium. Costs and times are prototype values pending balance playtests.
+
+## Slate Concord playtest
+
+Iron Wardens require Iron hinges. Their square shields and the wall clasp are original procedural drawing in ui/world.gd using the existing Guard poses and seat colors. No external assets. The [breach comparison](TESTING.md#keystone-breach-comparison) covers stacking, flanking, equal-cost Guards and AI deployment. Run scripts/warden_web.py after tests for the Chromium comparison.

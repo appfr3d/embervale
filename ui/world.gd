@@ -484,12 +484,19 @@ func _draw()->void:
 			timber_site(base,i==88,gate_mirror(side,p,hostile),realm)
 		elif wall:
 			palisade(side,p,hostile)
+			if (not hostile or visible_at(p)) and side.Keystone.braced(side,p,sim if hostile else null):
+				var mark:=base+Vector2(0,-21)
+				draw_rect(Rect2(mark-Vector2(8,5),Vector2(16,10)),INK)
+				draw_rect(Rect2(mark-Vector2(6,3),Vector2(12,6)),GOLD)
+				draw_rect(Rect2(mark-Vector2(2,3),Vector2(4,6)),side.side_color)
 		elif not id and i>=32 and i<48:
 			sprite(i,Vector2(0,-lift),w,h,color,flip)
 			draw_set_transform(Vector2.ZERO)
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
 			sprite(art,base-Vector2(0,lift),w,h,color,flip,side if id else null)
+		if id and actor.role=="Warden":
+			iron_shield(base+Vector2(6 if flip else -6,-14-lift),side.side_color)
 		if moon>0. and item[5] and item.size()>6 and not site and color.a>.8:
 			if id and actor.role!="Ram":
 				var flame:=base+Vector2(10 if flip else -10,-29-lift)
@@ -631,6 +638,17 @@ func wall_piece(i:int,foot:Vector2,w:float,h:float,slope:float=0.,color:=Color.W
 	draw_set_transform_matrix(Transform2D(Vector2(1,slope),Vector2.DOWN,foot.round()))
 	draw_texture_rect_region(PALISADE,Rect2(-w/2,-h,w,h),timber_region(i),color)
 	draw_set_transform(Vector2.ZERO)
+
+func iron_shield(center:Vector2,cloth:Color)->void:
+	# Stepped iron rim, inset livery and a brass central boss.
+	draw_rect(Rect2(center-Vector2(8,13),Vector2(16,25)),Color("231f24"))
+	draw_rect(Rect2(center-Vector2(7,12),Vector2(14,23)),Color("87909c"))
+	draw_rect(Rect2(center-Vector2(6,11),Vector2(12,2)),Color("e8e2d3"))
+	draw_rect(Rect2(center-Vector2(5,9),Vector2(10,18)),cloth.darkened(.25))
+	draw_rect(Rect2(center-Vector2(5,9),Vector2(7,18)),cloth)
+	draw_rect(Rect2(center-Vector2(1,9),Vector2(2,18)),Color("34424e"))
+	draw_rect(Rect2(center-Vector2(6,1),Vector2(12,2)),Color("455365"))
+	draw_rect(Rect2(center-Vector2(2,2),Vector2(4,4)),GOLD)
 
 func palisade(side:RefCounted,p:Vector2i,hostile:bool)->void:
 	var center:=project(p)+Vector2(0,4)

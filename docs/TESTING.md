@@ -121,3 +121,17 @@ Run `godot --headless -s tests/spacing.gd`. To compare with commit 195477b, copy
 | Hall | 67 / 67 | 1401 / 66 | 1 / 9 | 0 / 0 | 58 / 65 |
 
 Costs are medians of three desktop runs, excluding drawing and initial path planning. The separate march case checks a working gate, denied hostile entry, a loaded steward, a save mid-crossing and host and guest simulation checksums.
+
+## Keystone breach comparison
+
+Run tests/warden.gd. The target is a finished 264 HP Slate palisade with a stationary Ram already in reach. Time starts on first impact. This isolates wall damage and excludes the time to approach or kill defenders. No repairs or research on the attacking side.
+
+| Defenders | Impacts to breach | Time from first hit |
+| --- | --- | --- |
+| None | 3 | 2.8 s |
+| Two Guards | 3 | 2.8 s |
+| One Warden holding adjacent | 4 | 4.2 s |
+| Two overlapping Wardens | 4 | 4.2 s |
+| One Warden on another segment | 3 | 2.8 s |
+
+Two Guards and one Warden each cost 70 food and 10 gold in total. The Warden uses one bed, trains for 17.5 seconds at a level one Barracks and needs Hall 2 plus Iron hinges (20 timber, 20 stone, 20 seconds). It moves at 1.8 cells/s against 2.55 for Guards and has no anti-rider multiplier. A Ram still wins, a flank avoids the brace and moving or killing the Warden immediately removes protection. The AI recruits a single Warden when it has the unlock, a finished wall, a free Barracks and spare resources. It walks to an accessible segment and holds. This measures one siege scenario. Human recognition and wider match balance remain unverified.
