@@ -135,9 +135,15 @@ func group_panel(s:Sim)->void:
 	var w:=minf(420.,size.x-16.)
 	var at:=((size-Vector2(w,298.))*.5).round()
 	frame(Rect2(at,Vector2(w,298.)))
-	label("Groups",at.x+8,at.y+29,w-211,19,GOLD)
+	button("orders",Rect2(at+Vector2(10,10),Vector2(w-212,40)),"Orders")
 	button("form",Rect2(at+Vector2(w-196,10),Vector2(96,40)),"Formation")
 	button("close_groups",Rect2(at+Vector2(w-94,10),Vector2(84,40)),"Close")
+	if group_mode=="Orders":
+		var hints:=["Tap two endpoints","Protect a place","Follow a friendly unit","Disengage and fall back"]
+		for i in Sim.Tactic.MODES.size():
+			var mode:String=Sim.Tactic.MODES[i]
+			button("tactic:"+mode,Rect2(at+Vector2(10,59+i*58),Vector2(w-20,51)),mode,hints[i])
+		return
 	var actions:=["Recall","Center","Assign","Clear"]
 	var step:=(w-14.)/4.
 	for i in actions.size():
@@ -418,7 +424,14 @@ func _draw()->void:
 		var anchor_y:=row+top+(8. if portrait else 7.)
 		if not s.opponents.is_empty(): anchor_y+=102
 		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle %d"%idle,"",idle>0)
-	if game.formation!="":
+	if game.get("tactic")!="":
+		title=game.get("tactic")
+		status="Tap a destination"
+		if title=="Escort": status="Tap a friendly unit"
+		if title=="Patrol": status="Tap start" if game.get("patrol_start")==Sim.NONE else "Tap end"
+		face=69
+		cmds=[["cancel_form","Cancel",""]]
+	elif game.formation!="":
 		title="Formation"
 		status="Tap ground" if game.places.is_empty() else "%d positions"%game.places.size()
 		face=69
@@ -460,6 +473,7 @@ func _draw()->void:
 				face=Sim.ROLES[u.role].art
 				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
 				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
+				if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
 				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
 				if s.crown and u.role!="Explorer":
 					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")

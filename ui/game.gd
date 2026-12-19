@@ -18,6 +18,8 @@ var held:Dictionary={}
 
 var dragged:=false
 var attack_move:=false
+var tactic:=""
+var patrol_start:=Sim.NONE
 var fresh_seed:=73
 var origin:=Vector2.ZERO
 var last:=Vector2.ZERO
@@ -351,6 +353,7 @@ func _process(delta:float)->void:
 		if not sim.units.has(selected[i]) or sim.units[selected[i]].job=="Garrison":
 			selected.remove_at(i)
 			refresh_hud=true
+	if tactic!="" and selected.is_empty(): clear_formation()
 	if formation!="" and prior_size!=selected.size():
 		if selected.is_empty(): clear_formation()
 		else: preview_slots()
@@ -361,6 +364,8 @@ func _process(delta:float)->void:
 		hud.queue_redraw()
 
 func clear_formation()->void:
+	tactic=""
+	patrol_start=Sim.NONE
 	formation=""
 	formation_goal=Sim.NONE
 	places.clear()
@@ -435,6 +440,19 @@ func use_group(n:int,mode:String)->void:
 				camera=centre/selected.size()
 
 func command(key:String)->void:
+	if key=="orders":
+		hud.group_mode="Orders"
+		return
+	if key.begins_with("tactic:"):
+		hud.group_mode=""
+		if Sim.Formation.soldiers(sim,selected).is_empty():
+			hud.say("Select soldiers first")
+			return
+		clear_formation()
+		placing=false
+		attack_move=false
+		tactic=key.substr(7)
+		return
 	if key=="form":
 		hud.group_mode=""
 		if Sim.Formation.soldiers(sim,selected).is_empty():
@@ -847,6 +865,28 @@ func pick_at(local:Vector2,right:=false)->Variant:
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
 	if sim.result!="" or demo or sim.eliminated: return
+	if tactic!="":
+		if not sim.map.bounds.has_point(p): return
+		var aux:Variant=0
+		if tactic=="Patrol":
+			if patrol_start==Sim.NONE:
+				patrol_start=p
+				hud.say("Tap the other end of the patrol")
+				return
+			aux=[patrol_start.x,patrol_start.y]
+		elif tactic=="Escort":
+			var charge:Variant=pick_at((point-screen/2)/zoom+camera)
+			if charge!=null and not charge[3] and charge[2]>0: aux=charge[2]
+			elif sim.crown and sim.crown.owner==sim.seat and sim.crown.unit and (p==sim.crown.pos or crown_hit.has_point((point-screen/2)/zoom+camera)): aux=sim.crown.unit
+			else:
+				hud.say("Tap a friendly unit to escort")
+				return
+		if online: submit("tactic",p,tactic,aux)
+		else: hud.say(Sim.Tactic.issue(sim,selected,p,tactic,aux))
+		cursor=p
+		marker=1.
+		clear_formation()
+		return
 	if formation!="":
 		if sim.map.bounds.has_point(p):
 			if formation_goal==Sim.NONE: facing=Sim.Formation.heading(sim,selected,p)
@@ -1013,7 +1053,7 @@ func finish(point:Vector2,right:=false)->void:
 	boxing=false
 	if not dragged:
 		if zone=="":
-			if not right and not placing and formation=="" and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
+			if not right and not placing and tactic=="" and formation=="" and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
 				var options:=options_at((point-screen/2)/zoom+camera)
 				if not options.is_empty():
 					hud.choices=options
@@ -1093,7 +1133,7 @@ func _input(e:InputEvent)->void:
 			elif hud.palette:
 				hud.palette=false
 				return
-			if formation!="": clear_formation()
+			if formation!="" or tactic!="": clear_formation()
 			elif placing: placing=false
 			else: command("menu")
 		elif not hud.menu and not hud.setup and not hud.palette:

@@ -7,7 +7,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | 1 | Playable | Illustrated 2D valley, pan, zoom, selection, minimap and touch HUD. |
 | 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, independent training queues and rally points. Paid rebuilding and free debris removal. Depots and repair of standing structures remain open. |
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
-| 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls, patrol and projectile travel damage remain open. |
+| 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls and projectile travel damage remain open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts use public starting regions. Building offsets and square defenses remain predictable. |
 | 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Full research, unique units and teams remain open. |
 | 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
@@ -87,3 +87,7 @@ The Groups panel gives touch and mouse players the same nine slots as the keyboa
 ## Formations
 
 Players can preview a line, square or spread and rotate it in quarter turns before issuing a ground move. Guards lead and archers stand behind the line. Exact legal cells are reserved before displaced troops take nearby open cells. Grey previews are provisional and do not inspect hidden obstacles. Troops use the usual route planner and can separate at different speeds. A sealed destination can still be unreachable. The two-client test repeats orders on a ford and gate and checks settled positions. Run scripts/formation_web.py after the suite for the touch preview.
+
+## Tactical orders
+
+Patrol, Guard and Escort pause to fight within reach and resume after contact. Retreat suppresses attacks during travel. Blocked posts retry, while a failed retreat ends with a warning. The two-client test covers both patrol legs, melee beside a gate, retreat under fire, bearer movement, escort interruptions and stopping all four orders. Run scripts/tactic_web.py after the suite for touch patrol and mouse retreat.

@@ -53,6 +53,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		if s.units[id].role=="Explorer": continue
+		s.units[id].erase("tactic")
 		s.units[id].erase("defense")
 		s.idle(s.units[id])
 		s.targets[id]=key
@@ -101,6 +102,7 @@ static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		var u:Dictionary=s.units[id]
 		u.erase("defense")
+		u.erase("tactic")
 		s.targets.erase(id)
 		var end:=goal+Vector2i(n%3-1,n/3) if ids.size()>1 else goal
 		if not spots.is_empty() and u.role!="Steward": end=spots.pop_front()
@@ -257,12 +259,15 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 		if primary.health[primary.home]<=0 and s.opponents.size()==1: return
 		var e:RefCounted=primary
 		var u:Dictionary=s.units[id]
+		if u.has("tactic"):
+			u.cool=maxi(0,u.cool-1)
+			if s.Tactic.advance(s,u,primary): continue
 		if s.targets.has(id): e=target_side(s,primary,s.targets[id])
 		if e==null or e.eliminated or e.health[e.home]<=0:
 			s.targets.erase(id)
 			if u.has("defense"): resume_work(s,u)
 			continue
-		u.cool=maxi(0,u.cool-1)
+		if not u.has("tactic"): u.cool=maxi(0,u.cool-1)
 		var stats:Dictionary=R.ROLES[u.role]
 		if u.role=="Explorer": continue
 		if u.job in ["Chasing","Approach"] and not s.targets.has(id) and u.route.is_empty(): s.idle(u)
