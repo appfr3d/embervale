@@ -95,3 +95,7 @@ Patrol, Guard and Escort pause to fight within reach and resume after contact. R
 ## Repair crews
 
 A damaged structure shows remaining HP, the current cost in timber and crew count. Each worker pays from delivered stock only on completing a batch. Workers resolve in simulation order and stop at full HP, exhaustion of timber or destruction. The AI sends one hand at a time through the same command. Tests cover the Hall footprint, multiplayer gate damage, interruption, short stock, simultaneous workers, ruin versus demolition, save continuity and AI spending. Run scripts/mend_web.py after the suite for the Hall controls in Chromium.
+
+## Production queues
+
+The Queue panel lists three recruits per page with progress, total remaining game time at current levels and full refunds. Stable order IDs survive saves. Legacy queues receive IDs on load. A stale or duplicate cancellation cannot affect a replacement. Tests cover parallel barracks, cottage loss, zero opening food, active and waiting cancellations and two-client agreement. Run scripts/recruits_web.py for a paused Hall with four orders.

@@ -46,7 +46,7 @@ func tick()->void:
 func checksum()->int:
 	var values:Array=[clock,root.map.nodes,root.crown,root.wolves]
 	for t in teams:
-		values.append([t.units,t.health,t.levels,t.map.sites,t.bank,t.queues,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
+		values.append([t.units,t.health,t.levels,t.map.sites,t.bank,t.queues,t.next_ticket,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
 	return hash(values)
 
 static func number(value:Variant,low:int,high:int)->bool:
@@ -73,6 +73,8 @@ func execute(seat:int,packet:Variant)->String:
 			Sim.War.bring_down(s,s.home)
 			s.health[s.home]=0
 			return s.banner()+" conceded"
+		"cancel_recruit":
+			if number(aux,1,2147483647): return s.cancel_recruit(p,int(aux))
 		"train":
 			if Sim.ROLES.has(arg) and p!=Sim.NONE: return s.train(arg,p)
 		"station":
