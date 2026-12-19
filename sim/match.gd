@@ -596,6 +596,9 @@ func retarget(u:Dictionary)->void:
 		if plan(u): return
 	idle(u)
 
+func carry_limit()->int:
+	return CAPACITY+(2 if Research.PACKS in studies.done else 0)
+
 func gather(u:Dictionary)->void:
 	if not map.nodes.has(u.goal):
 		if u.load>0:
@@ -617,7 +620,7 @@ func gather(u:Dictionary)->void:
 		vision_nodes.erase(u.goal)
 		sight_version+=1
 		map.block(u.goal,false)
-	if u.load>=CAPACITY+(2 if Research.PACKS in studies.done else 0) or node.amount==0:
+	if u.load>=carry_limit() or node.amount==0:
 		u.returning=true
 		plan(u)
 

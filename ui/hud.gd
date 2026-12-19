@@ -506,7 +506,7 @@ func _draw()->void:
 		if game.selected.any(func(id:int)->bool:return s.units[id].role!="Steward"):
 			title="%d selected"%game.selected.size()
 		status="Returning" if u.returning else str(u.job)
-		if u.load: status+="  •  %d/10 %s"%[u.load,V.NAMES[u.kind]]
+		if u.load: status+="  •  %d/%d %s"%[u.load,s.carry_limit(),V.NAMES[u.kind]]
 		elif u.job=="Idle": status+="  •  Tap a resource"
 		elif u.job=="Gather" and s.map.nodes.has(u.goal): status+="  •  %d left"%s.map.nodes[u.goal].amount
 		cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")],["idle","Idle",str(idle)+" free"],["hall","Hall","Train"]]
