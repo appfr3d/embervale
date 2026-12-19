@@ -158,6 +158,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:
 		if wound(e,v,dmg): s.kills+=1
 	else:
 		to=Vector2(key)
+		if e.Research.HINGES in e.studies.done and e.kind_at(key)=="Gate": dmg=maxi(1,dmg-2)
 		e.health[key]=maxi(0,e.health[key]-dmg)
 		if e.health[key]==0:
 			s.razed+=1
@@ -343,7 +344,9 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 		if u.role=="Archer": damage*=s.realm().bow
 		if u.role=="Rider": damage*=s.realm().strike
 		if target is Vector2i:
-			if u.role=="Ram": damage*=20.
+			if u.role=="Ram":
+				damage*=20.
+				if s.Research.SIEGE in s.studies.done: damage+=20.
 			elif u.role=="Archer": damage*=.32
 			elif target==e.home: damage*=.60
 		else:
@@ -355,6 +358,7 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 			elif u.role=="Archer":
 				if role=="Guard": damage*=1.5
 				if u.pos.distance_to(pos)<2.: damage*=.75
+			if u.role=="Guard" and s.Research.BLADES in s.studies.done: damage+=2.
 		u.cool=stats.delay
 		hit(s,e,u.pos,target,roundi(damage),u.role)
 

@@ -9,7 +9,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
 | 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls and projectile travel damage remain open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts use public starting regions. Building offsets and square defenses remain predictable. |
-| 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Full research, unique units and teams remain open. |
+| 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Four independent studies unlock with Hall levels. Unique units and teams remain open. |
 | 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
@@ -99,3 +99,7 @@ A damaged structure shows remaining HP, the current cost in timber and crew coun
 ## Production queues
 
 The Queue panel lists three recruits per page with progress, total remaining game time at current levels and full refunds. Stable order IDs survive saves. Legacy queues receive IDs on load. A stale or duplicate cancellation cannot affect a replacement. Tests cover parallel barracks, cottage loss, zero opening food, active and waiting cancellations and two-client agreement. Run scripts/recruits_web.py for a paused Hall with four orders.
+
+## Hall research
+
+One study per Hall level, no prior study required. Each uses the same stock as building upgrades. The AI studies when it has spare materials at its current level, retaining a reserve for buildings and troops. Its usual build order only targets Hall level two. Tests cover four level gates, payment, duplicates, the farm-only opening, mid-study saves, old saves, two clients, carrying and actual combat. Run scripts/research_web.py to inspect the Hall in Chromium. Costs and times are prototype values pending balance playtests.

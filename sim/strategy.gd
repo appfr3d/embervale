@@ -193,6 +193,7 @@ static func economy(s:RefCounted,difficulty:int)->void:
 			if type=="Archer" and needed!="" and s.bank[0]<R.BUILDINGS[needed].timber+15: continue
 			s.train(type,p)
 			if s.queues.has(p): t.calls[p]=s.ticks+delay
+	if s.ticks>=3000: s.Research.consider(s)
 	for point in s.levels:
 		if s.kind_at(point)!="Watchtower" or s.garrison.has(point): continue
 		for id in s.troops(false):
