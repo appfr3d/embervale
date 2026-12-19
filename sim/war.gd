@@ -342,21 +342,21 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 		u.left=pos.x-u.pos.x<pos.y-u.pos.y
 		if u.cool: continue
 		var damage:float=stats.damage
-		if u.role=="Archer": damage*=s.realm().bow
+		if u.role in ["Archer","Thornbow"]: damage*=s.realm().bow
 		if u.role=="Rider": damage*=s.realm().strike
 		if target is Vector2i:
 			if u.role=="Ram":
 				damage*=20.
 				if s.Research.SIEGE in s.studies.done: damage+=20.
-			elif u.role=="Archer": damage*=.32
+			elif u.role in ["Archer","Thornbow"]: damage*=.32
 			elif target==e.home: damage*=.60
 		else:
 			var role:String=e.units[target].role
 			if u.role=="Rider":
 				sweep(s,e,u.pos,pos,target,roundi(damage*.5))
-				if role=="Archer": damage*=1.4
+				if role in ["Archer","Thornbow"]: damage*=1.4
 			elif u.role=="Guard" and role=="Rider": damage*=2.
-			elif u.role=="Archer":
+			elif u.role in ["Archer","Thornbow"]:
 				if role=="Guard": damage*=1.5
 				if u.pos.distance_to(pos)<2.: damage*=.75
 			if u.role=="Guard" and s.Research.BLADES in s.studies.done: damage+=2.

@@ -1,7 +1,7 @@
 extends RefCounted
 const STYLES:=["Line","Square","Spread"]
 const AXES:=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
-const RANKS:=["Warden","Guard","Ram","Rider","Explorer","Archer"]
+const RANKS:=["Warden","Guard","Ram","Rider","Explorer","Archer","Thornbow"]
 
 static func soldiers(s:RefCounted,ids:Array)->Array[int]:
 	var ordered:Array[int]=[]
@@ -31,7 +31,7 @@ static func ideal(s:RefCounted,group:Array[int],goal:Vector2i,style:String,facin
 	var across:Vector2i=AXES[(facing+1)%4]
 	var front:=group.size()
 	if style=="Line":
-		while front and s.units[group[front-1]].role=="Archer": front-=1
+		while front and s.units[group[front-1]].role in ["Archer","Thornbow"]: front-=1
 		if front==0: front=group.size()
 	for i in group.size():
 		var row:=i/width

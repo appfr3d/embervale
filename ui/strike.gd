@@ -23,7 +23,7 @@ static func paint(canvas:CanvasItem,event:Array,start:Vector2,end:Vector2,age:fl
 	if direction==Vector2.ZERO: direction=Vector2.RIGHT
 	var cross:=direction.orthogonal()
 	# Damage has already landed. Retract the trail toward the embedded head.
-	if role=="Archer":
+	if role in ["Archer","Thornbow"]:
 		var tail:=end-direction*minf(17.*scale,start.distance_to(end))
 		canvas.draw_line(start.lerp(tail,t),tail,Color(LIGHT,.54*fade),1.4*scale)
 		canvas.draw_line(tail,end,Color(INK,fade),4.*scale)

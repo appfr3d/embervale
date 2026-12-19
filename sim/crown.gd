@@ -6,8 +6,8 @@ const CLEARING:=10.
 const DANGER:=RANGE_CELLS+.5
 const HOLD:=6000
 const THEFT:=160
-const BEARERS:=["Guard","Rider","Archer","Warden"]
-const STRIKES:={"Warden":12,"Guard":16,"Rider":19,"Archer":5,"Ram":120}
+const BEARERS:=["Guard","Rider","Archer","Warden","Thornbow"]
+const STRIKES:={"Thornbow":4,"Warden":12,"Guard":16,"Rider":19,"Archer":5,"Ram":120}
 
 static func setup(root:RefCounted,saved:Dictionary={})->void:
 	var m:RefCounted=root.map
@@ -70,7 +70,7 @@ static func carrying(s:RefCounted,id:int)->bool:
 # Keep archers on the outer ring so rams can reach the walls.
 static func siege_post(s:RefCounted,id:int,reserved:Dictionary)->Vector2i:
 	var u:Dictionary=s.units[id]
-	var radius:=4 if u.role=="Archer" else 2
+	var radius:=4 if u.role in ["Archer","Thornbow"] else 2
 	var best:=INF
 	var post:Vector2i=s.crown.fort
 	for x in range(-radius,radius+1):
@@ -160,7 +160,7 @@ static func defend(root:RefCounted,teams:Array,c:Dictionary)->void:
 				elif dist<=d2:
 					d2=dist
 					sentries.insert(1,[side,u])
-			if u.job!="Assault" or u.cool or dist>(6.5 if u.role=="Archer" else 2.9): continue
+			if u.job!="Assault" or u.cool or dist>(6.5 if u.role in ["Archer","Thornbow"] else 2.9): continue
 			u.left=c.fort.x-u.pos.x<c.fort.y-u.pos.y
 			u.cool=side.ROLES[u.role].delay
 			c.hp-=STRIKES[u.role]

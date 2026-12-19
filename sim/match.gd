@@ -322,9 +322,19 @@ func refresh()->void:
 func cell(u:Dictionary)->Vector2i:
 	return Vector2i(u.pos.round())
 
+func thornbows()->bool:
+	return faction==1 and levels[home]>=2 and Research.PACKS in studies.done
+
+func canopy(p:Vector2i)->bool:
+	for dir:Vector2i in Formation.AXES:
+		var tree:=p+dir
+		if map.nodes.has(tree) and map.nodes[tree].kind==0 and map.nodes[tree].amount>0: return true
+	return false
+
 func train(role:String="Steward",at:Vector2i=NONE)->String:
 	if at==NONE: at=home
 	if not levels.has(at) or kind_at(at)!=ROLES[role].from: return "Requires "+ROLES[role].from
+	if role=="Thornbow" and not thornbows(): return "Rowan • Hall 2 and Pack frames required"
 	if role=="Warden" and not Keystone.unlocked(self): return "Slate • Hall 2 and Iron hinges required"
 	if units.size()+queued>=cap: return "Build a cottage for more beds"
 	var cost:Array=ROLES[role].cost
@@ -732,6 +742,7 @@ func economy()->void:
 				else: plan(u)
 				continue
 			var speed:float=ROLES[u.role].speed
+			if u.role=="Thornbow" and canopy(before): speed*=1.3
 			if u.role in ["Rider","Explorer"]: speed*=realm().horse
 			if Crown.carrying(self,u.id): speed*=.7
 			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed

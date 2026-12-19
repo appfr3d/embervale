@@ -101,7 +101,7 @@ func observe(s:Sim,center:Vector2)->void:
 			if gain<=0.: continue
 			danger_until=clock+6.
 			var role:String=impact[3] if impact.size()>3 else ""
-			play("bow" if role=="Archer" else "ram" if role=="Ram" else "steel",gain)
+			play("bow" if role in ["Archer","Thornbow"] else "ram" if role=="Ram" else "steel",gain)
 	for u in s.units.values():
 		if u.role!="Steward" or u.returning or not u.route.is_empty(): continue
 		if u.job not in ["Gather","Build"] or (last_tick+u.id*4)/16==(s.ticks+u.id*4)/16: continue

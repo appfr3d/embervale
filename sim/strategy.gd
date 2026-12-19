@@ -174,6 +174,12 @@ static func economy(s:RefCounted,difficulty:int)->void:
 		if u.role=="Ram": rams+=1
 		if u.role=="Archer": archers+=1
 	s.Keystone.recruit(s)
+	if s.thornbows() and s.bank[0]>=35 and s.bank[3]>=35:
+		if not s.units.values().any(func(u:Dictionary)->bool: return u.role=="Thornbow") and not s.queues.values().any(func(q:Dictionary)->bool: return "Thornbow" in q.roles):
+			for at in s.levels:
+				if s.kind_at(at)=="Range" and not s.queues.has(at):
+					s.train("Thornbow",at)
+					break
 	var order:=["Steward","Ram","Rider","Archer","Guard"]
 	if archers>s.garrison.size()+2 and s.faction!=1: order=["Steward","Ram","Guard","Rider","Archer"]
 	for type in order:

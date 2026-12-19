@@ -523,6 +523,7 @@ func _draw()->void:
 				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
 				if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
 				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+				if u.role=="Thornbow" and s.canopy(s.cell(u)): status="Canopy • +30% speed"
 				if u.role=="Warden":
 					title="Iron Warden" if game.selected.size()==1 else title
 					cmds[1]=["hold","Hold","Brace wall"]
@@ -627,6 +628,13 @@ func _draw()->void:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):
 		button("recruits",Rect2(left+bw-111,y-50,105,44),"Queue %d"%s.queues[point].roles.size())
+	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.levels.has(point) and s.kind_at(point)=="Range" and s.faction==1:
+		var shift:=111 if s.queues.has(point) else 0
+		var rect:=Rect2(left+bw-123-shift,y-50,117,44)
+		if s.thornbows():
+			button("hire:Thornbow",rect,"Thornbow"," ")
+			costs(Sim.ROLES.Thornbow.cost,rect.get_center()+Vector2(0,10),104.,16.)
+		else: button("hire:Thornbow",rect,"Hall 2","Pack frames")
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.levels.has(point) and s.kind_at(point)=="Barracks" and s.faction==0:
 		var shift:=111 if s.queues.has(point) else 0
 		var rect:=Rect2(left+bw-123-shift,y-50,117,44)

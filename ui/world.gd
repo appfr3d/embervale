@@ -495,6 +495,8 @@ func _draw()->void:
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
 			sprite(art,base-Vector2(0,lift),w,h,color,flip,side if id else null)
+		if id and actor.role=="Thornbow":
+			longbow(base-Vector2(0,lift),flip,side.side_color)
 		if id and actor.role=="Warden":
 			iron_shield(base+Vector2(6 if flip else -6,-14-lift),side.side_color)
 		if moon>0. and item[5] and item.size()>6 and not site and color.a>.8:
@@ -594,7 +596,7 @@ func _draw()->void:
 		for id in places:
 			var slot:Vector2i=places[id]
 			if not sim.units.has(id): continue
-			var color:=GOLD if sim.units[id].role=="Archer" else SKY
+			var color:=GOLD if sim.units[id].role in ["Archer","Thornbow"] else SKY
 			if not visible_at(slot): color=Color(.7,.72,.78,.75)
 			diamond(slot,color)
 			ellipse(project(slot),7.,color,3.)
@@ -638,6 +640,18 @@ func wall_piece(i:int,foot:Vector2,w:float,h:float,slope:float=0.,color:=Color.W
 	draw_set_transform_matrix(Transform2D(Vector2(1,slope),Vector2.DOWN,foot.round()))
 	draw_texture_rect_region(PALISADE,Rect2(-w/2,-h,w,h),timber_region(i),color)
 	draw_set_transform(Vector2.ZERO)
+
+func longbow(foot:Vector2,flip:bool,cloth:Color)->void:
+	var facing:float=-1. if flip else 1.
+	var grip:=foot+Vector2(facing*12,-19)
+	var limb:=PackedVector2Array()
+	for i in range(-4,5):
+		limb.append(grip+Vector2(facing*(2.-.45*i*i),i*5.))
+	draw_polyline(limb,INK,4.)
+	draw_polyline(limb,Color("d6aa61"),2.)
+	draw_line(limb[0],limb[8],Color("fff3c1"),1.)
+	var sash:=foot+Vector2(-7*facing,-23)
+	Marks.convex(self,PackedVector2Array([sash,sash+Vector2(8*facing,3),sash+Vector2(-4*facing,20)]),cloth)
 
 func iron_shield(center:Vector2,cloth:Color)->void:
 	# Stepped iron rim, inset livery and a brass central boss.
