@@ -160,3 +160,20 @@ Run tests/wind.gd. Time from paid recruitment at a level one Stable to contact w
 | Windrider after Remounts | 10.5 s | 12.5 s | 55 |
 
 The Guard wins all three. Remounts costs 30 timber and 15 gold plus 20 seconds of study once per realm. It saves 3.5 seconds per subsequent Windrider at this tier without changing payment, beds, Rider orders or other Stable clocks. The test also checks AI spending and recruitment and independent queues. One-on-one results do not establish balance for mass raids.
+
+## Rival scouting and recovery
+
+Run tests/rival_trials.gd for mirrored Wildwood games. Contact is the first observed enemy Hall for each seat, in ticks at 20 Hz. Switches count changes in the objectives of successive waves across both armies. The cutoff is 24,000 ticks (20 game minutes). Seat one takes the other faction.
+
+| Difficulty | Seed | Seat zero | Contact 0 / 1 | Switches | End tick | Outcome |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 73 | Slate | 1403 / 1164 | 4 | 11243 | Rowan |
+| 2 | 73 | Rowan | 801 / 503 | 9 | 22421 | Rowan |
+| 2 | 117 | Slate | 1063 / 1079 | 14 | 24000 | Cutoff |
+| 2 | 117 | Rowan | 985 / 579 | 2 | 11119 | Rowan |
+| 4 | 73 | Slate | 1403 / 1164 | 5 | 16329 | Slate |
+| 4 | 73 | Rowan | 801 / 503 | 14 | 24000 | Cutoff |
+| 4 | 117 | Slate | 1063 / 1079 | 2 | 7558 | Slate |
+| 4 | 117 | Rowan | 985 / 579 | 9 | 16892 | Rowan |
+
+Before alternate Forge sites and flank objectives, the same eight runs had zero switches and two cutoffs. Two runs still reached the time limit. The difficulty 2 seed 117 replay ended at tick 26365 with a Rowan win when allowed 36,000 ticks. The difficulty 4 seed 73 replay ended at tick 24489 with a Rowan win. The seat and difficulty results merit wider balance trials.
