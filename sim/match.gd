@@ -8,6 +8,8 @@ var wolves:Array=[]
 var darkness:int:
 	get: return roundi(Night.amount(ticks)*4.)
 const CAPACITY:=10
+const Research=preload("res://sim/research.gd")
+var studies:={"active":-1,"ticks":0,"done":[]}
 const Roster=preload("res://sim/roster.gd")
 const BUILDINGS=Roster.BUILDINGS
 const ROLES=Roster.ROLES
@@ -615,7 +617,7 @@ func gather(u:Dictionary)->void:
 		vision_nodes.erase(u.goal)
 		sight_version+=1
 		map.block(u.goal,false)
-	if u.load>=CAPACITY or node.amount==0:
+	if u.load>=CAPACITY+(2 if Research.PACKS in studies.done else 0) or node.amount==0:
 		u.returning=true
 		plan(u)
 
@@ -685,6 +687,7 @@ func economy()->void:
 	var shade:=darkness
 	ticks+=1
 	progress_upgrades()
+	Research.step(self)
 	for p in map.farms:
 		if map.sites[p]<BUILD_TIME: continue
 		map.farms[p]+=1

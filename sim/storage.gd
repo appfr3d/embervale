@@ -4,7 +4,7 @@ const FIELDS=["levels","upgrades","units","bank","earned","ticks","cap","won","f
 const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
-	var data:={"hall_warning_until":s.hall_warning_until,"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"next_ticket":s.next_ticket,"queues":s.queues,"rallies":s.rallies}
+	var data:={"hall_warning_until":s.hall_warning_until,"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"studies":s.studies,"next_ticket":s.next_ticket,"queues":s.queues,"rallies":s.rallies}
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -43,6 +43,7 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 	s.restoring=data.get("restoring",{})
 	for p in s.fell:
 		if s.fell[p] is int: s.fell[p]={"kind":"Rubble","tick":s.fell[p],"flip":false,"level":1}
+	s.studies=data.get("studies",{"active":-1,"ticks":0,"done":[]})
 	s.queues=data.get("queues",{})
 	s.next_ticket=data.get("next_ticket",1)
 	for p in s.queues:

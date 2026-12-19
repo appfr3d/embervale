@@ -130,6 +130,25 @@ func warning_ring(at:Vector2)->void:
 	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
 	Marks.disc(self,at,12,GOLD,1.,1.)
 
+func study_panel(s:Sim)->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.55))
+	var w:=minf(500.,size.x-16.)
+	var at:=((size-Vector2(w,302.))*.5).round()
+	frame(Rect2(at,Vector2(w,302.)))
+	label("Hall %d • Research"%s.levels[s.home],at.x+8,at.y+20,w-104,18,GOLD)
+	label("Realm-wide • current and future",at.x+8,at.y+40,w-104,14)
+	button("close_groups",Rect2(at.x+w-88,8+at.y,80,44),"Close")
+	for i in Sim.Research.OPTIONS.size():
+		var row:Dictionary=Sim.Research.OPTIONS[i]
+		var y:=at.y+57+i*60
+		var why:=Sim.Research.reason(s,i)
+		label("Hall %d • %s • %ds"%[i+1,row.name,row.seconds],at.x+8,y+13,w-108,16,GOLD)
+		label(row.effect,at.x+8,y+36,w-108,14)
+		var r:=Rect2(at.x+w-100,y-2,92,52)
+		button("study:"+str(i),r,why if why else "Study"," ",why=="")
+		costs(row.cost,r.get_center()+Vector2(0,11),86.,16.)
+
 func recruit_panel(s:Sim,p:Vector2i)->void:
 	zones.clear()
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.55))
@@ -604,6 +623,13 @@ func _draw()->void:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):
 		button("recruits",Rect2(left+bw-111,y-50,105,44),"Queue %d"%s.queues[point].roles.size())
+	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and point==s.home:
+		var shift:=111 if s.queues.has(point) else 0
+		var study:="Research" if s.studies.active<0 else "Study %ds"%ceili(s.studies.ticks/20.)
+		button("research",Rect2(left+bw-111-shift,y-50,105,44),study)
+	if group_mode=="Research":
+		study_panel(s)
+		return
 	if group_mode=="Queue":
 		recruit_panel(s,point)
 		return

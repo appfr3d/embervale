@@ -440,6 +440,18 @@ func use_group(n:int,mode:String)->void:
 				camera=centre/selected.size()
 
 func command(key:String)->void:
+	if key=="research":
+		hud.group_mode="Research"
+		hud.queue_redraw()
+		return
+	if hud.group_mode=="Research":
+		if key.begins_with("study:"):
+			var i:=int(key.get_slice(":",1))
+			if online: submit("study",sim.home,"",i)
+			else: hud.say(Sim.Research.start(sim,i))
+		else: hud.group_mode=""
+		hud.queue_redraw()
+		return
 	if key=="recruits":
 		hud.group_mode="Queue"
 		hud.recruit_page=0
