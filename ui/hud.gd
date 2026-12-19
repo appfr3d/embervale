@@ -1,4 +1,5 @@
 extends Control
+const Lesson=preload("res://ui/lesson.gd")
 const Mixer=preload("res://ui/mixer.gd")
 const World=preload("res://ui/world.gd")
 const Marks=World.Marks
@@ -304,7 +305,7 @@ func title_screen()->void:
 		label("Build a Cottage for four more beds.",x+14,y+150,w-28,16)
 		label("Train stewards at your Hall.",x+14,y+184,w-28,16)
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
-		button("practice",Rect2(right,y+243,cell,50),"Play","Settlement",true)
+		button("practice",Rect2(right,y+243,cell,50),"Begin","Guided",true)
 	else:
 		icon(79,left,y+14,54,faction)
 		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
@@ -425,6 +426,8 @@ func _draw()->void:
 		elif s.tactics.has("keep"): goal="Destroy the rival hall"
 		if s.eliminated: goal="Your Hall fell • awaiting the final battle"
 		if s.result!="": goal=s.result+"  •  Results"
+	var lesson:Array=Lesson.lesson(s) if s.guided else []
+	if lesson: goal=lesson[0]
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
 	if s.hall_warning:
 		frame(gr,Color("80271e"),GOLD)
@@ -449,7 +452,16 @@ func _draw()->void:
 		if urgent:
 			draw_rect(Rect2(pos+Vector2(36,34),Vector2((tile.size.x-45)*Sim.Crown.seconds(s.crown)/60.,2)),GOLD)
 		zones["beacon"]=tile
-	if goal_open and not s.hall_warning:
+	if goal_open and lesson and not game.placing:
+		if portrait: gr.position.y+=46
+		var help_width:=minf(w-pad*2,362.)
+		var help_y:=gr.end.y+4
+		zones["detail"]=Rect2(pad,help_y,help_width,70)
+		frame(zones["detail"])
+		label(lesson[1],pad+6,help_y+15,help_width-12,14)
+		label(lesson[2],pad+6,help_y+35,help_width-12,14)
+		label("Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
+	elif goal_open and not s.hall_warning and not lesson:
 		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
@@ -751,6 +763,12 @@ func _draw()->void:
 		for i in 8:
 			var key:String=["save","load","sound","debug","new","help","auto","slot"][i]
 			var text:String=["Save","Load","Audio","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
+			if s.guided and i==3:
+				key="restart_lesson"
+				text="Confirm restart" if game.get("restart_lesson") else "Restart lesson"
+			if s.guided and i==5:
+				key="skip_lesson"
+				text="Free play" if Lesson.lesson(s)[3]=="Free play" else "Skip lesson"
 			button(key,Rect2(x+15+(i%2)*(side-25)/2,y+124+(i/2)*46,(side-35)/2,42),text)
 
 

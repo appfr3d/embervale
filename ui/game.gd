@@ -43,6 +43,7 @@ const TOUCH_FRAME:=1./20.
 const TOUCH_AUTOSAVE:=300 # 15 game seconds
 const DESKTOP_AUTOSAVE:=1200
 var last_tap:=0
+var restart_lesson:=false
 var new_pending:=false
 var rubble_focus:=false
 var slot:=1
@@ -418,11 +419,12 @@ func reset(s:Sim)->void:
 	frame_budget=0.
 	redraw_needed=true
 	sim=s
+	restart_lesson=false
 	hud.setup=false
 	hud.home_page=""
 	hud.atlas_open=false
 	hud.crown_open=false
-	hud.goal_open=false
+	hud.goal_open=s.guided
 	hud.palette=false
 	hud.inspect_result=false
 	choose([sim.units.keys()[0]] if sim.units.size() else [])
@@ -457,7 +459,31 @@ func use_group(n:int,mode:String)->void:
 				for id in selected: centre+=project(sim.units[id].pos)
 				camera=centre/selected.size()
 
+func start_lesson()->void:
+	var home:=Sim.new(73)
+	home.guided=true
+	home.faction=hud.faction
+	home.side_color=Color(home.realm().color)
+	home.health[home.home]=home.hall_hp()
+	home.refresh()
+	reset(home)
+	hud.speed=1
+	hud.say("Tap the goal for help • Menu to skip or restart")
+
 func command(key:String)->void:
+	if sim.guided and key=="skip_lesson":
+		sim.guided=false
+		hud.goal_open=false
+		hud.menu=false
+		restart_lesson=false
+		new_pending=false
+		hud.say("Free Settlement • keep building")
+		return
+	if sim.guided and key=="restart_lesson":
+		if restart_lesson: start_lesson()
+		else: restart_lesson=true
+		return
+	restart_lesson=false
 	if key=="research":
 		hud.group_mode="Research"
 		hud.queue_redraw()
@@ -555,8 +581,7 @@ func command(key:String)->void:
 		hud.mixing=false
 		match key:
 			"practice":
-				command("peace")
-				hud.goal_open=true
+				start_lesson()
 			"skirmish":
 				hud.home_page=""
 				camera=project(sim.home)
