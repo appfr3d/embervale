@@ -1,4 +1,5 @@
 extends RefCounted
+const Frontiers=preload("res://sim/frontiers.gd")
 const R=preload("res://sim/roster.gd")
 const PAD=[Vector2i(-1,-3),Vector2i(2,-3),Vector2i(4,0),Vector2i(4,3),Vector2i(1,3),Vector2i(-3,-2),Vector2i(3,1),Vector2i(-3,3),Vector2i(4,-4),Vector2i(0,5),Vector2i(5,-4),Vector2i(-4,-3),Vector2i(-2,5),Vector2i(5,5),Vector2i(-4,5)]
 const NONE:=Vector2i(-1,-1)
@@ -61,10 +62,15 @@ static func scout(s:RefCounted)->void:
 		u.withdrawn=false
 		var target:Vector2i=t.route[t.scout_index%t.route.size()]
 		t.scout_index+=1
+		if not s.crown: target=Frontiers.lookout(s,s.cell(u),target)
 		# Try a walkable lookout even when a grove occupies the waypoint.
 		var path:Array=s.map.route(s.cell(u),target,1 if s.crown else 3)
 		if s.crown and path.is_empty(): path=s.map.partial(s.cell(u),target)
-		if not path.is_empty(): s.order([id],"Move",path.back())
+		if path.is_empty():
+			t.missed=target
+		else:
+			t.erase("missed")
+			s.order([id],"Move",path.back())
 		return
 	if not t.has("keep") and s.ticks>=t.get("replace",0) and not s.queues.has(s.home) and s.bank[3]>=45:
 		s.train("Explorer")
@@ -123,6 +129,7 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	if crown_war and s.levels[s.home]>1: siege=true
 	var needed:=""
 	if not count.has("Farm"): needed="Farm"
+	elif t.get("need_ram",false) and s.levels[s.home]>=2 and s.bank[1]>=25 and not count.has("Forge"): needed="Forge"
 	elif s.crown and siege and s.levels[s.home]>1 and s.bank[1]>=25 and not count.has("Forge"): needed="Forge"
 	elif s.cap<=s.units.size()+s.queued+(4 if crown_war and s.cap<17 else 1) and not s.structures.keys().any(func(p:Vector2i)->bool:return s.kind_at(p)=="Cottage" and not s.levels.has(p)): needed="Cottage"
 	elif not count.has("Barracks"): needed="Barracks"
@@ -145,7 +152,13 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	if unfinished!=NONE and hand>=0 and assigned.size()<2:
 		s.order([hand],"Build",unfinished)
 	elif needed!="" and hand>=0 and s.bank[0]>=R.BUILDINGS[needed].timber:
-		for offset in PAD:
+		var places:=PAD.duplicate()
+		# A crowded settlement may have used every preferred pad.
+		if needed=="Forge" and t.get("need_ram",false):
+			for x in range(-5,6):
+				for y in range(-5,6):
+					if maxi(absi(x),absi(y))>=3: places.append(Vector2i(x,y))
+		for offset in places:
 			var p:Vector2i=s.home+offset
 			if s.valid(p,needed) and s.build([hand],p,needed)=="Foundation placed": break
 	elif needed=="" and assigned.is_empty() and s.ticks%100==0:
@@ -212,6 +225,7 @@ static func economy(s:RefCounted,difficulty:int)->void:
 
 static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	var t:Dictionary=s.tactics
+	Frontiers.regroup(s)
 	var raid:bool=s.crown and t.has("royal_target")
 	var troops:Array=s.troops(false)
 	var ready:=[]
@@ -269,21 +283,7 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 		if ready.size()<5 or t.waves>=(2 if t.plan==0 else 1): return
 		rams.clear()
 	if s.ticks<launch: return
-	var goal:=NONE
-	var best:=INF
-	for p in s.memory:
-		if s.memory[p]!="Hall" and not (s.crown and s.memory[p] in ["Farm","Cottage","Barracks","Watchtower","Gate","Wall"]): continue
-		var cost:float=s.home.distance_to(p)
-		# Prefer an exposed Hall over a shorter, heavily defended route.
-		# Count only works discovered by this realm.
-		if s.opponents.size()>1:
-			for q in s.memory:
-				if s.memory_owner.get(q)!=s.memory_owner.get(p) or p.distance_squared_to(q)>100: continue
-				if s.memory[q]=="Watchtower": cost+=6.
-				elif s.memory[q] in ["Wall","Gate"]: cost+=.25 if rams.size() else .75
-		if cost<best:
-			goal=p
-			best=cost
+	var goal:=Frontiers.objective(s,not rams.is_empty())
 	if goal==NONE: return
 	var reserve:=2 if t.plan==1 or s.faction==0 else 1
 	var minimum:=3 if rams.size() else (4 if t.plan!=1 else 5)
@@ -298,6 +298,11 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	if ready.size()<reserve+minimum: return
 	ready.resize(mini(5,ready.size()-reserve) if s.crown else ready.size()-reserve)
 	var party:=ready+rams
+	if not s.crown:
+		if t.has("last_goal") and goal!=t.last_goal: t.switches=t.get("switches",0)+1
+		t.last_goal=goal
+		t.sortie=party.duplicate()
+		if rams.size(): t.erase("need_ram")
 	for id in party:
 		t.squads[id]=goal
 		s.units[id].escort=rams.size()>0

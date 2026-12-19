@@ -8,7 +8,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, independent training queues and rally points. Paid rebuilding and free debris removal. Stewards repair standing buildings. Depots remain open. |
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
 | 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls and projectile travel damage remain open. |
-| 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts use public starting regions. Building offsets and square defenses remain predictable. |
+| 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts score unexplored approaches around public starting regions. Square defenses remain predictable. |
 | 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Four independent studies unlock with Hall levels. Unique units and teams remain open. |
 | 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
@@ -115,3 +115,7 @@ Thornbows reuse the Archer poses with a procedurally drawn longbow and seat-colo
 ## Saffron Host playtest
 
 Windriders reuse Rider poses with an original streaming seat-colored pennant drawn in ui/world.gd. No external assets. Remounts is an optional Saffron study alongside the four shared studies. Run scripts/wind_web.py after tests for opposing pennants and the Stable and Hall prices. The [reinforcement comparison](TESTING.md#windrider-reinforcement) covers timing and defensive counterplay.
+
+## Rival plans
+
+Scouts compare unexplored ground near seeded waypoints, avoid known threats and retry elsewhere after a missed lookout. A lost wave temporarily raises the cost of repeating its objective. The planner can target an observed flank and seek another Forge site. Scoring reads local exploration and remembered buildings. The shared pathfinder handles physical obstacles. Tests hide, reveal and remove a tower, block a route and wipe out a siege force. See [mirrored results](TESTING.md#rival-scouting-and-recovery) for limitations. Chromium exercised the touch free-for-all flow in both orientations.
