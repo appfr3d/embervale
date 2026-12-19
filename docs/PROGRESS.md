@@ -111,3 +111,7 @@ Iron Wardens require Iron hinges. Their square shields and the wall clasp are or
 ## Rowan Kin playtest
 
 Thornbows reuse the Archer poses with a procedurally drawn longbow and seat-colored sash in ui/world.gd. No external assets. New saves retain explicit seat choices in same-realm duels. Run scripts/thorn_web.py after tests to compare the two seats. See [Wildwood trials](TESTING.md#rowan-on-wildwood) for the AI comparison and a possible starting-position advantage.
+
+## Saffron Host playtest
+
+Windriders reuse Rider poses with an original streaming seat-colored pennant drawn in ui/world.gd. No external assets. Remounts is an optional Saffron study alongside the four shared studies. Run scripts/wind_web.py after tests for opposing pennants and the Stable and Hall prices. The [reinforcement comparison](TESTING.md#windrider-reinforcement) covers timing and defensive counterplay.

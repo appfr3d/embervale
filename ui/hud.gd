@@ -139,13 +139,14 @@ func study_panel(s:Sim)->void:
 	label("Hall %d • Research"%s.levels[s.home],at.x+8,at.y+20,w-104,18,GOLD)
 	label("Realm-wide • current and future",at.x+8,at.y+40,w-104,14)
 	button("close_groups",Rect2(at.x+w-88,8+at.y,80,44),"Close")
-	for i in Sim.Research.OPTIONS.size():
+	var special:=s.faction==2
+	for i in (Sim.Research.OPTIONS.size() if special else Sim.Research.REMOUNTS):
 		var row:Dictionary=Sim.Research.OPTIONS[i]
-		var y:=at.y+57+i*60
+		var y:=at.y+57+i*(48 if special else 60)
 		var why:=Sim.Research.reason(s,i)
-		label("Hall %d • %s • %ds"%[i+1,row.name,row.seconds],at.x+8,y+13,w-108,16,GOLD)
+		label("Hall %d • %s • %ds"%[Sim.Research.level(i),row.name,row.seconds],at.x+8,y+13,w-108,16,GOLD)
 		label(row.effect,at.x+8,y+36,w-108,14)
-		var r:=Rect2(at.x+w-100,y-2,92,52)
+		var r:=Rect2(at.x+w-100,y-2,92,45 if special else 52)
 		button("study:"+str(i),r,why if why else "Study"," ",why=="")
 		costs(row.cost,r.get_center()+Vector2(0,11),86.,16.)
 
@@ -628,6 +629,11 @@ func _draw()->void:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):
 		button("recruits",Rect2(left+bw-111,y-50,105,44),"Queue %d"%s.queues[point].roles.size())
+	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.levels.has(point) and s.kind_at(point)=="Stable" and s.faction==2:
+		var shift:=111 if s.queues.has(point) else 0
+		var rect:=Rect2(left+bw-142-shift,y-50,136,44)
+		button("hire:Windrider",rect,"Windrider %.1fs"%(s.role_ticks(point,"Windrider")/20.)," ")
+		costs(Sim.ROLES.Windrider.cost,rect.get_center()+Vector2(0,10),118.,16.)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.levels.has(point) and s.kind_at(point)=="Range" and s.faction==1:
 		var shift:=111 if s.queues.has(point) else 0
 		var rect:=Rect2(left+bw-123-shift,y-50,117,44)

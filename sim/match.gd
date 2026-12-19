@@ -334,6 +334,7 @@ func canopy(p:Vector2i)->bool:
 func train(role:String="Steward",at:Vector2i=NONE)->String:
 	if at==NONE: at=home
 	if not levels.has(at) or kind_at(at)!=ROLES[role].from: return "Requires "+ROLES[role].from
+	if role=="Windrider" and (faction!=2 or levels[home]<2): return "Saffron • Hall 2 required"
 	if role=="Thornbow" and not thornbows(): return "Rowan • Hall 2 and Pack frames required"
 	if role=="Warden" and not Keystone.unlocked(self): return "Slate • Hall 2 and Iron hinges required"
 	if units.size()+queued>=cap: return "Build a cottage for more beds"
@@ -381,7 +382,9 @@ func train_ticks(at:Vector2i=NONE)->int:
 
 func role_ticks(at:Vector2i,role:String)->int:
 	if role=="Steward": return TRAIN_TIME-(levels[home]-1)*20
-	return ROLES[role].time*(2 if conquest else 1)-8*(levels[at]-1)
+	var duration:int=ROLES[role].time*(2 if conquest else 1)-8*(levels[at]-1)
+	if role=="Windrider" and Research.REMOUNTS in studies.done: return duration*3/4
+	return duration
 
 func training_fraction(at:Vector2i)->float:
 	return float(queues[at].elapsed)/train_ticks(at) if queues.has(at) else 0.
@@ -743,7 +746,7 @@ func economy()->void:
 				continue
 			var speed:float=ROLES[u.role].speed
 			if u.role=="Thornbow" and canopy(before): speed*=1.3
-			if u.role in ["Rider","Explorer"]: speed*=realm().horse
+			if u.role in ["Rider","Windrider","Explorer"]: speed*=realm().horse
 			if Crown.carrying(self,u.id): speed*=.7
 			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed
 			if u.job in ["Move","March"] and u.role!="Steward" and traffic.has(u.route[0]) and traffic[u.route[0]].size()>1:

@@ -416,7 +416,7 @@ func _draw()->void:
 		var h:=0.
 		if i>=92: h=Motion.ATTACK_HEIGHT[i-92]
 		elif i>=48 and i<64: h=Motion.ACTION_HEIGHTS[i-48]
-		elif i>=68 and id: h=47. if actor.role=="Rider" else (31. if i==76 else 37.)
+		elif i>=68 and id: h=47. if actor.role in ["Rider","Windrider"] else (31. if i==76 else 37.)
 		else: h=height(i,realm) if not id else height(i)
 		var size:=region(art).size
 		var w:float=h*size.x/size.y if id else WIDTHS[i]
@@ -495,6 +495,8 @@ func _draw()->void:
 			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
 			sprite(art,base-Vector2(0,lift),w,h,color,flip,side if id else null)
+		if id and actor.role=="Windrider":
+			pennant(base-Vector2(0,lift),flip,side.side_color,time)
 		if id and actor.role=="Thornbow":
 			longbow(base-Vector2(0,lift),flip,side.side_color)
 		if id and actor.role=="Warden":
@@ -641,6 +643,17 @@ func wall_piece(i:int,foot:Vector2,w:float,h:float,slope:float=0.,color:=Color.W
 	draw_texture_rect_region(PALISADE,Rect2(-w/2,-h,w,h),timber_region(i),color)
 	draw_set_transform(Vector2.ZERO)
 
+func pennant(foot:Vector2,flip:bool,cloth:Color,time:float)->void:
+	var back:=1. if flip else -1.
+	var peak:=foot+Vector2(9*back,-51)
+	var tip:=peak+Vector2(25*back,7+sin(time*.19)*3)
+	draw_line(foot+Vector2(5*back,-22),peak,INK,3.)
+	draw_line(foot+Vector2(5*back,-22),peak,GOLD,1.)
+	var fabric:=PackedVector2Array([peak,tip,peak+Vector2(13*back,7),tip+Vector2(0,5),peak+Vector2(0,10)])
+	Marks.convex(self,PackedVector2Array([fabric[0],fabric[1],fabric[2],fabric[4]]),cloth)
+	Marks.convex(self,PackedVector2Array([fabric[2],fabric[3],fabric[4]]),cloth.darkened(.2))
+	draw_line(peak,tip,GOLD,1.)
+
 func longbow(foot:Vector2,flip:bool,cloth:Color)->void:
 	var facing:float=-1. if flip else 1.
 	var grip:=foot+Vector2(facing*12,-19)
@@ -771,7 +784,7 @@ func fallen(side:Sim,loss:Array,time:float,view:Rect2)->void:
 	var i:int=Sim.ROLES[role].art
 	var art:=frame_id(i,side.faction)
 	var size:=region(art).size
-	var h:=47. if role=="Rider" else (31. if role=="Ram" else (height(i) if i==8 else 37.))
+	var h:=47. if role in ["Rider","Windrider"] else (31. if role=="Ram" else (height(i) if i==8 else 37.))
 	var fall:=smoothstep(0.,9.,age)
 	var alpha:=1.-smoothstep(7.,16.,age)
 	var hit:=1. if flip else -1.
