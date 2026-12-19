@@ -7,7 +7,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | 1 | Playable | Illustrated 2D valley, pan, zoom, selection, minimap and touch HUD. |
 | 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, independent training queues and rally points. Paid rebuilding and free debris removal. Stewards repair standing buildings. Depots remain open. |
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
-| 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls and projectile travel damage remain open. |
+| 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls unlock at Hall 3. Projectile travel damage remains open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts score unexplored approaches around public starting regions. Square defenses remain predictable. |
 | 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Four independent studies unlock with Hall levels. Unique units and teams remain open. |
 | 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
@@ -119,3 +119,7 @@ Windriders reuse Rider poses with an original streaming seat-colored pennant dra
 ## Rival plans
 
 Scouts compare unexplored ground near seeded waypoints, avoid known threats and retry elsewhere after a missed lookout. A lost wave temporarily raises the cost of repeating its objective. The planner can target an observed flank and seek another Forge site. Scoring reads local exploration and remembered buildings. The shared pathfinder handles physical obstacles. Tests hide, reveal and remove a tower, block a route and wipe out a siege force. See [mirrored results](TESTING.md#rival-scouting-and-recovery) for limitations. Chromium exercised the touch free-for-all flow in both orientations.
+
+## Stone defenses
+
+Wall levels three and four use masonry. The existing upgrade adds 100 base HP beyond normal level scaling. Old saves retain absolute damage. Drag building, friendly gates, Warden protection and paid rebuilding still use the Wall type. In tests/stone.gd a Ram breaches a level-two Rowan wall (260 HP) at tick 56 and a level-three wall (400 HP) at tick 84, measured from first impact. Tests also cover upgrade gates, passage, hostile detour, tier restoration and save migration. See [independent art review](ASSET_REVIEWS.md#stone-wall-upgrade).

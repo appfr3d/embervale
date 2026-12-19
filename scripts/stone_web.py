@@ -1,0 +1,42 @@
+"""Review stone, timber, gates and isolated masonry at play zoom."""
+from pathlib import Path
+from PIL import Image
+import sys
+from playwright.sync_api import sync_playwright
+from browser_save import seed_save
+
+url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000/"
+errors = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium",
+        args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+    page = browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    page.on("console",lambda m: errors.append(m.text[:240]) if m.type=="error" else None)
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    seed_save(page,url,Path("build/stone.save").read_bytes())
+    page.goto(url,timeout=90000)
+    page.wait_for_selector("#status",state="hidden",timeout=90000)
+    page.wait_for_timeout(2000)
+    page.touchscreen.tap(193,48)
+    page.wait_for_timeout(1700)
+    page.touchscreen.tap(815,28)
+    page.wait_for_timeout(900)
+
+    def tap(x,y):
+        page.touchscreen.tap(x,y)
+        page.wait_for_timeout(750)
+    def capture(name):
+        path=f"build/stone-{name}.png"
+        page.screenshot(path=path)
+        assert not errors,errors[:5]
+        with Image.open(path) as img:
+            return img.crop((344,96,420,154)).tobytes()
+
+    page.set_viewport_size({"width":1280,"height":720})
+    page.wait_for_timeout(1600)
+    capture("normal")
+    page.mouse.move(704,390)
+    page.mouse.wheel(0,-360)
+    page.wait_for_timeout(1300)
+    capture("detail")
+    browser.close()

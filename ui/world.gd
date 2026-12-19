@@ -677,7 +677,74 @@ func iron_shield(center:Vector2,cloth:Color)->void:
 	draw_rect(Rect2(center-Vector2(6,1),Vector2(12,2)),Color("455365"))
 	draw_rect(Rect2(center-Vector2(2,2),Vector2(4,4)),GOLD)
 
+# Masonry follows the same half-cell joins as the timber posts. Faces
+# advance along the projected map axes, with vertical mortar joints.
+func ashlar(a:Vector2,b:Vector2,high:float,shade:float)->void:
+	var rise:=Vector2.UP*high
+	var top:=Vector2(signf((b.x-a.x)*(b.y-a.y))*5.,-2.8125)
+	var face:=Color("948575").darkened(shade)
+	for edge:Vector2 in [a,b]:
+		Marks.convex(self,PackedVector2Array([edge,edge+top,edge+top+rise,edge+rise]),face.darkened(.34))
+		draw_line(edge,edge+rise,INK,1.)
+	Marks.convex(self,PackedVector2Array([a,b,b+rise,a+rise]),face.darkened(.42))
+	for course in 5:
+		var left:=0.
+		while left<1.:
+			var right:=minf(1.,left+(.25 if not left and course%2 else .5))
+			var start:=a.lerp(b,left)+rise*(course*.2)
+			var end:=a.lerp(b,right)+rise*(course*.2)
+			var up:=rise*.17
+			var gap:=(b-a).normalized()*.75
+			var block:=face.lightened(.055*posmod(course+roundi(left*4),3))
+			Marks.convex(self,PackedVector2Array([start+gap,end,end+up,start+gap+up]),block)
+			draw_line(start+gap+up,end+up,block.lightened(.26),.65)
+			left=right
+	Marks.convex(self,PackedVector2Array([a+rise,b+rise,b+rise+top,a+rise+top]),Color("dfd2ae"))
+	draw_line(a+rise,b+rise,Color("f7e8bd"),1.)
+
+func masonry(side:RefCounted,p:Vector2i,hostile:bool)->void:
+	var center:=project(p)+Vector2(0,3)
+	var links:=0
+	for dir:Vector2i in Sim.Formation.AXES:
+		var q:=p+dir
+		if hostile and not visible_at(q): continue
+		if side.structures.get(q) not in ["Wall","Gate"] or not side.levels.has(q): continue
+		links+=1
+		var delta:=project(dir)
+		var gate:bool=side.kind_at(q)=="Gate"
+		if not gate and side.levels[q]>=3 and dir.x+dir.y>0: continue
+		var reach:=.43 if gate else .85
+		ashlar(center,center+delta*reach,31.,.18 if delta.x*delta.y<0 else .02)
+	if not links:
+		var d:=Vector2(15,8.44)
+		ashlar(center-d,center+d,31.,.04)
+	var foot:=center+Vector2(0,4)
+	var left:=foot+Vector2(-9,-5)
+	var right:=foot+Vector2(9,-5)
+	ashlar(foot,left,39.,.02)
+	ashlar(foot,right,39.,.24)
+	var cap:=foot+Vector2(0,-44)
+	var rim:=PackedVector2Array([cap+Vector2(-10,0),cap+Vector2(0,-6),cap+Vector2(10,0),cap+Vector2(0,6)])
+	for i in [0,2]:
+		var drop:=Vector2(0,3)
+		Marks.convex(self,PackedVector2Array([rim[i],rim[3],rim[3]+drop,rim[i]+drop]),Color("ad9677") if not i else Color("665548"))
+		draw_line(rim[i]+drop,rim[3]+drop,INK,1.)
+	Marks.convex(self,rim,Color("d0bf9c"))
+	draw_line(rim[0],rim[3],Color("fff1c3"),1.3)
+	draw_line(rim[1],rim[3],Color("b59b79"),1.)
+	var badge:=foot+Vector2(0,-27)
+	for layer in 3:
+		var w:=6.-layer
+		var dye:Color=[INK,GOLD,side.side_color.darkened(.35)][layer]
+		Marks.convex(self,PackedVector2Array([badge+Vector2(-w,-w),badge+Vector2(w,-w),badge+Vector2(w,w*.6),badge+Vector2(-w,w*.6)]),dye)
+		Marks.convex(self,PackedVector2Array([badge+Vector2(-w,w*.6),badge+Vector2(w,w*.6),badge+Vector2(0,w*1.6)]),dye)
+	draw_line(badge+Vector2.UP*2,badge+Vector2.DOWN*4,GOLD,1.6)
+	draw_line(badge+Vector2.LEFT*2,badge+Vector2.RIGHT*2,GOLD,1.5)
+
 func palisade(side:RefCounted,p:Vector2i,hostile:bool)->void:
+	if side.levels.get(p,1)>=3:
+		masonry(side,p,hostile)
+		return
 	var center:=project(p)+Vector2(0,4)
 	var links:=0
 	var front:=Vector2i.ZERO
@@ -689,6 +756,7 @@ func palisade(side:RefCounted,p:Vector2i,hostile:bool)->void:
 		links+=1
 		front+=dir
 		var gate:bool=side.kind_at(next)=="Gate"
+		if not gate and side.levels[next]>=3: continue
 		if not gate and dir.x+dir.y>0: continue # draw each link at its nearer end
 		var delta:=project(dir)
 		# End the rail at the far post edge, keeping its shield visible.

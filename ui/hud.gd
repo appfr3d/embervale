@@ -553,6 +553,7 @@ func _draw()->void:
 		cmds=[["train","Train",Sim.ROLES.Steward.cost],["idle","Idle",str(idle)+" free"],["all","All","Stewards"]]
 		if s.levels.has(point):
 			var level:int=s.levels[point]
+			if title=="Wall" and level>=3: title="Stone wall"
 			if s.conquest:
 				if point==s.home: cmds=[["train","Steward",Sim.ROLES.Steward.cost],["idle","Idle","Workers"],["hire:Explorer","Explorer",Sim.ROLES.Explorer.cost]]
 				elif Sim.BUILDINGS[s.kind_at(point)].has("train"):
@@ -575,7 +576,7 @@ func _draw()->void:
 			elif level<4:
 				var hint:Variant=s.price(point)
 				if point!=s.home and level>=s.levels[s.home]: hint="Hall Lv %d"%(level+1)
-				cmds[1]=["upgrade","Upgrade",hint]
+				cmds[1]=["upgrade","Stone wall" if level==2 and s.kind_at(point)=="Wall" else "Upgrade",hint]
 			if s.queues.has(point):
 				var line:Dictionary=s.queues[point]
 				var waiting:int=line.roles.size()-1
