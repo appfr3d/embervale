@@ -10,8 +10,6 @@ static func pack(s:RefCounted)->Dictionary:
 	return data
 
 static func save(s:Sim,slot:String)->bool:
-	var f:=FileAccess.open("user://"+slot,FileAccess.WRITE)
-	if not f: return false
 	var data:={"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.heraldry: data.realms=s.sides().map(func(side:RefCounted)->int: return side.faction)
@@ -19,9 +17,65 @@ static func save(s:Sim,slot:String)->bool:
 	if s.rivals.size()>2:
 		data.version=10
 		data.extra=s.rivals.slice(2).map(pack)
-	f.store_var(data)
+	return commit("user://"+slot,data)
+
+const MAGIC:=0x45565331
+
+static func digest(bytes:PackedByteArray)->PackedByteArray:
+	var hash:=HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(bytes)
+	return hash.finish()
+
+static func commit(path:String,data:Dictionary)->bool:
+	if OS.has_feature("web") and not OS.is_userfs_persistent(): return false
+	var temp:=path+".tmp"
+	var f:=FileAccess.open(temp,FileAccess.WRITE)
+	if not f: return false
+	var bytes:=var_to_bytes(data)
+	f.store_32(MAGIC)
+	f.store_buffer(digest(bytes))
+	f.store_buffer(bytes)
 	f.flush()
-	return f.get_error()==OK
+	var ok:=f.get_error()==OK
+	f.close()
+	if not ok or read_record(temp).is_empty(): return false
+	# Never rotate a broken primary over the last usable generation.
+	if not read_record(path).is_empty():
+		if DirAccess.rename_absolute(path,path+".bak")!=OK: return false
+	return DirAccess.rename_absolute(temp,path)==OK
+
+static func read_record(path:String)->Dictionary:
+	var f:=FileAccess.open(path,FileAccess.READ)
+	if not f or f.get_length()<8: return {}
+	var header:=f.get_32()
+	if header==MAGIC:
+		if f.get_length()<=36: return {}
+		var expected:=f.get_buffer(32)
+		if digest(f.get_buffer(f.get_length()-36))!=expected: return {}
+		f.seek(36)
+	elif header!=f.get_length()-4:
+		return {} # Legacy store_var length prefix.
+	var data:Variant=bytes_to_var(f.get_buffer(f.get_length()-f.get_position()))
+	if not data is Dictionary or data.get("version") not in [5,6,7,8,9,10]: return {}
+	if not data.get("seed") is int or not data.get("nodes") is Dictionary: return {}
+	if data.get("layout",0) not in range(Sim.Valley.LANDS.size()): return {}
+	if data.get("extent",60) not in Sim.Valley.SIZES: return {}
+	var more:Variant=data.get("extra",[])
+	if not more is Array or more.size()>2: return {}
+	if data.has("third") and not data.has("enemy"): return {}
+	if more and not data.has("third"): return {}
+	var records:Array=[data.get("player")]+more
+	for key in ["enemy","third"]:
+		if data.has(key): records.append(data[key])
+	for record in records:
+		if not record is Dictionary or not record.has_all(FIELDS) or not record.has_all(MAP_FIELDS): return {}
+		if not record.units is Dictionary or not record.levels is Dictionary or not record.bank is Array: return {}
+		if record.faction not in [0,1,2]: return {}
+	return data
+
+static func exists(slot:String)->bool:
+	return FileAccess.file_exists("user://"+slot) or FileAccess.file_exists("user://"+slot+".bak")
 
 static func restore(s:RefCounted,data:Dictionary)->void:
 	s.memory_owner=data.get("owners",{})
@@ -73,13 +127,13 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 		if s.levels.has(p) and s.kind_at(p)=="Gate": s.map.open_gate(p)
 	s.refresh()
 
-static func load_slot(slot:String)->Sim:
-	var f:=FileAccess.open("user://"+slot,FileAccess.READ)
-	if not f: return null
-	var data:Variant=f.get_var()
-	if not data is Dictionary or data.get("version") not in [5,6,7,8,9,10]: return null
+static func load_slot(slot:String,status:Dictionary={})->Sim:
+	var path:="user://"+slot
+	var data:=read_record(path)
+	status.recovered=data.is_empty()
+	if status.recovered: data=read_record(path+".bak")
+	if data.is_empty(): return null
 	var more:Array=data.get("extra",[])
-	if more.size()>2: return null
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction,data.get("realms",[]))
 	if data.get("crown",{}): s.Crown.setup(s,data.crown)

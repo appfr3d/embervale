@@ -261,11 +261,13 @@ func _notification(what:int)->void:
 			if editing: editor.end_stroke()
 			boxing=false
 			if not editing and not drill and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
-				Storage.save(sim,"auto")
+				if not Storage.save(sim,"auto"): hud.say(SAVE_FAILED)
 				hud.paused=true
 	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
 		suspended=false
 		redraw_needed=true
+
+const SAVE_FAILED:="Save failed. Free space and retry."
 
 func _process(delta:float)->void:
 	if suspended: return
@@ -339,7 +341,7 @@ func _process(delta:float)->void:
 					break
 				elapsed=maxf(0.,elapsed-.05)
 				if not drill and not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
-					if not Storage.save(sim,"auto"): hud.say("Autosave unavailable")
+					if not Storage.save(sim,"auto"): hud.say(SAVE_FAILED)
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
 				if army.size():
@@ -821,14 +823,18 @@ func command(key:String)->void:
 			slot=slot%3+1
 			persist()
 		"save":
-			hud.say("Match saved" if Storage.save(sim,"manual"+str(slot)) else "Storage unavailable")
+			hud.say("Saved locally" if Storage.save(sim,"manual"+str(slot)) else SAVE_FAILED)
 			hud.menu=false
 		"load","auto":
-			var state:=Storage.load_slot("manual"+str(slot) if key=="load" else "auto")
-			if state: reset(state)
+			var source:="manual"+str(slot) if key=="load" else "auto"
+			var status:={}
+			var state:=Storage.load_slot(source,status)
+			if state:
+				reset(state)
+				if status.recovered: hud.say("Backup loaded. Recent progress lost.")
 			else:
 				hud.menu=false
-				hud.say("No saved match in this slot")
+				hud.say("Damaged save. Try another slot." if Storage.exists(source) else "Empty slot. Try another slot.")
 		"new":
 			if new_pending:
 				hud.menu=false

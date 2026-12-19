@@ -309,7 +309,7 @@ func title_screen()->void:
 	else:
 		icon(79,left,y+14,54,faction)
 		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
-		var saved:=FileAccess.file_exists("user://auto")
+		var saved:=preload("res://sim/storage.gd").exists("auto")
 		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Two guided lessons",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
@@ -820,7 +820,7 @@ func _draw()->void:
 			mix_panel(x,y,side)
 			return
 		label("E M B E R V A L E",x,y+32,side,25,GOLD)
-		label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
+		if not OS.has_feature("web") or game.get("testing") or game.get("online"): label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
 		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
 		if game.get("testing"):
@@ -840,6 +840,8 @@ func _draw()->void:
 			var exit_text:="End for all" if s.seat==0 else "Leave match"
 			button("new",Rect2(x+20+(side-35)/2,y+250,(side-35)/2,47),"Confirm exit" if game.get("new_pending") else exit_text)
 			return
+		if OS.has_feature("web"):
+			label("Site data only. Clearing or eviction removes saves.",x+5,y+65,side-10,13,MUTED)
 		for i in 8:
 			var key:String=["save","load","sound","debug","new","help","auto","slot"][i]
 			var text:String=["Save","Load","Audio","Debug","Confirm restart" if game.get("new_pending") else "New valley","Controls","Load autosave","Slot %d / 3"%game.get("slot")][i]
@@ -954,7 +956,7 @@ func dialog(s:Sim)->void:
 		map_dialog(x,y,w,unit)
 	elif setup:
 		var crest:=58.*unit
-		if FileAccess.file_exists("user://auto"):
+		if preload("res://sim/storage.gd").exists("auto"):
 			button("auto",Rect2(x+16,y+11*unit,76,40*unit),"Resume","Autosave")
 		else: icon(79,x+22,y+14*unit,crest)
 		label("Skirmish",x+96,y+33*unit,w-192,29,GOLD)
