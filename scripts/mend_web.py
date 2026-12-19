@@ -1,0 +1,44 @@
+"""Check damaged Hall cost preview and repair assignments."""
+from pathlib import Path
+from PIL import Image
+import sys
+from playwright.sync_api import sync_playwright
+from browser_save import seed_save
+
+url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000/"
+errors = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium",
+        args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+    page = browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    page.on("console",lambda m: errors.append(m.text[:240]) if m.type=="error" else None)
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    seed_save(page,url,Path("build/mend.save").read_bytes())
+    page.goto(url,timeout=90000)
+    page.wait_for_selector("#status",state="hidden",timeout=90000)
+    page.wait_for_timeout(2000)
+    page.touchscreen.tap(193,48)
+    page.wait_for_timeout(1700)
+    page.touchscreen.tap(815,28)
+    page.wait_for_timeout(900)
+
+    def tap(x,y):
+        page.touchscreen.tap(x,y)
+        page.wait_for_timeout(750)
+    def capture(name):
+        path=f"build/mend-{name}.png"
+        page.screenshot(path=path)
+        assert not errors,errors[:5]
+        with Image.open(path) as img:
+            return img.crop((175,349,375,374)).tobytes()
+
+    page.keyboard.press("h")
+    page.wait_for_timeout(800)
+    initial=capture("preview")
+    tap(548,349)
+    first=capture("crew")
+    assert first!=initial
+    page.mouse.click(548,349)
+    page.wait_for_timeout(800)
+    assert capture("second")!=first
+    browser.close()

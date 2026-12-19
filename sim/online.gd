@@ -83,6 +83,7 @@ func execute(seat:int,packet:Variant)->String:
 					s.rallies[Vector2i(int(aux[0]),int(aux[1]))]=p
 					return "Rally point set"
 		"demolish": return s.demolish(p,arg)
+		"mend": return s.mend(p)
 		"repair":
 			if s.fell.has(p): return s.repair(p)
 		"clear":

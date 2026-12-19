@@ -5,7 +5,7 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 | --- | --- | --- |
 | 0 | Live | [GitHub Pages](https://appfr3d.github.io/embervale/) serves the single-thread Godot export. The main branch runs tests and publishes automatically. |
 | 1 | Playable | Illustrated 2D valley, pan, zoom, selection, minimap and touch HUD. |
-| 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, independent training queues and rally points. Paid rebuilding and free debris removal. Depots and repair of standing structures remain open. |
+| 2 | Playable subset | Physical timber, stone and gold runs. Farm-only food. Cottages, construction, beds, independent training queues and rally points. Paid rebuilding and free debris removal. Stewards repair standing buildings. Depots remain open. |
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
 | 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls and projectile travel damage remain open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts use public starting regions. Building offsets and square defenses remain predictable. |
@@ -91,3 +91,7 @@ Players can preview a line, square or spread and rotate it in quarter turns befo
 ## Tactical orders
 
 Patrol, Guard and Escort pause to fight within reach and resume after contact. Retreat suppresses attacks during travel. Blocked posts retry, while a failed retreat ends with a warning. The two-client test covers both patrol legs, melee beside a gate, retreat under fire, bearer movement, escort interruptions and stopping all four orders. Run scripts/tactic_web.py after the suite for touch patrol and mouse retreat.
+
+## Repair crews
+
+A damaged structure shows remaining HP, the current cost in timber and crew count. Each worker pays from delivered stock only on completing a batch. Workers resolve in simulation order and stop at full HP, exhaustion of timber or destruction. The AI sends one hand at a time through the same command. Tests cover the Hall footprint, multiplayer gate damage, interruption, short stock, simultaneous workers, ruin versus demolition, save continuity and AI spending. Run scripts/mend_web.py after the suite for the Hall controls in Chromium.
