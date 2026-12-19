@@ -22,6 +22,8 @@ with sync_playwright() as pw:
         page.touchscreen.tap(x,y)
         page.wait_for_timeout(430)
     shot("menu")
+    tap(670,195)
+    page.wait_for_timeout(600)
     tap(351,268)
     tap(351,268)
     tap(489,268)

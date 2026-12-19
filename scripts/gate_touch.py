@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         assert not errors, errors[:4]
     page.goto(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:3000/")
     ready()
+    tap(908,380)
     tap(692,520)
     tap(1088,36)
     tap(1088,36)

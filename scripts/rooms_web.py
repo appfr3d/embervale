@@ -52,7 +52,7 @@ def five(host):
     # Preload the other four instances before opening the transient room.
     pages=[host]+[player(name,url) for name in ("Fir","Elm","Pine","Ash")]
     for i,p in enumerate(pages):
-        p.touchscreen.tap(390,81)
+        p.touchscreen.tap(508,250)
         if i: p.tap("#joinRoom")
         p.fill("#commander",["Alder","Fir","Elm","Pine","Ash"][i])
         p.fill("#roomName",room)
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     g=None
     try:
         shot(h,"menu")
-        h.touchscreen.tap(422,81)
+        h.touchscreen.tap(508,250)
         shot(h,"host")
         h.fill("#commander","Alder")
         h.fill("#roomName",room)
@@ -126,7 +126,7 @@ with sync_playwright() as pw:
         if three:
             assert h.is_disabled("#launch")
             t=player("third",url)
-            t.touchscreen.tap(422,81)
+            t.touchscreen.tap(508,250)
             t.tap("#joinRoom")
             t.fill("#commander","Cedar")
             t.fill("#roomName",room.lower())

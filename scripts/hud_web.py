@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     def shot(name):
         page.screenshot(path=f"build/hud-{name}.png")
         assert not errors, errors[:4]
-    tap(193,48)
+    tap(590,140)
     tap(812,29)
     shot("standard")
     tap(28,30)

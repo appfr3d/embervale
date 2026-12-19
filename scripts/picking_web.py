@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     page.goto(url,timeout=90000)
     page.wait_for_selector("#status",state="hidden",timeout=90000)
     page.wait_for_timeout(2000)
-    page.touchscreen.tap(193,48)
+    page.touchscreen.tap(590,140)
     page.wait_for_timeout(1800)
     touch = page.context.new_cdp_session(page)
     for layout,w,h,zoom in [("wide",844,390,.82),("tall",390,844,1.12)]:

@@ -22,6 +22,7 @@ var toast:=""
 var timeout:=0.
 var menu:=false
 var setup:=false
+var home_page:=""
 var palette:=false
 var demolition:=""
 var lock_notice:=""
@@ -275,13 +276,58 @@ func map_mark(at:Vector2,team:Sim,color:Color)->void:
 	if team.heraldry: Marks.badge(self,at,team.seat,2.8,team.side_color)
 	else: Marks.disc(self,at,2,color)
 
+func title_screen()->void:
+	var portrait:=size.y>size.x
+	var w:=minf(size.x-24,352.)
+	var x:=roundf(size.x*(.5 if portrait else .70)-w*.5)
+	var y:=roundf(clampf(size.y*(.66 if portrait else .5)-157,8,size.y-322))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.035,.06,.18))
+	frame(Rect2(x,y,w,314),Color("211d1c"))
+	frame(Rect2(x+6,y+6,w-12,302),Color("302620"))
+	if mixing:
+		mix_panel(x,y,w)
+		return
+	var cell:=(w-44.)*.5
+	var left:=x+18
+	var right:=left+cell+8
+	if home_page=="settings":
+		label("Settings",x,y+36,w,25,GOLD)
+		button("hud_scale",Rect2(left,y+65,w-36,50),"Interface",["Compact","Standard","Large"][scale_index])
+		button("sound",Rect2(left,y+123,w-36,48),"Audio")
+		button("slot",Rect2(left,y+179,cell,48),"Save slot %d"%game.get("slot"))
+		button("load",Rect2(right,y+179,cell,48),"Load game")
+		button("home_page",Rect2(left,y+246,w-36,48),"Back")
+	elif home_page=="learn":
+		label("A New Home",x,y+35,w,23,GOLD)
+		label("Build a Farm to start producing food.",x+14,y+82,w-28,16)
+		label("Send another steward to chop timber.",x+14,y+116,w-28,16)
+		label("Build a Cottage for four more beds.",x+14,y+150,w-28,16)
+		label("Train stewards at your Hall.",x+14,y+184,w-28,16)
+		button("home_page",Rect2(left,y+243,cell,50),"Back")
+		button("practice",Rect2(right,y+243,cell,50),"Play","Settlement",true)
+	else:
+		icon(79,left,y+14,54,faction)
+		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
+		var saved:=FileAccess.file_exists("user://auto")
+		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "A New Home",true)
+		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
+		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
+		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
+		button("editor",Rect2(right,y+188,cell,46),"Map Editor")
+		button("settings",Rect2(left,y+242,cell,46),"Settings")
+		button("watch",Rect2(right,y+242,cell,46),"Watch Siege")
+	if timeout>0:
+		frame(Rect2(x+12,y+10,w-24,48))
+		label(toast,x+16,y+34,w-32,15,GOLD)
+
 func _draw()->void:
 	zones.clear()
 	if game.editing:
 		game.get("editor").draw_panel()
 		return
 	if setup:
-		dialog(game.sim)
+		if home_page: title_screen()
+		else: dialog(game.sim)
 		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))
@@ -813,8 +859,8 @@ func dialog(s:Sim)->void:
 		if FileAccess.file_exists("user://auto"):
 			button("auto",Rect2(x+16,y+11*unit,76,40*unit),"Resume","Autosave")
 		else: icon(79,x+22,y+14*unit,crest)
-		label("EMBERVALE",x+96,y+33*unit,w-192,29,GOLD)
-		button("watch",Rect2(x+w-94,y+11*unit,73,40*unit),"Watch","Siege")
+		label("Skirmish",x+96,y+33*unit,w-192,29,GOLD)
+		button("home_page",Rect2(x+w-94,y+11*unit,73,40*unit),"Back")
 		if timeout>0:
 			label(toast,x+12,y+79*unit,w-24,15,GOLD)
 		else:

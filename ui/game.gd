@@ -37,6 +37,7 @@ var suspended:=false
 var redraw_needed:=true
 var frame_budget:=0.
 var pending_delta:=0.
+var backdrop_clock:=0.
 var hud_clock:=0.
 const TOUCH_FRAME:=1./20.
 const TOUCH_AUTOSAVE:=300 # 15 game seconds
@@ -63,6 +64,7 @@ func leave_room(message:String)->void:
 	frames.clear()
 	reset(Sim.new(fresh_seed))
 	hud.setup=true
+	hud.home_page="main"
 	preview_realm()
 	hud.say(message)
 
@@ -197,6 +199,7 @@ func _ready()->void:
 	if hud.foes>2: hud.size_choice=maxi(1,hud.size_choice)
 	fresh_seed=randi_range(1,99999)
 	hud.setup=true
+	hud.home_page="main"
 	preview_realm()
 	if OS.has_feature("web"):
 		rooms=JavaScriptBridge.get_interface("EmberRooms")
@@ -276,6 +279,20 @@ func _process(delta:float)->void:
 		return
 	if waiting or online: check_room()
 	if waiting: return
+	if hud.setup and hud.home_page:
+		backdrop_clock+=delta
+		if not redraw_needed and screen==get_viewport_rect().size and backdrop_clock<.083: return
+		hud.timeout=maxf(0.,hud.timeout-backdrop_clock)
+		backdrop_clock=0.
+		redraw_needed=false
+		var t:=Time.get_ticks_msec()*.001
+		var portrait:=screen.y>screen.x
+		var offset:=Vector2(0,screen.y*.24) if portrait else Vector2(screen.x*.22,0)
+		camera=project(sim.home)+(offset+Vector2(12*sin(t*.22),5*cos(t*.29)))/zoom
+		update_view(delta)
+		material_ground.set_shader_parameter("water_time",t)
+		hud.queue_redraw()
+		return
 	var refresh_hud:=true
 	if touch_screen:
 		var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
@@ -402,6 +419,7 @@ func reset(s:Sim)->void:
 	redraw_needed=true
 	sim=s
 	hud.setup=false
+	hud.home_page=""
 	hud.atlas_open=false
 	hud.crown_open=false
 	hud.goal_open=false
@@ -532,6 +550,20 @@ func command(key:String)->void:
 		hud.queue_redraw()
 		return
 	chime(493)
+	if hud.setup and key in ["learn","settings","home_page","skirmish","practice"]:
+		hud.timeout=0.
+		hud.mixing=false
+		match key:
+			"practice":
+				command("peace")
+				hud.goal_open=true
+			"skirmish":
+				hud.home_page=""
+				camera=project(sim.home)
+			"home_page": hud.home_page="main"
+			_: hud.home_page=key
+		hud.queue_redraw()
+		return
 	if key=="editor" and hud.setup:
 		editor=Editor.new(self)
 		return
@@ -544,7 +576,8 @@ func command(key:String)->void:
 			return
 		if key in ["auto","save","load","new","slot"]: return
 	if key=="online" and hud.setup:
-		lobby()
+		if rooms: lobby()
+		else: hud.say("Multiplayer is available on the web")
 		return
 	if hud.demolition:
 		var kind:=hud.demolition
@@ -580,6 +613,7 @@ func command(key:String)->void:
 			demo=null
 			reset(Sim.new(fresh_seed))
 			hud.setup=true
+			hud.home_page="main"
 			preview_realm()
 		elif key=="pause": hud.paused=not hud.paused
 		return
@@ -611,6 +645,7 @@ func command(key:String)->void:
 			fresh_seed=randi_range(1,99999)
 			reset(Sim.new(fresh_seed))
 			hud.setup=true
+			hud.home_page="main"
 			preview_realm()
 		"difficulty": hud.difficulty=(hud.difficulty+1)%5
 		"opponent":
@@ -1150,7 +1185,12 @@ func _input(e:InputEvent)->void:
 			if e.keycode==KEY_SPACE: command("pause")
 			return
 		if hud.setup:
+			if hud.home_page:
+				if e.keycode==KEY_ESCAPE: command("mix_done" if hud.mixing else "home_page")
+				elif e.keycode==KEY_ENTER and hud.home_page=="main": command("skirmish")
+				return
 			if e.keycode==KEY_ESCAPE:
+				if not hud.atlas_open and not hud.crown_open: command("home_page")
 				hud.atlas_open=false
 				hud.crown_open=false
 			if e.keycode==KEY_ENTER: command("royal" if hud.crown_open else "start")

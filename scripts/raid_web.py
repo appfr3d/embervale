@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.goto(url,timeout=90000)
     page.wait_for_selector('#status',state='hidden',timeout=90000)
     page.wait_for_timeout(2000)
-    page.touchscreen.tap(193,48)
+    page.touchscreen.tap(590,140)
     page.wait_for_timeout(1200)
     def sample():
         s=page.evaluate('()=>({...stats,heapMiB:Math.round(performance.memory.usedJSHeapSize/1048576)})')
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         page.wait_for_selector('#status',state='hidden',timeout=90000)
         page.wait_for_timeout(2200)
         before_resume=sample()
-        page.touchscreen.tap(193,48)
+        page.touchscreen.tap(590,140)
         page.wait_for_timeout(3000)
         assert sample()['frames']-before_resume['frames']>4, "Recovered game did not resume"
         page.screenshot(path="build/raid-recovered.png",scale="css")

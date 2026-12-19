@@ -7,6 +7,8 @@ with sync_playwright() as pw:
     page.goto("http://127.0.0.1:3000")
     page.wait_for_selector("#status",state="hidden",timeout=60000)
     page.wait_for_timeout(3200)
+    page.touchscreen.tap(799,384)
+    page.wait_for_timeout(700)
     page.touchscreen.tap(360,523)
     page.wait_for_timeout(900)
     page.screenshot(path="build/tablet.png",scale="css")

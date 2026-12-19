@@ -123,3 +123,7 @@ Scouts compare unexplored ground near seeded waypoints, avoid known threats and 
 ## Stone defenses
 
 Wall levels three and four use masonry. The existing upgrade adds 100 base HP beyond normal level scaling. Old saves retain absolute damage. Drag building, friendly gates, Warden protection and paid rebuilding still use the Wall type. In tests/stone.gd a Ram breaches a level-two Rowan wall (260 HP) at tick 56 and a level-three wall (400 HP) at tick 84, measured from first impact. Tests also cover upgrade gates, passage, hostile detour, tier restoration and save migration. See [independent art review](ASSET_REVIEWS.md#stone-wall-upgrade).
+
+## Opening screen
+
+The main menu uses the existing valley with a gentle camera drift and animated water, capped at twelve redraws per second. The preview does not tick the simulation. Skirmish keeps the map, opponents, size, realm and difficulty options. The opening screen exposes Watch Siege, Multiplayer, Settings, Map Editor and Learn to Play. Manual saves remain available through Settings. Run scripts/menu_web.py for first launch, editor return, setup, audio, portrait resume and invite handling. This is desktop Chromium touch emulation.
