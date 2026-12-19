@@ -8,6 +8,8 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"])
     page=browser.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
     errors=[]
+    messages=[]
+    page.on("console",lambda e:messages.append(e.text))
     page.on("console",lambda e:errors.append(e.text[:250]) if e.type=="error" else None)
     page.on("pageerror",lambda e:errors.append(str(e)))
     def start():
@@ -34,4 +36,18 @@ with sync_playwright() as pw:
     tap(30,30)
     tap(520,275)
     capture("free")
+    start()
+    tap(590,140)
+    tap(590,245)
+    capture("siege")
+    for phase, delay in enumerate([1500,8500,600,3500,500,3500,600,700]):
+        if phase in (5,7):
+            tap(315,355)
+            capture(f"hint-{phase}")
+        tap(500,355)
+        page.wait_for_timeout(delay)
+        capture(f"siege-{phase}")
+    tap(500,355)
+    capture("siege-exit")
+    assert any("First Siege complete" in m for m in messages),messages[-5:]
     browser.close()

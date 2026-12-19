@@ -303,14 +303,14 @@ func title_screen()->void:
 		label("Build a Farm to start producing food.",x+14,y+82,w-28,16)
 		label("Send another steward to chop timber.",x+14,y+116,w-28,16)
 		label("Build a Cottage for four more beds.",x+14,y+150,w-28,16)
-		label("Train stewards at your Hall.",x+14,y+184,w-28,16)
+		button("siege_lesson",Rect2(left,y+183,w-36,50),"First Siege","Crown practice")
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
-		button("practice",Rect2(right,y+243,cell,50),"Begin","Guided",true)
+		button("practice",Rect2(right,y+243,cell,50),"Begin","A New Home",true)
 	else:
 		icon(79,left,y+14,54,faction)
 		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
 		var saved:=FileAccess.file_exists("user://auto")
-		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "A New Home",true)
+		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Two guided lessons",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
@@ -329,6 +329,27 @@ func _draw()->void:
 	if setup:
 		if home_page: title_screen()
 		else: dialog(game.sim)
+		return
+	if game.get("drill"):
+		var drill:RefCounted=game.get("drill")
+		var card:Array=drill.CARDS[drill.stage]
+		var width:=minf(size.x-16,420.)
+		var left:=(size.x-width)/2
+		frame(Rect2(left,6,width,58))
+		label(card[0],left+5,25,width-10,18,GOLD)
+		label(drill.hint if drill.hint else card[1],left+5,48,width-10,15)
+		var row:=size.y-55
+		button("again",Rect2(left,row,62,48),"Exit")
+		var alternative:String=drill.alternative() if not drill.running else ""
+		if alternative:
+			button("practice_retry",Rect2(left+68,row,82,48),alternative)
+		else:
+			button("siege_lesson",Rect2(left+68,row,82,48),"Restart")
+		if drill.running:
+			frame(Rect2(left+156,row,width-156,48))
+			label("In progress…",left+156,row+24,width-156,15,GOLD)
+		else:
+			button("practice_order",Rect2(left+156,row,width-156,48),card[2],"",true)
 		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))

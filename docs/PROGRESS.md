@@ -133,3 +133,6 @@ The optional settlement guide follows actual production, deliveries, beds and re
 
 ### Development workflow
 [Session handoff](HANDOFF.md) links the live roadmap and explains focused checks and one full release rehearsal per batch. The local wrapper leaves CI and gameplay unchanged.
+
+### First Siege (#31)
+Learn to Play offers a separate guided Crown duel. Orders run at triple speed and pause for reading. The lesson stages dusk, a weakened Bastion, an ambush and a doorstep raid. The normal simulation handles sight, staffing, siege damage, pickup, delivery and theft interruption. Exit discards the session without saving or recording a match. See tests/first_siege.gd and scripts/lesson_web.py. Chromium touch emulation does not establish physical Safari performance or newcomer comprehension.
