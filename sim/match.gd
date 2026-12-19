@@ -588,13 +588,23 @@ func idle(u:Dictionary)->void:
 	u.route=[]
 	u.returning=false
 
+# Explicit moves, marches and assaults inside the danger zone commit to
+# the approach. Restore avoidance before any other synchronous path query.
+func order_route(start:Vector2i,target:Vector2i)->Array:
+	if not crown or not crown.hp or target.distance_to(crown.fort)>Crown.DANGER:
+		return map.route(start,target,0)
+	Crown.danger_cost(map,crown.fort,1.)
+	var path:=map.route(start,target,0)
+	Crown.danger_cost(map,crown.fort,Crown.AVOID_COST)
+	return path
+
 func plan(u:Dictionary)->bool:
 	if u.job=="Idle":
 		idle(u)
 		return true
 	var target:Vector2i=home if u.returning else u.goal
 	var radius:=2 if u.returning or u.job=="Return" or (u.job=="Mend" and target==home) else (0 if u.job in ["Move","Assault"] else 1)
-	u.route=map.route(cell(u),target,radius)
+	u.route=order_route(cell(u),target) if radius==0 else map.route(cell(u),target,radius)
 	if u.route.is_empty():
 		idle(u)
 		return false

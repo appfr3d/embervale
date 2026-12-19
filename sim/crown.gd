@@ -3,6 +3,7 @@ const HP:=2600
 const RANGE_CELLS:=7.25
 const CLEARING:=10.
 # Leave enough margin for diagonal steps between cell centers.
+const AVOID_COST:=32.
 const DANGER:=RANGE_CELLS+.5
 const HOLD:=6000
 const THEFT:=160
@@ -29,7 +30,7 @@ static func setup(root:RefCounted,saved:Dictionary={})->void:
 			m.water_cells.erase(p)
 			m.nodes.erase(p)
 			m.block(p,c.hp>0 and maxi(absi(x),absi(y))<=1)
-	if c.hp>0: danger_cost(m,c.fort,32.)
+	if c.hp>0: danger_cost(m,c.fort,AVOID_COST)
 	for s in root.sides(): s.refresh()
 
 # Both players and bots prefer a safe crossing, but can still enter the

@@ -42,11 +42,13 @@ with sync_playwright() as pw:
     # Let the camera settle. Tapping the destination first or empty ground
     # after selection must leave the intended order available.
     for phase, delay, unit, target in [
-        ("scout", 1200, (256,174), (588,216)),
+        ("guard", 1200, (256,174), (588,216)),
+        ("scout", 6200, (220,195), (624,195)),
         ("tower", 15800, (385,237), (459,153)),
-        ("army", 1800, (340,119), (504,233)),
-        ("crown", 8800, (496,250), (348,140)),
-        ("hall", 9000, (364,241), (480,225)),
+        ("train", 2000, (422,195), (500,355)),
+        ("army", 11300, (340,119), (504,233)),
+        ("crown", 8800, (367,279), (477,111)),
+        ("hall", 9000, (292,193), (552,242)),
     ]:
         page.wait_for_timeout(delay)
         if phase=="army":
@@ -61,7 +63,7 @@ with sync_playwright() as pw:
         tap(80,180)
         capture("order-"+phase)
         tap(*target)
-    page.wait_for_timeout(1600)
+    page.wait_for_timeout(2800)
     capture("siege-complete")
     tap(500,355)
     capture("siege-exit")

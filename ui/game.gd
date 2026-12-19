@@ -484,21 +484,26 @@ func frame_drill(delta:float)->void:
 	var center:=project(sim.crown.pos)-Vector2(0,40)
 	var fit:=1.15
 	drill_ready=false
-	if drill.party and not (drill.running and drill.stage==Drill.RECOVER and sim.crown.unit):
-		var source:=project(drill.origin)-Vector2(0,18)
+	if sim.crown.unit:
+		center=project(sim.units[sim.crown.unit].pos)-Vector2(0,40)
+	elif drill.interactive():
+		var source:=project(drill.origin)-Vector2(0,drill.source_lift)
 		var target:=project(drill.destination)-Vector2(0,drill.lift)
 		var span:Vector2=(source-target).abs()
 		center=(source+target)*.5
 		fit=minf(fit,minf((hud.size.x-100.)/maxf(span.x,1.),(hud.size.y-218.)/maxf(span.y,1.))*hud.scale.x)
+		if drill.stage in [Drill.EXPOSE,Drill.SCOUT] and hud.size.y>hud.size.x:
+			# Show the source of the arrows as well as the marked road.
+			center.x+=86
+			fit=minf(fit,(hud.size.x-78.)*hud.scale.x/(span.x+172.))
 		if drill.stage==Drill.DEFEND:
-			center.y-=42
+			center.y-=25
 			fit=minf(fit,.9)
-		# Include the rear Guard and the full Bastion silhouette.
+		# Keep the flanking Rider and the Bastion inside the portrait view.
 		if drill.stage==Drill.ATTACK:
 			center.y+=22
+			if hud.size.y>hud.size.x: center.x-=32
 			fit=minf(fit,minf((hud.size.x-80.)/400.,(hud.size.y-158.)/270.)*hud.scale.x)
-	elif drill.stage==Drill.RECOVER and sim.crown.unit:
-		center=project(sim.units[sim.crown.unit].pos)-Vector2(0,40)
 	elif drill.stage==Drill.DUSK:
 		center=project(sim.units[drill.scout].pos)
 	var weight:=1.-exp(-5.*delta)
@@ -510,7 +515,7 @@ func command(key:String)->void:
 	if drill:
 		if key=="practice_select" and drill_ready and not drill.running:
 			drill.select_group()
-			choose(drill.party)
+			choose(drill.party,drill.barracks if drill.stage==Drill.TRAIN else Sim.NONE)
 			return
 		if key=="practice_target" and drill_ready:
 			drill.commit_order()

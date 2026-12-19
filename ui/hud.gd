@@ -321,7 +321,9 @@ func title_screen()->void:
 		frame(Rect2(x+12,y+10,w-24,48))
 		label(toast,x+16,y+34,w-32,15,GOLD)
 
-func draw_drill(drill:RefCounted)->void:
+const Drill=preload("res://ui/first_siege.gd")
+
+func draw_drill(drill:Drill)->void:
 	var card:Array=drill.CARDS[drill.stage]
 	var width:=minf(size.x-16,444.)
 	var left:=(size.x-width)/2
@@ -340,11 +342,23 @@ func draw_drill(drill:RefCounted)->void:
 		return
 	draw_rect(prompt,Color("142033ed"))
 	draw_rect(Rect2(prompt.position,Vector2(3,48)),GOLD)
-	var waiting:bool=drill.party and not drill.running and game.get("drill_ready")
+	var waiting:bool=drill.interactive() and not drill.running and game.get("drill_ready")
 	var instruction:String="Watch the action"
-	if waiting:
+	if drill.stage==drill.TRAIN and drill.picked:
+		if not drill.running:
+			button("practice_target",prompt,"Train Guard","35 food • 5 gold",true)
+			return
+		if drill.guard:
+			instruction="Guard ready • Defend here"
+			var at:=to_panel(game.to_global(game.project(drill.s.units[drill.guard].pos)-Vector2(0,18)))
+			draw_circle(at,26,GOLD,false,3,true)
+		else:
+			var fraction:float=drill.s.training_fraction(drill.barracks)
+			draw_rect(Rect2(prompt.position,Vector2(prompt.size.x*fraction,48)),Color("28574c"))
+			instruction="Training Guard • %d%%"%int(fraction*100)
+	elif waiting:
 		instruction=card[3 if drill.picked else 2]
-		var source:=to_panel(game.to_global(game.project(drill.origin)-Vector2(0,18)))
+		var source:=to_panel(game.to_global(game.project(drill.origin)-Vector2(0,drill.source_lift)))
 		var target:=to_panel(game.to_global(game.project(drill.destination)-Vector2(0,drill.lift)))
 		var at:=target if drill.picked else source
 		var ink:=Color("101a2b")
@@ -370,9 +384,18 @@ func draw_drill(drill:RefCounted)->void:
 	elif drill.stage==drill.DROP:
 		instruction="Bearer under attack"
 	elif drill.running:
-		instruction=["Scouting…","","Staffing the tower…","Besieging…","","Returning home…","","Defending…"][drill.stage]
+		match drill.stage:
+			Drill.EXPOSE: instruction="Under Bastion fire"
+			Drill.SCOUT: instruction="Scouting…"
+			Drill.STAFF: instruction="Staffing the tower…"
+			Drill.ATTACK: instruction="Escort home" if drill.s.crown.unit else "Besieging…"
+			Drill.RECOVER: instruction="Returning home…"
+			Drill.DEFEND: instruction="Attacking the raider" if drill.s.crown.raid else "At the door • Theft stopped"
 	else:
 		instruction="Find your troops…"
+	if drill.stage==Drill.DEFEND:
+		var raid:float=drill.s.crown.raid/float(Sim.Crown.THEFT)
+		draw_rect(Rect2(left+8,70,(width-16)*raid,5),Color("ff6944"))
 	label(instruction,prompt.position.x+7,prompt.get_center().y,prompt.size.x-14,16,TEXT)
 
 func _draw()->void:

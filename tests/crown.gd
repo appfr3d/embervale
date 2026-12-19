@@ -46,6 +46,22 @@ func approaches()->void:
 							check(safe,"bypass "+str([seed_id,style,size,side.seat,other.seat]))
 	print("Safe Crown routes checked ",total)
 
+func diagonal_orders()->void:
+	var s:=duel()
+	var fort:Vector2i=s.crown.fort
+	for direction in [Vector2i(1,1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(-1,-1)]:
+		var start:Vector2i=fort+direction*7
+		s.spawn(start,"Guard")
+		var id:=s.next_id-1
+		Sim.War.march(s,[id],fort+direction*2)
+		check(s.units[id].route.size()==6,"diagonal march includes start")
+		for job in ["Move","Assault"]:
+			check(s.order([id],job,fort+direction*2),"order into danger")
+			var path:Array=s.units[id].route
+			check(path.size()==5,"straight diagonal approach")
+			for i in path.size(): check(path[i]==start-direction*(i+1),"no avoidance detour")
+			check(s.map.grid.get_point_weight_scale(fort+direction*3)==C.AVOID_COST,"restore danger")
+
 func explorers()->void:
 	var s:=duel()
 	var fort:Vector2i=s.crown.fort
@@ -255,6 +271,7 @@ func network()->void:
 
 func _init()->void:
 	approaches()
+	diagonal_orders()
 	explorers()
 	counterattack()
 	moon()
