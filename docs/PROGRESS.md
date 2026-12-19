@@ -127,3 +127,6 @@ Wall levels three and four use masonry. The existing upgrade adds 100 base HP be
 ## Opening screen
 
 The main menu uses the existing valley with a gentle camera drift and animated water, capped at twelve redraws per second. The preview does not tick the simulation. Skirmish keeps the map, opponents, size, realm and difficulty options. The opening screen exposes Watch Siege, Multiplayer, Settings, Map Editor and Learn to Play. Manual saves remain available through Settings. Run scripts/menu_web.py for first launch, editor return, setup, audio, portrait resume and invite handling. This is desktop Chromium touch emulation.
+
+### A New Home (#30)
+The optional settlement guide follows actual production, deliveries, beds and recruits across saves. Free Settlement remains available in Skirmish. Headless tests cover both opening orders and the zero-food gate. Local Chromium covered restart and skip in landscape. A physical phone playthrough remains outstanding.

@@ -141,6 +141,7 @@ var memory:={}
 var kills:=0
 var losses:=0
 var trained:=0
+var guided:=false
 var razed:=0
 var tactics:={}
 var conquest:=false
