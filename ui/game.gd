@@ -45,6 +45,7 @@ const DESKTOP_AUTOSAVE:=1200
 var last_tap:=0
 const Drill=preload("res://ui/first_siege.gd")
 var drill:Drill
+var drill_ready:=false
 var restart_lesson:=false
 var new_pending:=false
 var rubble_focus:=false
@@ -319,14 +320,13 @@ func _process(delta:float)->void:
 	hud.timeout-=delta
 	if online: network_step(delta)
 	if not hud.menu and not hud.setup and not hud.palette:
-		camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
+		if not drill: camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
 		if not online and not hud.paused and sim.result=="":
-			elapsed+=minf(delta,.25)*(12 if demo else hud.speed)
+			elapsed+=minf(delta,.25)*(Drill.SPEED if drill else 12 if demo else hud.speed)
 			while elapsed+1e-9>=.05:
 				var previously_won:=sim.won
 				if drill:
 					drill.advance()
-					camera=project(drill.focus)
 				elif demo: demo.advance()
 				else: sim.step()
 				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
@@ -380,6 +380,9 @@ func _process(delta:float)->void:
 	if formation!="" and prior_size!=selected.size():
 		if selected.is_empty(): clear_formation()
 		else: preview_slots()
+	if drill:
+		frame_drill(delta)
+		refresh_hud=true
 	update_view(delta)
 	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
 	if refresh_hud:
@@ -476,27 +479,54 @@ func start_lesson()->void:
 	hud.speed=1
 	hud.say("Tap the goal for help • Menu to skip or restart")
 
+# Fit both ends of an order above the controls, including on portrait phones.
+func frame_drill(delta:float)->void:
+	var center:=project(sim.crown.pos)-Vector2(0,40)
+	var fit:=1.15
+	drill_ready=false
+	if drill.party and not (drill.running and drill.stage==Drill.RECOVER and sim.crown.unit):
+		var source:=project(drill.origin)-Vector2(0,18)
+		var target:=project(drill.destination)-Vector2(0,drill.lift)
+		var span:Vector2=(source-target).abs()
+		center=(source+target)*.5
+		fit=minf(fit,minf((hud.size.x-100.)/maxf(span.x,1.),(hud.size.y-218.)/maxf(span.y,1.))*hud.scale.x)
+		if drill.stage==Drill.DEFEND:
+			center.y-=42
+			fit=minf(fit,.9)
+		# Include the rear Guard and the full Bastion silhouette.
+		if drill.stage==Drill.ATTACK:
+			center.y+=22
+			fit=minf(fit,minf((hud.size.x-80.)/400.,(hud.size.y-158.)/270.)*hud.scale.x)
+	elif drill.stage==Drill.RECOVER and sim.crown.unit:
+		center=project(sim.units[sim.crown.unit].pos)-Vector2(0,40)
+	elif drill.stage==Drill.DUSK:
+		center=project(sim.units[drill.scout].pos)
+	var weight:=1.-exp(-5.*delta)
+	zoom=lerpf(zoom,fit,weight)
+	camera=camera.lerp(center,weight)
+	drill_ready=camera.distance_to(center)<3. and absf(zoom-fit)<.02
+
 func command(key:String)->void:
 	if drill:
-		if key=="practice_retry":
-			drill.reconsider()
-			hud.queue_redraw()
+		if key=="practice_select" and drill_ready and not drill.running:
+			drill.select_group()
+			choose(drill.party)
 			return
-		if key=="practice_order":
-			if drill.stage!=Drill.DONE:
-				drill.act()
-				return
+		if key=="practice_target" and drill_ready:
+			drill.commit_order()
+			choose([])
+			return
+		if key=="practice_finish" and drill.stage==Drill.DONE:
 			print("First Siege complete")
 			key="again"
 		if key not in ["again","siege_lesson"]: return
-		if key=="again": hud.speed=1
 	if key=="siege_lesson" and (drill or hud.setup):
 		var session:=Drill.new()
 		reset(session.s)
 		drill=session
 		choose([])
-		hud.speed=3
-		camera=project(drill.focus)
+		drill_ready=false
+		camera=project(drill.tower)
 		return
 	if sim.guided and key=="skip_lesson":
 		sim.guided=false
@@ -1134,7 +1164,7 @@ func drag(point:Vector2)->void:
 		adjust_mix(point)
 		return
 	if point.distance_to(origin)>7: dragged=true
-	if dragged and not boxing:
+	if dragged and not boxing and not drill:
 		if editing and zone=="" and editor.tool:
 			if editor.anchor==Sim.NONE: editor.paint(origin)
 			editor.paint(point)
@@ -1198,7 +1228,7 @@ func _input(e:InputEvent)->void:
 			if held.is_empty() and not e.canceled: finish(e.position)
 			elif editing and e.canceled: editor.end_stroke()
 	elif e is InputEventScreenDrag and held.has(e.index):
-		if held.size()==2 and not (editing and editor.panel) and not hud.menu and not hud.demolition:
+		if held.size()==2 and not drill and not (editing and editor.panel) and not hud.menu and not hud.demolition:
 			var other:Vector2=held.values()[1 if held.keys()[0]==e.index else 0]
 			zoom_at((e.position+other)/2,e.position.distance_to(other)/maxf(1.,held[e.index].distance_to(other)))
 		elif held.size()==1: drag(e.position)
@@ -1206,7 +1236,7 @@ func _input(e:InputEvent)->void:
 	elif e is InputEventMouse and e.device!=InputEvent.DEVICE_ID_EMULATION and held.is_empty():
 		if e is InputEventMouseButton:
 			if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-				if e.pressed and not (editing and editor.panel): zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
+				if e.pressed and not drill and not (editing and editor.panel): zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
 			elif e.pressed: begin(e.position)
 			else: finish(e.position,e.button_index==MOUSE_BUTTON_RIGHT)
 		elif e is InputEventMouseMotion:
