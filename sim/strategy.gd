@@ -182,16 +182,18 @@ static func economy(s:RefCounted,difficulty:int)->void:
 					break
 	var order:=["Steward","Ram","Rider","Archer","Guard"]
 	if archers>s.garrison.size()+2 and s.faction!=1: order=["Steward","Ram","Guard","Rider","Archer"]
+	if s.faction==2 and s.levels[s.home]>=2 and not s.units.values().any(func(u:Dictionary)->bool: return u.role=="Windrider"):
+		order.insert(order.find("Rider"),"Windrider")
 	for type in order:
 		if s.crown and s.crown.hp and type not in ["Steward","Ram"]:
 			if s.troops(false).size()-rams>=8 or (s.cap-s.units.size()-s.queued<=3-rams and s.cap>=13): continue
-		if crown_war and type in ["Rider","Guard"] and s.bank[2]<(25 if s.levels[s.home]==1 else 0)+maxi(0,3-rams)*20+R.ROLES[type].cost[2]: continue
+		if crown_war and type in ["Windrider","Rider","Guard"] and s.bank[2]<(25 if s.levels[s.home]==1 else 0)+maxi(0,3-rams)*20+R.ROLES[type].cost[2]: continue
 		if type=="Steward" and workers.size()>=(5 if t.waves>0 else 4): continue
 		if type=="Ram" and rams>=(3 if crown_war else 4 if t.waves>=3 else 2): continue
 		# Bank gold for siege after several failed sorties. Late raids
 		# without a breach waste the last deposits on individual riders.
-		if t.waves>=3 and count.has("Forge") and rams<3 and type in ["Rider","Guard"] and s.bank[2]<(3-rams)*20: continue
-		if type=="Rider" and archers==0: continue
+		if t.waves>=3 and count.has("Forge") and rams<3 and type in ["Windrider","Rider","Guard"] and s.bank[2]<(3-rams)*20: continue
+		if type in ["Windrider","Rider"] and archers==0: continue
 		if type=="Guard" and s.levels[s.home]==1 and s.bank[2]<30: continue
 		for p in s.levels:
 			if s.units.size()+s.queued>=s.cap: break

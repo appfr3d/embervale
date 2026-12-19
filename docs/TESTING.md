@@ -148,3 +148,15 @@ Run tests/woodland_trials.gd for seeded 60-cell Wildwood duels at difficulty 4. 
 | 117 | 0 | 1 | 7060 | Rowan |
 
 Seat zero won every rematch. This small sample warrants more starting-position checks before drawing conclusions about faction balance. The unit test checks both tree families. At 20 Hz, one tick along a tree line advances 0.169 cells, dropping to 0.130 on the tick after logging. Riders retain the Archer damage multiplier. A Rowan Archer has 58 HP, 12 base damage and 2.75 speed against the Thornbow's 48 HP, 10 base damage and 2.6 open-ground speed. Both receive Rowan's bow bonus. Human recognition and responsiveness to ambushes still need playtesting.
+
+## Windrider reinforcement
+
+Run tests/wind.gd. Time from paid recruitment at a level one Stable to contact with a waiting Guard ten cells from the spawn point, at 20 ticks/s. The raider gets first strike.
+
+| Raider | Training | Arrival | Guard HP left |
+| --- | --- | --- | --- |
+| Rider | 13 s | 15.5 s | 19 |
+| Windrider | 14 s | 16 s | 55 |
+| Windrider after Remounts | 10.5 s | 12.5 s | 55 |
+
+The Guard wins all three. Remounts costs 30 timber and 15 gold plus 20 seconds of study once per realm. It saves 3.5 seconds per subsequent Windrider at this tier without changing payment, beds, Rider orders or other Stable clocks. The test also checks AI spending and recruitment and independent queues. One-on-one results do not establish balance for mass raids.
