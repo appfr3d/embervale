@@ -6,7 +6,7 @@
 
 ## Current checkpoint
 
-- Through #31, all tasks from #7 are closed except #10 (human listening review). First Siege now guides five select-and-target orders at 1.5× under Learn to Play. Practice uses a disposable duel outside saves and results.
+- Through #31, all tasks from #7 are closed except #10 (human listening review). First Siege compares Guard and Explorer survival, trains a defender, reuses the siege Rider and teaches direct attack against a thief. Practice uses a disposable duel outside saves and results.
 - Next candidate is #5 R1 before #4 B2. Check live dependencies, comments and publication first.
 - Check #31 for deployment and live smoke evidence. Physical Safari and sustained device performance remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.

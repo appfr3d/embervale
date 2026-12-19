@@ -106,7 +106,7 @@ static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 		s.targets.erase(id)
 		var end:=goal+Vector2i(n%3-1,n/3) if ids.size()>1 else goal
 		if not spots.is_empty() and u.role!="Steward": end=spots.pop_front()
-		var path:Array=s.map.route(s.cell(u),end,0)
+		var path:Array=s.order_route(s.cell(u),end)
 		if path.is_empty(): path=s.map.route(s.cell(u),goal,2)
 		if path.is_empty(): path=s.map.partial(s.cell(u),goal)
 		if path.is_empty(): continue
