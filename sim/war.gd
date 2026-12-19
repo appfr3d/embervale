@@ -166,6 +166,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:
 	s.impacts.append([s.ticks,from,to,role])
 
 static func bring_down(e:RefCounted,key:Vector2i,leave_ruin:=true)->void:
+	e.end_mending(key)
 	if leave_ruin:
 		e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
 		if not e.levels.has(key): e.fell[key].site=true

@@ -156,7 +156,7 @@ func online_command(key:String)->bool:
 		"stop": submit("order",Sim.NONE,"Idle")
 		"deliver": submit("order",sim.home,"Deliver")
 		"release": submit("station",focus)
-		"upgrade","repair","clear": submit(key,focus)
+		"upgrade","repair","clear","mend": submit(key,focus)
 		"confirm":
 			if blueprint=="Wall":
 				if wall_line.is_empty(): hud.say("Choose a wall line")
@@ -745,6 +745,7 @@ func command(key:String)->void:
 		"deliver": sim.order(selected,"Deliver",sim.home)
 		"box": hud.box_mode=not hud.box_mode
 		"stop": sim.order(selected,"Idle",Sim.NONE)
+		"mend": hud.say(sim.mend(focus))
 		"repair":
 			if rubble_focus and sim.fell.has(focus):
 				var message:=sim.repair(focus)

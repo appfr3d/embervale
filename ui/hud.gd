@@ -531,11 +531,16 @@ func _draw()->void:
 				else: status+="  •  %d waiting"%waiting
 			elif s.producer(point) and point!=s.home and not s.upgrades.has(point):
 				status="Tap land to set rally"
+			if s.mend_cost(point)>0:
+				var crew:int=s.mend_crew(point)
+				status="%d/%d HP • %d fixing"%[s.health[point],s.capacity(point),crew]
+				if point!=s.home and cmds[2][0] in ["hall","all"]: cmds.pop_back()
+				cmds.insert(1,["mend","Repair" if not crew else "+ Hand",[s.mend_cost(point),0,0]])
 		if s.structures.has(point) and point!=s.home and not s.eliminated:
 			if not s.levels.has(point): cmds=[["idle","Idle","Workers"],["hall","Hall","Home"]]
 			cmds.append(["demolish","Demolish",""])
 	if portrait and status=="Tap land to set rally": status="Tap to rally"
-	if portrait and cmds.size()>3: cmds.remove_at(2)
+	if portrait and cmds.size()>3 and cmds[1][0]!="mend": cmds.remove_at(2)
 	var button_width:=minf(116.,bw*(.68 if portrait else .61)/cmds.size())
 	var split:=left+bw-button_width*cmds.size()-6
 	var fs:=bar-16

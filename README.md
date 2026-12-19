@@ -111,3 +111,5 @@ See [the shot-list guide](docs/CINEMA.md) for JSON camera keyframes, scripted re
 Start with [game design](docs/GAME_DESIGN.md), [architecture](docs/ARCHITECTURE.md), [art direction](docs/ART_DIRECTION.md), [roadmap](docs/ROADMAP.md) and [progress](docs/PROGRESS.md).
 
 With troops selected, open **Groups → Orders**. **Patrol** takes two map taps and loops between them. **Guard** takes one position and posts troops beside a friendly gate. **Escort** follows a visible friendly unit until it dies, garrisons or leaves sight. If you pick the Crown bearer, losing the Crown ends the escort too. Troops fight within reach without pursuing. **Retreat** ignores combat until arrival or a blocked route. **Stop** or a replacement order cancels the assignment.
+
+Select a damaged, finished building and tap **Repair** to send an idle steward or an empty-handed gatherer. **+ Hand** adds another. The timber estimate covers current damage. Each steward spends one timber after a second on site to restore up to 20 HP. New damage can increase the total. Use **Stop** on a worker to interrupt without paying for the unfinished second. Ruins still require **Rebuild**.

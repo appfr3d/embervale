@@ -135,6 +135,13 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	elif count.Farm<3 and s.ticks>3450: needed="Farm"
 	elif count.get("Watchtower",0)<2 and s.bank[1]>=25 and s.levels[s.home]>1 and count.get("Wall",0)>=8: needed="Watchtower"
 	var hand:=builder(s,workers)
+	if hand>=0 and s.bank[0]>=5 and not workers.any(func(id:int)->bool: return s.units[id].job=="Mend"):
+		for site in s.levels:
+			if s.mend_cost(site)==0: continue
+			s.mend(site)
+			if s.mend_crew(site)>0:
+				hand=builder(s,workers)
+				break
 	if unfinished!=NONE and hand>=0 and assigned.size()<2:
 		s.order([hand],"Build",unfinished)
 	elif needed!="" and hand>=0 and s.bank[0]>=R.BUILDINGS[needed].timber:

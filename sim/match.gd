@@ -406,6 +406,54 @@ func clear_debris(p:Vector2i)->void:
 		var enemy:RefCounted=ref.get_ref()
 		if enemy: enemy.fell.erase(p)
 
+const MEND_HP:=20
+const MEND_TICKS:=20
+
+func mend_cost(p:Vector2i)->int:
+	if eliminated or not levels.has(p) or health.get(p,0)<=0: return 0
+	return maxi(0,ceili(float(capacity(p)-health[p])/MEND_HP))
+
+func mend_crew(p:Vector2i)->int:
+	var count:=0
+	for u in units.values():
+		if u.job=="Mend" and u.goal==p: count+=1
+	return count
+
+func mend(p:Vector2i)->String:
+	if mend_cost(p)==0: return "No damage to repair"
+	if bank[0]<1: return "Need 1 timber per 20 HP"
+	var best:=INF
+	var hand:=-1
+	for id in workers():
+		var u:Dictionary=units[id]
+		if u.job not in ["Idle","Gather"] or u.load or not lines.get(id,[]).is_empty(): continue
+		var score:float=u.pos.distance_to(p)+(0. if u.job=="Idle" else 100.)
+		if score<best and not map.route(cell(u),p,2 if p==home else 1).is_empty():
+			hand=id
+			best=score
+	if hand<0: return "Need a free steward"
+	order([hand],"Mend",p)
+	return "Repair • 1 timber per 20 HP • Stop cancels"
+
+func mend_step(u:Dictionary)->void:
+	var p:Vector2i=u.goal
+	if mend_cost(p)==0 or bank[0]<1:
+		idle(u)
+		return
+	u.clock+=1
+	if u.clock<MEND_TICKS: return
+	# Commit each batch in unit order so the last point is paid for once.
+	u.clock=0
+	bank[0]-=1
+	health[p]=mini(capacity(p),health[p]+MEND_HP)
+	if health[p]==capacity(p) or bank[0]==0:
+		end_mending(p)
+		event="Repairs complete" if health[p]==capacity(p) else "Repair stopped • need timber"
+
+func end_mending(p:Vector2i)->void:
+	for u in units.values():
+		if u.job=="Mend" and u.goal==p: idle(u)
+
 func repair_price(p:Vector2i)->Array:
 	var record:Dictionary=fell[p]
 	var def:Dictionary=BUILDINGS[record.kind]
@@ -419,7 +467,7 @@ func repair(p:Vector2i)->String:
 	var best:=INF
 	for id in workers():
 		var u:Dictionary=units[id]
-		if u.job in ["Defending","Garrison","Build"]: continue
+		if u.job in ["Defending","Garrison","Build","Mend"]: continue
 		var score:float=u.pos.distance_to(p)+(0. if u.job=="Idle" else 100.)
 		if score<best and not map.route(cell(u),p,1).is_empty():
 			builder=id
@@ -471,7 +519,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 	for id in ids:
 		if not units.has(id): continue
 		var u:Dictionary=units[id]
-		if u.role!="Steward" and job in ["Gather","Build","Deliver"]: continue
+		if u.role!="Steward" and job in ["Gather","Build","Deliver","Mend"]: continue
 		if u.job=="Garrison": continue
 		lines.erase(id)
 		u.erase("defense")
@@ -498,7 +546,7 @@ func plan(u:Dictionary)->bool:
 		idle(u)
 		return true
 	var target:Vector2i=home if u.returning else u.goal
-	var radius:=2 if u.returning or u.job=="Return" else (0 if u.job in ["Move","Assault"] else 1)
+	var radius:=2 if u.returning or u.job=="Return" or (u.job=="Mend" and target==home) else (0 if u.job in ["Move","Assault"] else 1)
 	u.route=map.route(cell(u),target,radius)
 	if u.route.is_empty():
 		idle(u)
@@ -676,6 +724,8 @@ func economy()->void:
 			dirty=true
 		elif u.job=="Gather":
 			gather(u)
+		elif u.job=="Mend":
+			mend_step(u)
 		elif u.job=="Build" and map.sites.has(u.goal) and map.sites[u.goal]<BUILD_TIME:
 			crews[u.goal]=crews.get(u.goal,0)+1
 			map.sites[u.goal]+=(3.0 if kind_at(u.goal)=="Wall" else 1.0)/sqrt(crews[u.goal])
