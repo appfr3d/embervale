@@ -59,6 +59,7 @@ var structures:={}
 var health:={}
 # Only occupied queues are stored. Each cell has its own FIFO and clock.
 var queues:Dictionary={}
+var next_ticket:=1
 var rallies:Dictionary={}
 var queued:int:
 	get:
@@ -330,8 +331,31 @@ func train(role:String="Steward",at:Vector2i=NONE)->String:
 	return role+" queued"
 
 func enqueue_paid(at:Vector2i,role:String)->void:
-	if not queues.has(at): queues[at]={"roles":[],"elapsed":0}
+	if not queues.has(at): queues[at]={"roles":[],"tickets":[],"elapsed":0}
 	queues[at].roles.append(role)
+	queues[at].tickets.append(next_ticket)
+	next_ticket+=1
+
+# A delayed duplicate must never cancel the next recruit in the same slot.
+func cancel_recruit(at:Vector2i,ticket:int)->String:
+	if not queues.has(at): return "Recruit unavailable"
+	var q:Dictionary=queues[at]
+	var index:int=q.tickets.find(ticket)
+	if index<0: return "Recruit unavailable"
+	var role:String=q.roles[index]
+	var refund:Array=ROLES[role].cost
+	for k in 4: bank[k]+=refund[k]
+	q.tickets.remove_at(index)
+	q.roles.remove_at(index)
+	if q.roles.is_empty(): queues.erase(at)
+	elif index==0: q.elapsed=0
+	return role+" canceled • cost refunded"
+
+func queue_ticks(at:Vector2i)->int:
+	if not queues.has(at): return 0
+	var ticks_left:int=-queues[at].elapsed
+	for role in queues[at].roles: ticks_left+=role_ticks(at,role)
+	return ticks_left
 
 func producer(at:Vector2i)->bool:
 	return levels.has(at) and (at==home or BUILDINGS[kind_at(at)].has("train"))
@@ -339,6 +363,9 @@ func producer(at:Vector2i)->bool:
 func train_ticks(at:Vector2i=NONE)->int:
 	if at==NONE: at=home
 	var role:String=queues[at].roles[0] if queues.has(at) else ("Steward" if at==home else BUILDINGS[kind_at(at)].train)
+	return role_ticks(at,role)
+
+func role_ticks(at:Vector2i,role:String)->int:
 	if role=="Steward": return TRAIN_TIME-(levels[home]-1)*20
 	return ROLES[role].time*(2 if conquest else 1)-8*(levels[at]-1)
 
@@ -353,6 +380,7 @@ func produce()->bool:
 		queue.elapsed+=1
 		if queue.elapsed<train_ticks(at): continue
 		var role:String=queue.roles.pop_front()
+		queue.tickets.pop_front()
 		if queue.roles.is_empty(): queues.erase(at)
 		else: queue.elapsed=0
 		spawn(spawn_cell(at),role)

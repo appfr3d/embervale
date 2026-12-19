@@ -440,6 +440,20 @@ func use_group(n:int,mode:String)->void:
 				camera=centre/selected.size()
 
 func command(key:String)->void:
+	if key=="recruits":
+		hud.group_mode="Queue"
+		hud.recruit_page=0
+		return
+	if hud.group_mode=="Queue":
+		if key.begins_with("refund:"):
+			var ticket:=int(key.get_slice(":",1))
+			if online: submit("cancel_recruit",focus,"",ticket)
+			else: hud.say(sim.cancel_recruit(focus,ticket))
+		elif key=="more_recruits" and sim.queues.has(focus):
+			hud.recruit_page=(hud.recruit_page+1)%ceili(sim.queues[focus].roles.size()/3.)
+		else: hud.group_mode=""
+		hud.queue_redraw()
+		return
 	if key=="orders":
 		hud.group_mode="Orders"
 		return

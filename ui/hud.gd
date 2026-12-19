@@ -15,6 +15,7 @@ var zones:Dictionary={}
 var choices:Array=[]
 var choice_page:=0
 var group_mode:=""
+var recruit_page:=0
 var chart:Rect2
 var font:=ThemeDB.fallback_font
 var toast:=""
@@ -128,6 +129,34 @@ func button(key:String,r:Rect2,title:String,sub:="",highlight:=false)->void:
 func warning_ring(at:Vector2)->void:
 	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
 	Marks.disc(self,at,12,GOLD,1.,1.)
+
+func recruit_panel(s:Sim,p:Vector2i)->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.55))
+	var w:=minf(430.,size.x-16.)
+	var at:=((size-Vector2(w,296.))*.5).round()
+	frame(Rect2(at,Vector2(w,296.)))
+	button("close_groups",Rect2(at+Vector2(w-88,8),Vector2(80,44)),"Close")
+	if not s.queues.has(p):
+		label("Queue empty",at.x+10,at.y+34,w-110)
+		return
+	var q:Dictionary=s.queues[p]
+	var pages:=ceili(q.roles.size()/3.)
+	recruit_page=mini(recruit_page,pages-1)
+	label("%s • %ds to clear"%[s.kind_at(p),ceili(s.queue_ticks(p)/20.)],at.x+10,at.y+33,w-106,18,GOLD)
+	label("%d beds reserved here • Full refund shown"%q.roles.size(),at.x+8,at.y+69,w-16,14)
+	for i in 3:
+		var index:=3*recruit_page+i
+		if index>=q.roles.size(): break
+		var role:String=q.roles[index]
+		var y:=at.y+79+i*54
+		var state:="%d%%"%int(100*s.training_fraction(p)) if index==0 else "Waiting"
+		label(role,at.x+8,y+17,w-205,16,GOLD)
+		label(state,at.x+8,y+37,w-205,14)
+		costs(Sim.ROLES[role].cost,Vector2(at.x+w-146,y+23),96.)
+		button("refund:"+str(q.tickets[index]),Rect2(at.x+w-90,y,82,46),"Cancel")
+	if pages>1:
+		button("more_recruits",Rect2(at.x+10,at.y+242,w-20,44),"More • %d/%d"%[recruit_page+1,pages])
 
 func group_panel(s:Sim)->void:
 	zones.clear()
@@ -573,6 +602,11 @@ func _draw()->void:
 		label(msg,(w-length)/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
+	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):
+		button("recruits",Rect2(left+bw-111,y-50,105,44),"Queue %d"%s.queues[point].roles.size())
+	if group_mode=="Queue":
+		recruit_panel(s,point)
+		return
 	if group_mode:
 		group_panel(s)
 		return
