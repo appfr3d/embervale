@@ -24,6 +24,7 @@ with sync_playwright() as pw:
 
     for i,x in enumerate([590,764,414]):
         name=["rowan","saffron","slate"][i]
+        tap(908,380)
         tap(x,337)
         tap(700,520)
         capture(name+"-hall")

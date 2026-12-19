@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     page.wait_for_selector("#status",state="hidden",timeout=60000)
     page.wait_for_timeout(2400)
     print("canvas",page.locator("canvas").evaluate("c=>[c.width,c.height,c.clientWidth,c.clientHeight]"),flush=True)
+    page.touchscreen.tap(670,195)
+    page.wait_for_timeout(600)
     page.touchscreen.tap(520,333)
     page.wait_for_timeout(1800)
     page.screenshot(path="build/profile.png",scale="css")

@@ -27,6 +27,7 @@ with sync_playwright() as pw:
         page.touchscreen.tap(x,y)
         snap(name)
 
+    tap(908,380,"setup")
     for i,x in enumerate([414,590,764]):
         tap(x,337,str(i))
     tap(361,232,"saved")

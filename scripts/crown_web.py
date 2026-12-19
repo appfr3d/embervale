@@ -24,6 +24,8 @@ with sync_playwright() as pw:
         tap=page.touchscreen.tap
         shot("resume" if fixture else "menu",1600)
         if not fixture:
+            tap(670,195)
+            page.wait_for_timeout(600)
             tap(422,330)
             shot("rules")
             tap(510,330)
@@ -40,7 +42,7 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width":390,"height":844})
             shot("portrait",1200)
         else:
-            tap(193,48)
+            tap(590,140)
             shot("night",1400)
             tap(790,81)
             shot("army")

@@ -62,7 +62,7 @@ Five difficulties change enemy recruitment and assault timings. Both sides pay t
 Tap your ruins. **Rebuild** sends an available steward and charges half the construction and completed upgrade costs, rounded up per resource. Use **Clear** for free to leave empty ground. Destroyed production queues are lost. A ruined Hall ends the game. **View map** reveals the entire final valley after victory or defeat. Pan, zoom, navigate on the minimap, use **Fit map** to see it all again or tap **Stats** to return to the results.
 
 ## Settle the valley in peaceful mode
-Choose **Settlement** on the setup screen.
+Choose **Skirmish**, then **Settlement** for free play.
 One of four stewards is already selected. Tap **Farm**, tap clear ground near the hall, then confirm **Build**. Each farm costs 40 timber. A steward must finish it before it produces 10 food every five game seconds. You start with zero food. Only farms produce food.
 
 Bring back 20 more timber, then spend 50 on a **Cottage** for four additional beds. Send workers to trees, grey rocks and gold seams. They carry ten goods back to the hall and repeat until the deposit is exhausted. More builders shorten construction. Tap a scaffold to help.
@@ -76,7 +76,7 @@ Tap the flagged timber hall and train two stewards for 30 food each. Deliver at 
 * Hold a finger or the left mouse button still for half a second, then release to choose a target. Pick the steward behind a roof or the building itself. Cancel or tap outside the list to dismiss it.
 * Drag to pan, pinch or scroll to zoom. Tap or drag on the minimap. Use Select then drag a rectangle, or Shift-drag. Shift-click toggles selection. Open **Groups**, choose an action, then tap a slot from 1 to 9. **Assign** stores the current selection. **Recall** selects the group without moving the camera. **Center** also moves the camera to the group. **Clear** frees a slot. Keyboard equivalents are Ctrl + number, number, Shift + number and Ctrl + Shift + number, respectively.
 * Arrows pan. H jumps home. I or the Idle count cycles free workers. Tap Back above Scout to return to your former army and camera. F plans a farm. B opens construction in conquest or plans a peaceful cottage. D sends cargo home. Space pauses while keeping orders open. Escape cancels placement or opens the menu. F3 shows paths, obstacles and counters.
-* On touch devices leaving the game requests a pause and autosave. Use **Resume** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every 15 game seconds on touch devices and every 60 game seconds elsewhere. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
+* On touch devices leaving the game requests a pause and autosave. Use **Continue** on the opening screen to load the last autosave. The menu has three manual slots. Cycle Slot before Save or Load. A separate autosave updates every 15 game seconds on touch devices and every 60 game seconds elsewhere. Browser saves are local to the origin. New valley requires a second tap and chooses a fresh seed.
 
 ## Run on x86-64 Linux
 From this directory with bash, curl, unzip, sha256sum, Python 3 and Git installed, run
@@ -125,3 +125,5 @@ Open **Research** at the Hall. The Hall level unlocks each independent study. Yo
 **Saffron Host** can train Windriders at a Stable from Hall 2. Faster in the field but easier to kill than Riders, they cost 20 gold, 55 food and one bed each. Study **Remounts** at the Hall to shorten Windrider training by 25% across all Stables, including orders already in progress. Guards retain double damage against both mounted units.
 
 With Hall 3, select a level-two wall and choose **Stone wall**. The upgrade costs 30 timber, 20 stone and 10 gold per segment. Existing gates still admit only their owner's troops. Paid rebuilding restores the stone tier after a breach.
+
+**Learn to Play** introduces a peaceful settlement. **Skirmish** holds the realm, map, size, rival and difficulty choices. **Continue** loads the latest autosave. Under **Settings** you can change the interface scale, mix audio and load a manual slot. Direct invitations still open the room lobby. Enter opens skirmish setup and Escape returns to the main menu.

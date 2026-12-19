@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.goto("http://127.0.0.1:3000")
     page.wait_for_selector("#status",state="hidden",timeout=60000)
     page.wait_for_timeout(2800)
-    page.touchscreen.tap(814,232)
+    page.touchscreen.tap(908,488)
     for i in range(120):
         page.wait_for_timeout(1000)
         if "Victory by conquest" in messages or errors:

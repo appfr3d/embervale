@@ -23,7 +23,7 @@ with sync_playwright() as pw:
         if name:
             page.screenshot(path=f"build/queue-{name}.png",scale="css")
             assert not errors, errors[:3]
-    tap(193,48)
+    tap(590,140)
     tap(814,28,"start")
     tap(399,110,"rear")
     tap(424,162,"hall")

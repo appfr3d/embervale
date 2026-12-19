@@ -33,7 +33,7 @@ with sync_playwright() as pw:
             assert red > green * 2 and red > blue * 2, "Missing Hall alarm"
             return image.convert("RGB").crop((225, 108, 620, 251))
 
-    tap(193, 48)  # Resume the strike and timber delivery fixture.
+    tap(590, 140)  # Resume the strike and timber delivery fixture.
     tap(814, 28)  # Pause so both views remain comparable.
     tap(130, 80)
     home = scene("home")

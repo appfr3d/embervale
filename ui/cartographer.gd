@@ -87,6 +87,7 @@ func leave()->void:
 	game.editing=false
 	game.reset(Sim.new(game.fresh_seed))
 	h.setup=true
+	h.home_page="main"
 	h.timeout=0.
 	game.preview_realm()
 	game.editor=null

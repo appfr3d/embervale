@@ -19,6 +19,8 @@ with sync_playwright() as pw:
         if name: page.screenshot(path="build/demolition-"+name+".png")
         assert not errors,errors[:5]
 
+    tap(670,195)
+    page.wait_for_timeout(600)
     tap(600,330,delay=1400)
     page.keyboard.press("f")
     page.wait_for_timeout(500)

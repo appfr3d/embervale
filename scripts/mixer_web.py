@@ -24,6 +24,8 @@ with sync_playwright() as pw:
     def panel():
         page.wait_for_selector("#status",state="hidden",timeout=90000)
         page.wait_for_timeout(1900)
+        tap(670,195)
+        page.wait_for_timeout(600)
         tap(590,340)
         tap(29,32)
         tap(300,230)
