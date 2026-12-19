@@ -107,3 +107,7 @@ One study per Hall level, no prior study required. Each uses the same stock as b
 ## Slate Concord playtest
 
 Iron Wardens require Iron hinges. Their square shields and the wall clasp are original procedural drawing in ui/world.gd using the existing Guard poses and seat colors. No external assets. The [breach comparison](TESTING.md#keystone-breach-comparison) covers stacking, flanking, equal-cost Guards and AI deployment. Run scripts/warden_web.py after tests for the Chromium comparison.
+
+## Rowan Kin playtest
+
+Thornbows reuse the Archer poses with a procedurally drawn longbow and seat-colored sash in ui/world.gd. No external assets. New saves retain explicit seat choices in same-realm duels. Run scripts/thorn_web.py after tests to compare the two seats. See [Wildwood trials](TESTING.md#rowan-on-wildwood) for the AI comparison and a possible starting-position advantage.

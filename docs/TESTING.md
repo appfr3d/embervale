@@ -135,3 +135,16 @@ Run tests/warden.gd. The target is a finished 264 HP Slate palisade with a stati
 | One Warden on another segment | 3 | 2.8 s |
 
 Two Guards and one Warden each cost 70 food and 10 gold in total. The Warden uses one bed, trains for 17.5 seconds at a level one Barracks and needs Hall 2 plus Iron hinges (20 timber, 20 stone, 20 seconds). It moves at 1.8 cells/s against 2.55 for Guards and has no anti-rider multiplier. A Ram still wins, a flank avoids the brace and moving or killing the Warden immediately removes protection. The AI recruits a single Warden when it has the unlock, a finished wall, a free Barracks and spare resources. It walks to an accessible segment and holds. This measures one siege scenario. Human recognition and wider match balance remain unverified.
+
+## Rowan on Wildwood
+
+Run tests/woodland_trials.gd for seeded 60-cell Wildwood duels at difficulty 4. Both sides use the same AI planner. The initial AI saved too much timber and produced no Thornbows in four trials. Prioritizing Pack frames at Hall 2 and allowing one fielded or queued specialist gave the following results.
+
+| Seed | Rowan seat | Thornbows observed | Finish tick | Winner |
+| --- | --- | --- | --- | --- |
+| 73 | 1 | 2 | 7530 | Slate |
+| 73 | 0 | 3 | 20377 | Rowan |
+| 117 | 1 | 1 | 7558 | Slate |
+| 117 | 0 | 1 | 7060 | Rowan |
+
+Seat zero won every rematch. This small sample warrants more starting-position checks before drawing conclusions about faction balance. The unit test checks both tree families. At 20 Hz, one tick along a tree line advances 0.169 cells, dropping to 0.130 on the tick after logging. Riders retain the Archer damage multiplier. A Rowan Archer has 58 HP, 12 base damage and 2.75 speed against the Thornbow's 48 HP, 10 base damage and 2.6 open-ground speed. Both receive Rowan's bow bonus. Human recognition and responsiveness to ambushes still need playtesting.

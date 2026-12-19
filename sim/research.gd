@@ -40,6 +40,9 @@ static func step(s:RefCounted)->void:
 
 static func consider(s:RefCounted)->void:
 	if s.studies.active>=0: return
+	if s.faction==1 and s.levels[s.home]>=2 and s.bank[0]>=60 and not reason(s,PACKS):
+		start(s,PACKS)
+		return
 	# Preserve stock for cottages, towers and siege recruitment.
 	for i in OPTIONS.size():
 		if reason(s,i): continue

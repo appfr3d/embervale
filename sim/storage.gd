@@ -14,6 +14,7 @@ static func save(s:Sim,slot:String)->bool:
 	if not f: return false
 	var data:={"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
+	if s.heraldry: data.realms=s.sides().map(func(side:RefCounted)->int: return side.faction)
 	if s.third: data.third=pack(s.third)
 	if s.rivals.size()>2:
 		data.version=10
@@ -74,7 +75,7 @@ static func load_slot(slot:String)->Sim:
 	var more:Array=data.get("extra",[])
 	if more.size()>2: return null
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
-	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction)
+	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction,data.get("realms",[]))
 	if data.get("crown",{}): s.Crown.setup(s,data.crown)
 	for p in s.map.nodes: s.map.block(p,false)
 	s.map.nodes=data.nodes
