@@ -217,7 +217,8 @@ func capacity(p:Vector2i)->int:
 	if p==home: return hall_hp()
 	var kind:=kind_at(p)
 	var multiplier:float=realm().fort if kind in ["Wall","Gate","Watchtower"] else 1.
-	return roundi((BUILDINGS[kind].hp+40*(levels.get(p,1)-1))*multiplier)
+	var masonry:=100 if kind=="Wall" and levels.get(p,1)>=3 else 0
+	return roundi((BUILDINGS[kind].hp+40*(levels.get(p,1)-1)+masonry)*multiplier)
 
 func inspect_fog()->void:
 	# Remember only resources that were actually observed.

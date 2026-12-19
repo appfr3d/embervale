@@ -123,3 +123,5 @@ Open **Research** at the Hall. The Hall level unlocks each independent study. Yo
 **Rowan Kin** can train a Thornbow at the Range with Hall 2 and **Pack frames**. Canopy gives 30% extra movement speed beside a living tree to the north, east, south or west. Logging the last adjacent tree ends it. Thornbows are frailer and deal less damage than Archers. They cannot staff towers. Riders can catch them in open ground.
 
 **Saffron Host** can train Windriders at a Stable from Hall 2. Faster in the field but easier to kill than Riders, they cost 20 gold, 55 food and one bed each. Study **Remounts** at the Hall to shorten Windrider training by 25% across all Stables, including orders already in progress. Guards retain double damage against both mounted units.
+
+With Hall 3, select a level-two wall and choose **Stone wall**. The upgrade costs 30 timber, 20 stone and 10 gold per segment. Existing gates still admit only their owner's troops. Paid rebuilding restores the stone tier after a breach.

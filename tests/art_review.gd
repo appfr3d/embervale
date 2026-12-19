@@ -14,7 +14,7 @@ func run()->void:
 	g.selected=[]
 	s.units[4].pos=Vector2(21,15)
 	s.units[4].prev=s.units[4].pos
-	for type in ["RowanWall","SaffronWall","Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall","Gate","QuarterGate","HalfGate","OpenGate","LeftGate","LeftOpenGate","GateSite","WallSite","LeftWallSite","EarlyWallSite","LateWallSite","CottageSite","FarmSite","RangeSite","BarracksSite","StableSite","WatchtowerSite","ForgeSite"]:
+	for type in ["StoneWall","StoneGate","StoneOpenGate","RowanWall","SaffronWall","Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall","Gate","QuarterGate","HalfGate","OpenGate","LeftGate","LeftOpenGate","GateSite","WallSite","LeftWallSite","EarlyWallSite","LateWallSite","CottageSite","FarmSite","RangeSite","BarracksSite","StableSite","WatchtowerSite","ForgeSite"]:
 		s.faction=1 if type=="RowanWall" else (2 if type=="SaffronWall" else 0)
 		s.units[3].pos=Vector2(20,18)
 		s.units[3].prev=s.units[3].pos
@@ -50,7 +50,8 @@ func run()->void:
 			if type.ends_with("Site") and (p==ps[0] or type.ends_with("WallSite")):
 				s.map.sites[p]=s.BUILD_TIME*(.1 if type=="EarlyWallSite" else (.9 if type=="LateWallSite" else .54))
 			else:
-				s.levels[p]=1
+				s.levels[p]=3 if type.begins_with("Stone") and s.kind_at(p)=="Wall" else 1
+				s.health[p]=s.capacity(p)
 				s.map.sites[p]=s.BUILD_TIME
 		g.camera=g.project(Vector2(19,18))
 		g.zoom=2

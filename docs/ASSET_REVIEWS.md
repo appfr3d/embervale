@@ -22,3 +22,7 @@ A fresh wall reviewer returned **Revise**. The posts measured 92 px to a steward
 
 ## Crown Bastion
 A fresh reviewer checked Bastion, Moon, Behind and Dawn from tests/bastion_review.gd. Verdict **Pass**. Purple banners, finial and portcullis separate the neutral objective from the Hall and tower. Its width is about six steward heights beside the Hall’s 4.5. The base follows the projection, the gate clears a steward, and selected units remain readable through the stone. The reviewer spotted a rear steward's torch floating above the roof at night. The revised Moon capture hides the flame. Behind keeps the selected unit and its ring visible through the faded keep.
+
+## Stone wall upgrade
+
+A fresh reviewer returned **Revise** for the first browser pass at 1280 × 720. The corner fit the diamond grid and posts stood around 1.3 steward heights. Flat panels, pale caps and thin exposed ends needed work. Added gilt seat shields, shaded coping edges, solid end faces and course highlights. Original procedural geometry and colors in ui/world.gd, no external art. The same independent reviewer returned **Pass** on the revised build/stone-normal.png and build/stone-detail.png. The gate and corner met at both scales and the selected steward stayed visible. These stills do not verify hit areas or construction. Recreate with scripts/stone_web.py after the suite and export. tests/art_review.gd also stages stone runs and both gate states.
