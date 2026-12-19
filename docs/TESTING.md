@@ -177,3 +177,7 @@ Run tests/rival_trials.gd for mirrored Wildwood games. Contact is the first obse
 | 4 | 117 | Rowan | 985 / 579 | 9 | 16892 | Rowan |
 
 Before alternate Forge sites and flank objectives, the same eight runs had zero switches and two cutoffs. Two runs still reached the time limit. The difficulty 2 seed 117 replay ended at tick 26365 with a Rowan win when allowed 36,000 ticks. The difficulty 4 seed 73 replay ended at tick 24489 with a Rowan win. The seat and difficulty results merit wider balance trials.
+
+### Save recovery (#39)
+
+Run `scripts/verify.py release menu recovery`. The headless recovery suite damages a five-seat save and checks rotation, a rejected replacement, a missing primary and fallback exhaustion. Production covers schema 5 migration. The Chromium check uses a fresh touch profile, two manual saves and scheduled autosaves. It limits the origin to one byte, expects a visible warning on both write paths, closes without unload handlers and truncates both primaries in IndexedDB. Inspect `build/recovery-auto.png` and `build/recovery-manual.png` for the backup notice and different match clocks. This does not simulate device eviction or establish Safari durability.

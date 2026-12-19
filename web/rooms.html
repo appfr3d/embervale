@@ -79,3 +79,26 @@
 </dialog>
 <script src="peerjs.min.js"></script>
 <script src="rooms.js"></script>
+<button hidden id="storageWarning" style="position:fixed;top:10%;left:5%;width:90%;z-index:10;padding:14px;background:#291c1b;color:#ffeaca;border:2px solid #efbd6d;font:16px system-ui" onclick="this.hidden=true">
+  Browser save failed. Allow site storage or free space and save again before leaving. Tap to dismiss.
+</button>
+<script>
+// Godot closes files in memory before IDBFS commits them asynchronously.
+(() => {
+  const warning = document.getElementById('storageWarning');
+  const failed = () => { warning.hidden = false; };
+  if (!window.IDBDatabase) return failed();
+  const transaction = IDBDatabase.prototype.transaction;
+  IDBDatabase.prototype.transaction = function (...args) {
+    const writing = this.name === '/userfs' && args[1] === 'readwrite';
+    try {
+      const tx = transaction.apply(this, args);
+      if (writing) tx.addEventListener('abort', failed);
+      return tx;
+    } catch (error) {
+      if (writing) failed();
+      throw error;
+    }
+  };
+})();
+</script>

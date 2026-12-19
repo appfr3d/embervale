@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- Through #31, all tasks from #7 are closed except #10 (human listening review). First Siege compares Guard and Explorer survival, trains a defender, reuses the siege Rider and teaches direct attack against a thief. Practice uses a disposable duel outside saves and results.
-- Next candidate is #5 R1 before #4 B2. Check live dependencies, comments and publication first.
-- Check #31 for deployment and live smoke evidence. Physical Safari and sustained device performance remain unverified.
+- #5 R1 (#39) adds checked writes and one previous generation per manual slot and autosave. See #39 for publication evidence.
+- Next candidate is #4 B2. Recheck live dependencies, owner comments and any failed publication first.
+- #10 still needs human listening. Physical Safari, sustained performance and storage eviction on real devices remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch
