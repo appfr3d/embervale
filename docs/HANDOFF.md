@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- Through #30, all tasks from #7 are closed except #10 (human listening review). The latest gameplay PR was [#84](https://github.com/appfr3d/embervale/pull/84), adding A New Home after the menu in #83.
-- Next candidate is #4 batch B1, first siege #31. Check live GitHub first. Keep practice staging isolated from ordinary matches, saves and career totals.
-- Last local baseline passed 33 suites, two cinema preflights and Chromium. Pages deployed. A proxy blocked the live URL here. Retry in your session. Physical Safari and sustained device performance remain unverified.
+- Through #31, all tasks from #7 are closed except #10 (human listening review). #4 B1 adds First Siege under Learn to Play. Practice uses a disposable duel outside saves and results.
+- Next candidate is #5 R1 before #4 B2. Check live dependencies, comments and publication first.
+- Check #31 for deployment and live smoke evidence. Physical Safari and sustained device performance remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch

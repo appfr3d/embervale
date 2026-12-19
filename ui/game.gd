@@ -43,6 +43,8 @@ const TOUCH_FRAME:=1./20.
 const TOUCH_AUTOSAVE:=300 # 15 game seconds
 const DESKTOP_AUTOSAVE:=1200
 var last_tap:=0
+const Drill=preload("res://ui/first_siege.gd")
+var drill:Drill
 var restart_lesson:=false
 var new_pending:=false
 var rubble_focus:=false
@@ -257,7 +259,7 @@ func _notification(what:int)->void:
 			held.clear()
 			if editing: editor.end_stroke()
 			boxing=false
-			if not editing and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
+			if not editing and not drill and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
 				Storage.save(sim,"auto")
 				hud.paused=true
 	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -322,7 +324,10 @@ func _process(delta:float)->void:
 			elapsed+=minf(delta,.25)*(12 if demo else hud.speed)
 			while elapsed+1e-9>=.05:
 				var previously_won:=sim.won
-				if demo: demo.advance()
+				if drill:
+					drill.advance()
+					camera=project(drill.focus)
+				elif demo: demo.advance()
 				else: sim.step()
 				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
@@ -333,7 +338,7 @@ func _process(delta:float)->void:
 					elapsed=0
 					break
 				elapsed=maxf(0.,elapsed-.05)
-				if not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
+				if not drill and not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
 					if not Storage.save(sim,"auto"): hud.say("Autosave unavailable")
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
@@ -341,7 +346,7 @@ func _process(delta:float)->void:
 					var lead:Vector2=sim.units[army[0]].pos
 					if sim.map.visible.has(sim.rival.home) and lead.distance_to(sim.rival.home)<7: lead=Vector2(sim.rival.home)
 					camera=camera.lerp(project(lead),minf(delta*7,1.))
-			blend=elapsed*20
+			blend=1. if drill and not drill.running else elapsed*20
 		var new_alarm:=(sim.hall_warning and not hall_alarm) or (sim.theft_warning and not theft_alarm)
 		if hall_alarm!=sim.hall_warning or theft_alarm!=sim.theft_warning:
 			hall_alarm=sim.hall_warning
@@ -419,6 +424,7 @@ func reset(s:Sim)->void:
 	frame_budget=0.
 	redraw_needed=true
 	sim=s
+	drill=null
 	restart_lesson=false
 	hud.setup=false
 	hud.home_page=""
@@ -471,6 +477,27 @@ func start_lesson()->void:
 	hud.say("Tap the goal for help • Menu to skip or restart")
 
 func command(key:String)->void:
+	if drill:
+		if key=="practice_retry":
+			drill.reconsider()
+			hud.queue_redraw()
+			return
+		if key=="practice_order":
+			if drill.stage!=Drill.DONE:
+				drill.act()
+				return
+			print("First Siege complete")
+			key="again"
+		if key not in ["again","siege_lesson"]: return
+		if key=="again": hud.speed=1
+	if key=="siege_lesson" and (drill or hud.setup):
+		var session:=Drill.new()
+		reset(session.s)
+		drill=session
+		choose([])
+		hud.speed=3
+		camera=project(drill.focus)
+		return
 	if sim.guided and key=="skip_lesson":
 		sim.guided=false
 		hud.goal_open=false
@@ -951,7 +978,7 @@ func pick_at(local:Vector2,right:=false)->Variant:
 
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
-	if sim.result!="" or demo or sim.eliminated: return
+	if drill or sim.result!="" or demo or sim.eliminated: return
 	if tactic!="":
 		if not sim.map.bounds.has_point(p): return
 		var aux:Variant=0
@@ -1098,7 +1125,7 @@ func begin(point:Vector2)->void:
 	last=point
 	dragged=false
 	zone=hud.action(point)
-	boxing=not editing and zone=="" and (hud.box_mode or Input.is_key_pressed(KEY_SHIFT))
+	boxing=not drill and not editing and zone=="" and (hud.box_mode or Input.is_key_pressed(KEY_SHIFT))
 	if zone.begins_with("level:"): adjust_mix(point)
 	elif zone=="map": navigate(point)
 
@@ -1140,7 +1167,7 @@ func finish(point:Vector2,right:=false)->void:
 	boxing=false
 	if not dragged:
 		if zone=="":
-			if not right and not placing and tactic=="" and formation=="" and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
+			if not drill and not right and not placing and tactic=="" and formation=="" and not demo and not sim.eliminated and sim.result=="" and Time.get_ticks_msec()-press_started>=420:
 				var options:=options_at((point-screen/2)/zoom+camera)
 				if not options.is_empty():
 					hud.choices=options
@@ -1186,6 +1213,9 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if drill:
+			if e.keycode==KEY_ESCAPE: command("again")
+			return
 		if hud.group_mode:
 			if e.keycode==KEY_ESCAPE: command("close_groups")
 			elif e.keycode in range(KEY_1,KEY_9+1): command("group:"+str(e.keycode-KEY_0))
