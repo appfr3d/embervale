@@ -4,6 +4,7 @@ extends RefCounted
 const ROLES={
 	"Steward":{"art":8,"hp":48,"damage":3,"reach":1.5,"delay":25,"speed":2.35,"sight":5,"cost":[0,0,0,30],"from":"Hall","time":140},
 	"Explorer":{"art":68,"hp":56,"damage":4,"reach":1.5,"delay":18,"speed":4.2,"sight":10,"cost":[0,0,0,15],"from":"Hall","time":80},
+	"Warden":{"art":69,"hp":205,"damage":12,"reach":1.55,"delay":22,"speed":1.8,"sight":6,"cost":[0,0,10,70],"from":"Barracks","time":175},
 	"Guard":{"art":69,"hp":115,"damage":15,"reach":1.55,"delay":17,"speed":2.55,"sight":6,"cost":[0,0,5,35],"from":"Barracks","time":105},
 	"Archer":{"art":70,"hp":58,"damage":12,"reach":5.5,"delay":23,"speed":2.75,"sight":7,"cost":[15,0,0,30],"from":"Range","time":115},
 	"Rider":{"art":71,"hp":145,"damage":21,"reach":1.6,"delay":18,"speed":3.8,"sight":7,"cost":[0,0,20,55],"from":"Stable","time":130},

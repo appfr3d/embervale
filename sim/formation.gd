@@ -1,7 +1,7 @@
 extends RefCounted
 const STYLES:=["Line","Square","Spread"]
 const AXES:=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
-const RANKS:=["Guard","Ram","Rider","Explorer","Archer"]
+const RANKS:=["Warden","Guard","Ram","Rider","Explorer","Archer"]
 
 static func soldiers(s:RefCounted,ids:Array)->Array[int]:
 	var ordered:Array[int]=[]

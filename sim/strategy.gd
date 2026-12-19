@@ -173,6 +173,7 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	for u in s.units.values():
 		if u.role=="Ram": rams+=1
 		if u.role=="Archer": archers+=1
+	s.Keystone.recruit(s)
 	var order:=["Steward","Ram","Rider","Archer","Guard"]
 	if archers>s.garrison.size()+2 and s.faction!=1: order=["Steward","Ram","Guard","Rider","Archer"]
 	for type in order:
@@ -215,6 +216,7 @@ static func campaign(s:RefCounted,e:RefCounted,difficulty:int)->void:
 	for id in troops:
 		var u:Dictionary=s.units[id]
 		if u.job in ["Station","Assault","Return"]: continue
+		if u.role=="Warden" and s.Keystone.defend(s,u): continue
 		if threat!=null and u.role!="Ram" and u.pos.distance_to(s.home)<12:
 			t.squads.erase(id)
 			if not is_same(s.targets.get(id),threat): s.War.attack(s,threat_side,[id],threat)

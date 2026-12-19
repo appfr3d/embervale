@@ -6,8 +6,8 @@ const CLEARING:=10.
 const DANGER:=RANGE_CELLS+.5
 const HOLD:=6000
 const THEFT:=160
-const BEARERS:=["Guard","Rider","Archer"]
-const STRIKES:={"Guard":16,"Rider":19,"Archer":5,"Ram":120}
+const BEARERS:=["Guard","Rider","Archer","Warden"]
+const STRIKES:={"Warden":12,"Guard":16,"Rider":19,"Archer":5,"Ram":120}
 
 static func setup(root:RefCounted,saved:Dictionary={})->void:
 	var m:RefCounted=root.map
