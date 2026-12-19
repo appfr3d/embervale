@@ -14,3 +14,7 @@ The multiplayer web export includes web/rooms.html, web/rooms.js and vendored Pe
 
 ## Maps and hosting
 Keep map creation local-first. Agree on the editing and playtesting workflow before introducing a server, database or new hosting costs. Do not provision services without explicit user approval. Keep map definitions versioned, data-only and separate from gameplay saves. Preserve the existing static Pages build and peer-hosted rooms. Identify a commander by seat, never by faction. Duplicate factions must remain visually distinct.
+
+## Economical roadmap sessions
+Start with [the handoff](docs/HANDOFF.md). Use the live batches on #1 and its stage trackers. Default to one ready batch per session and one PR and deployment per batch. Recheck each child's prerequisites, criteria and owner comments. Keep mandatory reviews, release gates and per-issue evidence.
+Read relevant sections once, search before opening large files, and prefer concise check summaries and failure excerpts. Iterate with scripts/verify.py focus and run scripts/verify.py release with relevant browser checks on the final changes. Update the short handoff in the PR. Avoid unrelated work and repeated status polling.

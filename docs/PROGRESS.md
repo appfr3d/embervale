@@ -130,3 +130,6 @@ The main menu uses the existing valley with a gentle camera drift and animated w
 
 ### A New Home (#30)
 The optional settlement guide follows actual production, deliveries, beds and recruits across saves. Free Settlement remains available in Skirmish. Headless tests cover both opening orders and the zero-food gate. Local Chromium covered restart and skip in landscape. A physical phone playthrough remains outstanding.
+
+### Development workflow
+[Session handoff](HANDOFF.md) links the live roadmap and explains focused checks and one full release rehearsal per batch. The local wrapper leaves CI and gameplay unchanged.
