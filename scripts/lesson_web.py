@@ -39,14 +39,30 @@ with sync_playwright() as pw:
     start()
     tap(590,140)
     tap(590,245)
-    capture("siege")
-    for phase, delay in enumerate([1500,8500,600,3500,500,3500,600,700]):
-        if phase in (5,7):
-            tap(315,355)
-            capture(f"hint-{phase}")
-        tap(500,355)
+    # Let the camera settle. Tapping the destination first or empty ground
+    # after selection must leave the intended order available.
+    for phase, delay, unit, target in [
+        ("scout", 1200, (256,174), (588,216)),
+        ("tower", 15800, (385,237), (459,153)),
+        ("army", 1800, (340,119), (504,233)),
+        ("crown", 8800, (496,250), (348,140)),
+        ("hall", 9000, (364,241), (480,225)),
+    ]:
         page.wait_for_timeout(delay)
-        capture(f"siege-{phase}")
+        if phase=="army":
+            page.set_viewport_size({"width":390,"height":844})
+            page.wait_for_timeout(1200)
+            capture("army-portrait")
+            page.set_viewport_size({"width":844,"height":390})
+            page.wait_for_timeout(1200)
+        capture("siege-"+phase)
+        tap(*target)
+        tap(*unit)
+        tap(80,180)
+        capture("order-"+phase)
+        tap(*target)
+    page.wait_for_timeout(1600)
+    capture("siege-complete")
     tap(500,355)
     capture("siege-exit")
     assert any("First Siege complete" in m for m in messages),messages[-5:]

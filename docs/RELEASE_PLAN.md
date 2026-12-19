@@ -148,7 +148,7 @@ The first mission should answer “Why can't I train anyone?” Start with zero 
 
 ### [31](https://github.com/appfr3d/embervale/issues/31) · First siege
 
-Stage a safe practice encounter. Scout the outer road, observe the change in sight at dusk, staff a tower, then bring a ram and escort to the Bastion. Let the player recover a dropped Crown and stop a theft at the door. Explain why destroying every rival Hall remains a second way to win. Keep practice shortcuts out of live matches.
+Stage a safe practice encounter. Scout the outer road, observe the change in sight at dusk, staff a tower, then bring a ram and escort to the Bastion. Let the player recover a dropped Crown and stop a theft at the door. Explain why destroying every rival Hall remains a second way to win. Frame each group and its objective before movement. Let the player select the highlighted unit and tap only the intended destination or attack target. Run practice at 1.5×. Keep practice shortcuts out of live matches.
 
 ### [32](https://github.com/appfr3d/embervale/issues/32) · The returning commander
 

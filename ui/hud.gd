@@ -321,6 +321,60 @@ func title_screen()->void:
 		frame(Rect2(x+12,y+10,w-24,48))
 		label(toast,x+16,y+34,w-32,15,GOLD)
 
+func draw_drill(drill:RefCounted)->void:
+	var card:Array=drill.CARDS[drill.stage]
+	var width:=minf(size.x-16,444.)
+	var left:=(size.x-width)/2
+	frame(Rect2(left,7,width,61),Color("142033"))
+	label(card[0],left+6,26,width-12,18,GOLD)
+	label(card[1],left+6,48,width-12,15)
+	for i in drill.CARDS.size():
+		var segment:float=(width-20)/drill.CARDS.size()
+		draw_rect(Rect2(left+10+i*segment,61,segment-3,3),GOLD if i<=drill.stage else EDGE.darkened(.55))
+	var row:=size.y-55
+	button("again",Rect2(left,row,58,48),"Exit")
+	button("siege_lesson",Rect2(left+64,row,76,48),"Restart")
+	var prompt:=Rect2(left+146,row,width-146,48)
+	if drill.stage==drill.DONE:
+		button("practice_finish",prompt,"Finish","",true)
+		return
+	draw_rect(prompt,Color("142033ed"))
+	draw_rect(Rect2(prompt.position,Vector2(3,48)),GOLD)
+	var waiting:bool=drill.party and not drill.running and game.get("drill_ready")
+	var instruction:String="Watch the action"
+	if waiting:
+		instruction=card[3 if drill.picked else 2]
+		var source:=to_panel(game.to_global(game.project(drill.origin)-Vector2(0,18)))
+		var target:=to_panel(game.to_global(game.project(drill.destination)-Vector2(0,drill.lift)))
+		var at:=target if drill.picked else source
+		var ink:=Color("101a2b")
+		var accent:=Color("62ffdf") if drill.picked else Color("ffdb61")
+		var pulse:=sin(Time.get_ticks_msec()*.005)
+		if drill.picked:
+			var dir:=source.direction_to(target)
+			draw_dashed_line(source+dir*18,target-dir*30,ink,5,8)
+			draw_dashed_line(source+dir*18,target-dir*30,accent,2,8)
+		draw_circle(at,26,ink,false,6,true)
+		draw_circle(at,26,accent,false,3,true)
+		draw_circle(at,32+pulse*3,Color(accent,.48),false,2,true)
+		var tip:=at-Vector2(0,32+pulse*3)
+		if tip.y>86:
+			var arrow:=PackedVector2Array([tip+Vector2(-10,-10),tip,tip+Vector2(10,-10)])
+			draw_polyline(arrow,ink,9,true)
+			draw_polyline(arrow,accent,5,true)
+		zones["practice_target" if drill.picked else "practice_select"]=Rect2(at-Vector2(30,30),Vector2(60,60))
+	elif drill.stage==drill.DUSK:
+		instruction="Dusk falls…"
+	elif drill.stage==drill.RAID:
+		instruction="Raid at the Hall"
+	elif drill.stage==drill.DROP:
+		instruction="Bearer under attack"
+	elif drill.running:
+		instruction=["Scouting…","","Staffing the tower…","Besieging…","","Returning home…","","Defending…"][drill.stage]
+	else:
+		instruction="Find your troops…"
+	label(instruction,prompt.position.x+7,prompt.get_center().y,prompt.size.x-14,16,TEXT)
+
 func _draw()->void:
 	zones.clear()
 	if game.editing:
@@ -331,25 +385,7 @@ func _draw()->void:
 		else: dialog(game.sim)
 		return
 	if game.get("drill"):
-		var drill:RefCounted=game.get("drill")
-		var card:Array=drill.CARDS[drill.stage]
-		var width:=minf(size.x-16,420.)
-		var left:=(size.x-width)/2
-		frame(Rect2(left,6,width,58))
-		label(card[0],left+5,25,width-10,18,GOLD)
-		label(drill.hint if drill.hint else card[1],left+5,48,width-10,15)
-		var row:=size.y-55
-		button("again",Rect2(left,row,62,48),"Exit")
-		var alternative:String=drill.alternative() if not drill.running else ""
-		if alternative:
-			button("practice_retry",Rect2(left+68,row,82,48),alternative)
-		else:
-			button("siege_lesson",Rect2(left+68,row,82,48),"Restart")
-		if drill.running:
-			frame(Rect2(left+156,row,width-156,48))
-			label("In progress…",left+156,row+24,width-156,15,GOLD)
-		else:
-			button("practice_order",Rect2(left+156,row,width-156,48),card[2],"",true)
+		draw_drill(game.get("drill"))
 		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))

@@ -3,18 +3,22 @@ const Drill=preload("res://ui/first_siege.gd")
 func _init()->void:
 	var d:=Drill.new()
 	for phase in Drill.DONE:
-		if phase in [Drill.RECOVER,Drill.DEFEND]:
-			d.reconsider()
-			assert(d.hint!="" and not d.running and d.stage==phase)
-		d.act()
+		if d.party:
+			d.commit_order()
+			assert(not d.running)
+			d.select_group()
+			assert(d.picked and not d.running)
+			if phase==Drill.ATTACK:
+				assert(d.party.size()==4 and d.s.units[d.party[0]].role=="Ram")
+			d.commit_order()
+			assert(d.running)
 		for i in 2000:
 			d.advance()
-			if not d.running: break
-		if d.running:
+			if d.stage!=phase: break
+		if d.stage!=phase+1:
 			printerr("First Siege stalled at ",phase)
 			quit(1)
 			return
-		if d.stage!=phase+1: quit(1); return
 		var before:=d.s.ticks
 		d.advance()
 		assert(before==d.s.ticks)
