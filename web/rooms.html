@@ -51,6 +51,7 @@
 #rooms h1{font-size:17px}
 }
 </style>
+<button id="recovery" hidden style="position:fixed;top:13%;left:50%;transform:translateX(-50%);z-index:20;background:#221e20;color:#ffeaca;border:2px solid #efbd6d;padding:10px;font:16px system-ui"></button>
 <dialog id="rooms" aria-labelledby="roomTitle">
 <header><h1 id="roomTitle">Multiplayer</h1><button id="roomBack">Back</button></header>
 <form id="lobbyForm" autocomplete="off">
@@ -73,7 +74,7 @@
 </div>
 </form>
 <section id="waiting" hidden><p id="rules"></p><ul id="seats"></ul></section>
-<footer><button id="submitRoom" class="go" type="submit" form="lobbyForm">Create room</button>
+<footer><button id="resumeSeat" type="button" hidden>Return</button><button id="submitRoom" class="go" type="submit" form="lobbyForm">Create room</button>
 <button id="launch" class="go" hidden>Start match</button><button id="copyRoom" hidden>Copy invite</button>
 <p id="roomStatus" role="status"></p></footer>
 </dialog>

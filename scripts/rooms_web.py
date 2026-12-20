@@ -7,8 +7,13 @@ room="Briar "+secrets.token_hex(5)
 password=secrets.token_hex(12)
 errors=[]
 three="three" in sys.argv[2:]
+local="local" in sys.argv[2:]
 def player(key,link):
-    page=b.new_page(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    page=context.new_page() if local else b.new_page(**mobile)
+    if local:
+        page.route("**/peerjs.min.js",lambda r:r.fulfill(
+            body="window.peerjs={util:{defaultConfig:{iceServers:[]}}};"+open("scripts/room_loopback.js").read(),
+            content_type="application/javascript"))
     if os.getenv("ROOM_TEST_TURN"):
         # Supply only ICE routing to the real browser peer connections. This
         # makes CI possible when the test browser forbids direct UDP.
@@ -28,8 +33,10 @@ def player(key,link):
         const bridge=window.EmberRooms;
         window.observed={hashes:{},builds:[],demolished:[],closed:false,finished:false,exits:[]};
         function record(tick,moves,hash){
+            observed.tick=tick;
             if(hash)observed.hashes[tick]=hash;
             for (const [seat,command] of moves){
+                if(command[0]==='hold')observed.hold=(observed.hold||[]).concat(seat);
                 if(command[0]==='build')observed.builds.push(seat);
                 if(command[0]==='demolish')observed.demolished.push(seat);
                 if(command[0]==='resign')observed.exits.push(seat);
@@ -44,6 +51,7 @@ def player(key,link):
     return page
 
 def shot(page,name):
+    if "recover" in sys.argv and name not in ["returned","endHost","endGuest"]: return
     page.wait_for_timeout(600)
     page.screenshot(path="build/room-"+name+".png",scale="css")
     print(name,page.locator("#roomStatus").inner_text() if page.locator("#rooms").is_visible() else "in game",errors[:2],flush=True)
@@ -84,6 +92,8 @@ def five(host):
 
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--enable-unsafe-swiftshader","--use-angle=swiftshader","--disable-renderer-backgrounding","--disable-background-timer-throttling"])
+    mobile=dict(viewport={"width":844,"height":390},has_touch=True,is_mobile=True)
+    if local: context=b.new_context(**mobile)
     h=player("host",url)
     if "five" in sys.argv[2:]:
         five(h)
@@ -148,9 +158,45 @@ with sync_playwright() as pw:
             shot(p,"plan"+str(p==g))
             p.touchscreen.tap(692,350)
             p.wait_for_timeout(900)
-        h.wait_for_timeout(12500)
+        if "recover" in sys.argv:
+            h.wait_for_function("observed.builds.length>=2 && observed.tick>=220",timeout=150000)
+        else: h.wait_for_timeout(12500)
         shot(h,"later0")
         shot(g,"later1")
+        if "recover" in sys.argv[2:]:
+            assert sorted(h.evaluate("observed.builds"))==[0,1]
+            client=g.context.new_cdp_session(g)
+            print("before freeze",h.evaluate("observed"))
+            if local: g.evaluate("window.suspended=true")
+            client.send("Page.setWebLifecycleState",{"state":"frozen"})
+            try:
+                h.wait_for_selector("#recovery",timeout=90000)
+            finally:
+                client.send("Page.setWebLifecycleState",{"state":"active"})
+                if local: g.evaluate("window.suspended=false")
+            h.wait_for_selector("#recovery",state="hidden",timeout=60000)
+            tick=h.evaluate("observed.tick")
+            print("refresh at",tick)
+            g.reload()
+            g.wait_for_selector("#resumeSeat",timeout=80000)
+            g.wait_for_timeout(1800)
+            g.tap("#resumeSeat")
+            g.wait_for_selector("#rooms",state="hidden")
+            g.wait_for_selector("#recovery",state="hidden",timeout=90000)
+            g.evaluate("""() => {
+              const progress=EmberRooms.progress;
+              EmberRooms.progress=t=>{window.clock=t;progress(t)};
+              EmberRooms.post(JSON.stringify(["hold",[],-1,-1,"",0]));
+            }""")
+            g.wait_for_function(f"window.clock>{tick+10}",timeout=120000)
+            h.wait_for_function("observed.hold")
+            assert h.evaluate("observed.hold")==[1]
+            shot(g,"returned")
+            assert sorted(h.evaluate("observed.builds"))==[0,1]
+            assert not h.evaluate("observed.exits")
+            assert not errors,errors[:4]
+            print("PASS background, refresh and replay",flush=True)
+            sys.exit(0)
         if "demolish" in sys.argv[2:]:
             for x,y,label in [(317,242,"farm"),(780,349,"remove"),(510,265,"cleared")]:
                 h.touchscreen.tap(x,y)

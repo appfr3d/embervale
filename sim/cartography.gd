@@ -2,6 +2,7 @@ extends RefCounted
 # A terrain document has no units, fog, simulation clock or network state.
 const Sim=preload("res://sim/match.gd")
 const V=Sim.Valley
+const MAX_BYTES:=32768
 const VERSION:=1
 const TREES:="abcdefghijklmnop"
 const GLYPHS:=".~=SG"+TREES
@@ -100,10 +101,10 @@ func document()->Dictionary:
 	return {"version":VERSION,"size":m.extent,"seed":m.seed_value,"layout":m.layout,"players":m.seats.size(),"rows":rows}
 
 static func valid(doc:Variant)->bool:
-	if not doc is Dictionary: return false
+	if not doc is Dictionary or doc.size()!=6: return false
 	for key in ["version","size","seed","layout","players"]:
 		var v:Variant=doc.get(key)
-		if not (v is float or v is int) or v!=int(v): return false
+		if not (v is float or v is int) or not is_finite(v) or absf(v)>99999 or v!=int(v): return false
 	if doc.version!=VERSION or int(doc.size) not in V.SIZES or doc.seed<1 or doc.seed>99999: return false
 	if doc.layout<0 or doc.layout>=V.LANDS.size() or doc.players<2 or doc.players>5: return false
 	if doc.size==60 and doc.players>3: return false
@@ -113,6 +114,14 @@ static func valid(doc:Variant)->bool:
 		for glyph in row:
 			if not GLYPHS.contains(glyph): return false
 	return true
+
+func import_map(raw:String,realm:int,foe:int)->String:
+	if raw.to_utf8_buffer().size()>MAX_BYTES: return "Map exceeds 32 KiB"
+	var parser:=JSON.new()
+	if parser.parse(raw)!=OK or not valid(parser.data): return "Invalid terrain or map version"
+	if not restore(parser.data,realm,foe): return "Protected starting area changed"
+	saved={} # Imported terrain has no local slot until explicitly saved.
+	return issue()
 
 func restore(doc:Dictionary,realm:int,foe:int)->bool:
 	if not valid(doc): return false

@@ -30,7 +30,7 @@ Verified with the headless suite, two Expert Crown games, four Expert conquest g
 New Crown matches have a marked outer route. Explorers can pass the Bastion without taking its fire. Old saves retain their original shoreline. NPCs scout both flanks, raid discovered settlements and reserve resources for a Forge. Once a rival secures the Crown, idle troops gather at a common exit. The AI counts soldiers already committed separately from the next wave and can send smaller groups in the final minute. Human-built walls and gates can still block the road.
 
 ## Multiplayer beta
-The [browser lobby](MULTIPLAYER.md) supports named open and password-locked rooms, invitations, two to five humans and up to three NPCs within five total seats. Host-led simulation timing, private camera and fog views, human commands and conquest are playable. Static hosting relies on PeerJS signaling and WebRTC connectivity. A dedicated relay, reconnection and broader cross-device validation remain open.
+The [browser lobby](MULTIPLAYER.md) supports named open and password-locked rooms, invitations, two to five humans and up to three NPCs within five total seats. Host-led simulation timing, private camera and fog views, human commands and conquest are playable. Static hosting relies on PeerJS signaling and WebRTC connectivity. Guests can recover their seat in the same tab within 30 game seconds using authenticated replay (#37). A dedicated relay, long-match replay measurements and cross-device validation remain open.
 
 ## Constraints and next work
 * Units share paths and can overlap in transit. Hall assault positions are distributed, with no general local avoidance. A* uses the true collision grid even in fog. Improve frontier exploration and strategic target choice. Test path service budgets during large battles.
@@ -156,3 +156,7 @@ Run scripts/verify.py release menu career. Inspect build/history.png and build/h
 Settings → Local history → Banners shows four one-time honors. Farm production earns Wheat, successful Hall theft Raven, victory with a surviving Hall under 10% Oak and beating four Expert bots Lion. Defeat can earn the first two. The profile derives level (1 plus unique honors) and banners from recorded matches. No backfill for old history. Older saves retain existing food earnings but have no earlier theft or timeline entries.
 
 Skip the 1.8-second ceremony or let it finish. Timeline pages show five events each, numbered by seat, with hold durations in minutes and seconds. View map → Stats returns to results. Eliminated guests use the host simulation clock. Rehearse with scripts/verify.py release menu career editor and inspect build/history-*.png. Browser fixtures use disposable profiles and simulated touch. Online tests cover simulation outcomes including spectators. Physical Safari and cross-network spectator presentation still need device checks.
+
+## Portable maps (#38)
+
+The web editor exports six terrain fields and imports into a fresh, unsaved preview. The browser checks file size, encoding and JSON before the editor verifies the terrain, protected starts and paths. Existing slot confirmation and temporary-file replacement apply. See [map sharing](MAP_EDITOR.md). Chromium touch emulation does not establish physical Safari picker or download behavior.

@@ -8,6 +8,7 @@ var game
 var h:Hud
 var atlas:Atlas
 var panel:="library"
+var receiver:JavaScriptObject
 var slots:={}
 var swatches:={}
 var tool:=0
@@ -92,6 +93,21 @@ func leave()->void:
 	game.preview_realm()
 	game.editor=null
 
+func receive_map(args:Array)->void:
+	if game.editor!=self or panel!="library": return
+	var candidate:=Atlas.new()
+	var error:String=args[1]
+	if not error: error=candidate.import_map(args[0],h.faction,h.opponent)
+	if error:
+		h.say(error)
+	else:
+		atlas=candidate
+		show_map()
+		game.fit_map()
+		h.say("%d × %d  •  %d connected starts  •  Unsaved"%[atlas.preview.map.extent,atlas.preview.map.extent,atlas.preview.sides().size()])
+		h.timeout=6.
+	game.redraw_needed=true
+
 func command(key:String)->void:
 	h.timeout=0.
 	if key.begins_with("brush"):
@@ -122,6 +138,15 @@ func command(key:String)->void:
 			else: h.say("Storage unavailable")
 		return
 	match key:
+		"import_map":
+			if not receiver: receiver=JavaScriptBridge.create_callback(receive_map)
+			JavaScriptBridge.get_interface("emberMaps").pick(Atlas.MAX_BYTES,receiver)
+		"export_map":
+			var error:=atlas.issue()
+			if error:
+				h.say(error)
+				return
+			JavaScriptBridge.download_buffer(JSON.stringify(atlas.document()).to_utf8_buffer(),"embervale-map.json","application/json")
 		"new_land","plain":
 			var layout:int=h.map_choice if h.map_choice<4 else game.fresh_seed%4
 			atlas=Atlas.new()
@@ -255,7 +280,10 @@ func dialog(w:float,height:float)->void:
 		h.button("discard",Rect2(x+width*.5+4,y+167,width*.5-20,48),"Discard")
 		return
 	h.frame(Rect2(x,y,width,312),Hud.STONE)
-	h.label("Cartographer’s Guild" if panel=="library" else "Save map",x+14,y+35,width-110,23,GOLD)
+	h.label("Cartographer’s Guild" if panel=="library" else "Save map",x+14,y+35,width-200 if OS.has_feature("web") else width-110,23,GOLD)
+	if OS.has_feature("web"):
+		var importing:=panel=="library"
+		h.button("import_map" if importing else "export_map",Rect2(x+width-177,y+13,82,44),"Import" if importing else "Export")
 	h.button("back",Rect2(x+width-88,y+13,73,44),"Back")
 	if panel=="library":
 		var layout:=h.map_choice if h.map_choice<4 else int(game.fresh_seed)%4
