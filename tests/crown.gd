@@ -186,6 +186,7 @@ func siege()->void:
 	u.pos=Vector2(s.rival.home+Vector2i(2,0))
 	C.advance(s,s.sides())
 	check(not s.crown.unit and s.crown.pos==s.rival.home,"secured in Hall")
+	check(s.crown.captures=={1:1},"capture belongs to delivering seat")
 	s.spawn(s.rival.home+Vector2i(0,2),"Guard")
 	for i in 200: C.advance(s,s.sides())
 	check(s.crown.owner==1 and s.crown.raid==0,"defenders interrupt theft")

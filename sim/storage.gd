@@ -10,7 +10,7 @@ static func pack(s:RefCounted)->Dictionary:
 	return data
 
 static func save(s:Sim,slot:String)->bool:
-	var data:={"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"match_id":s.match_id,"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.heraldry: data.realms=s.sides().map(func(side:RefCounted)->int: return side.faction)
 	if s.third: data.third=pack(s.third)
@@ -27,7 +27,7 @@ static func digest(bytes:PackedByteArray)->PackedByteArray:
 	hash.update(bytes)
 	return hash.finish()
 
-static func commit(path:String,data:Dictionary)->bool:
+static func commit(path:String,data:Dictionary,validate:Callable=valid_match)->bool:
 	if OS.has_feature("web") and not OS.is_userfs_persistent(): return false
 	var temp:=path+".tmp"
 	var f:=FileAccess.open(temp,FileAccess.WRITE)
@@ -39,13 +39,13 @@ static func commit(path:String,data:Dictionary)->bool:
 	f.flush()
 	var ok:=f.get_error()==OK
 	f.close()
-	if not ok or read_record(temp).is_empty(): return false
+	if not ok or read_record(temp,validate).is_empty(): return false
 	# Never rotate a broken primary over the last usable generation.
-	if not read_record(path).is_empty():
+	if not read_record(path,validate).is_empty():
 		if DirAccess.rename_absolute(path,path+".bak")!=OK: return false
 	return DirAccess.rename_absolute(temp,path)==OK
 
-static func read_record(path:String)->Dictionary:
+static func read_record(path:String,validate:Callable=valid_match)->Dictionary:
 	var f:=FileAccess.open(path,FileAccess.READ)
 	if not f or f.get_length()<8: return {}
 	var header:=f.get_32()
@@ -57,22 +57,26 @@ static func read_record(path:String)->Dictionary:
 	elif header!=f.get_length()-4:
 		return {} # Legacy store_var length prefix.
 	var data:Variant=bytes_to_var(f.get_buffer(f.get_length()-f.get_position()))
-	if not data is Dictionary or data.get("version") not in [5,6,7,8,9,10]: return {}
-	if not data.get("seed") is int or not data.get("nodes") is Dictionary: return {}
-	if data.get("layout",0) not in range(Sim.Valley.LANDS.size()): return {}
-	if data.get("extent",60) not in Sim.Valley.SIZES: return {}
+	return data if data is Dictionary and validate.call(data) else {}
+
+static func valid_match(data:Dictionary)->bool:
+	if not data.get("match_id","") is String: return false
+	if data.get("version") not in [5,6,7,8,9,10]: return false
+	if not data.get("seed") is int or not data.get("nodes") is Dictionary: return false
+	if data.get("layout",0) not in range(Sim.Valley.LANDS.size()): return false
+	if data.get("extent",60) not in Sim.Valley.SIZES: return false
 	var more:Variant=data.get("extra",[])
-	if not more is Array or more.size()>2: return {}
-	if data.has("third") and not data.has("enemy"): return {}
-	if more and not data.has("third"): return {}
+	if not more is Array or more.size()>2: return false
+	if data.has("third") and not data.has("enemy"): return false
+	if more and not data.has("third"): return false
 	var records:Array=[data.get("player")]+more
 	for key in ["enemy","third"]:
 		if data.has(key): records.append(data[key])
 	for record in records:
-		if not record is Dictionary or not record.has_all(FIELDS) or not record.has_all(MAP_FIELDS): return {}
-		if not record.units is Dictionary or not record.levels is Dictionary or not record.bank is Array: return {}
-		if record.faction not in [0,1,2]: return {}
-	return data
+		if not record is Dictionary or not record.has_all(FIELDS) or not record.has_all(MAP_FIELDS): return false
+		if not record.units is Dictionary or not record.levels is Dictionary or not record.bank is Array: return false
+		if record.faction not in [0,1,2]: return false
+	return true
 
 static func exists(slot:String)->bool:
 	return FileAccess.file_exists("user://"+slot) or FileAccess.file_exists("user://"+slot+".bak")
@@ -135,6 +139,8 @@ static func load_slot(slot:String,status:Dictionary={})->Sim:
 	if data.is_empty(): return null
 	var more:Array=data.get("extra",[])
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
+	s.match_id=data.get("match_id","")
+	if not s.match_id: s.match_id="legacy-"+digest(var_to_bytes(data)).hex_encode()
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction,data.get("realms",[]))
 	if data.get("crown",{}): s.Crown.setup(s,data.crown)
 	for p in s.map.nodes: s.map.block(p,false)

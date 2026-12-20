@@ -297,7 +297,10 @@ func title_screen()->void:
 		button("sound",Rect2(left,y+123,w-36,48),"Audio")
 		button("slot",Rect2(left,y+179,cell,48),"Save slot %d"%game.get("slot"))
 		button("load",Rect2(right,y+179,cell,48),"Load game")
-		button("home_page",Rect2(left,y+246,w-36,48),"Back")
+		button("home_page",Rect2(left,y+246,cell,48),"Back")
+		button("career",Rect2(right,y+246,cell,48),"Local history","Name & crest",true)
+	elif home_page=="career":
+		history_panel(left,y,cell)
 	elif home_page=="learn":
 		label("A New Home",x,y+35,w,23,GOLD)
 		label("Build a Farm to start producing food.",x+14,y+82,w-28,16)
@@ -315,7 +318,7 @@ func title_screen()->void:
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
 		button("editor",Rect2(right,y+188,cell,46),"Map Editor")
-		button("settings",Rect2(left,y+242,cell,46),"Settings")
+		button("settings",Rect2(left,y+242,cell,46),"Settings","Local history")
 		button("watch",Rect2(right,y+242,cell,46),"Watch Siege")
 	if timeout>0:
 		frame(Rect2(x+12,y+10,w-24,48))
@@ -1004,6 +1007,7 @@ func dialog(s:Sim)->void:
 		label(("Your reign begins" if s.won else "A rival secured the Crown") if s.crown and s.crown.winner>=0 else ("All rival halls have fallen" if s.opponents.size()>=2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
 		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
 		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
+		if s.match_id and career.warning: label(career.warning,x,y+278*unit,w,14,GOLD)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
 		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"Return to editor" if game.get("testing") else "New match","",true)
 
@@ -1037,3 +1041,61 @@ func map_dialog(x:float,y:float,w:float,unit:float)->void:
 		zones["land"+str(i)]=r
 	button("reroll",Rect2(x+20,y+301*unit,cell-7,55*unit),"Reroll","Seed %d"%seed_id)
 	button("random_map",Rect2(x+20+cell,y+301*unit,cell-7,55*unit),"Random map","Pick for me",true)
+
+var career:=preload("res://ui/career.gd").new()
+var commander:=LineEdit.new()
+var crest:=0
+var history_index:=0
+
+func _init()->void:
+	add_child(commander)
+	commander.hide()
+	commander.max_length=16
+
+func career_command(key:String)->bool:
+	if key=="career":
+		home_page="career"
+		history_index=career.data.matches.size()-1
+		commander.text=career.data.name
+		crest=career.data.crest
+		commander.show()
+		timeout=0.
+	elif home_page=="career":
+		match key:
+			"crest": crest=(crest+1)%3
+			"older": history_index-=1
+			"newer": history_index+=1
+			"save_name":
+				career.identify(commander.text,crest)
+				commander.text=career.data.name
+				commander.release_focus()
+			"history_back":
+				commander.hide()
+				home_page="settings"
+			_: return true
+	else: return false
+	queue_redraw()
+	return true
+
+func history_panel(left:float,y:float,cell:float)->void:
+	var width:=cell*2+8
+	var stats:=career.totals()
+	label(career.warning if career.warning else "Local history • shared on this device",left,y+25,width,15,GOLD)
+	commander.position=Vector2(left,y+44)
+	commander.size=Vector2(width-134,44)
+	button("crest",Rect2(left+width-126,y+44,52,44),"")
+	icon(79,left+width-120,y+46,40,crest)
+	button("save_name",Rect2(left+width-66,y+44,66,44),"Save","",true)
+	label("Wins %d   •   Defeats %d"%[stats.Victory,stats.Defeat],left,y+109,width,17)
+	label("%d trained   •   %d Crowns captured"%[stats.trained,stats.crowns],left,y+132,width,15)
+	label("Favorite realm • "+stats.favorite,left,y+155,width,15,GOLD)
+	var matches:Dictionary=career.data.matches
+	if history_index>=0:
+		var row:Dictionary=matches[matches.keys()[history_index]]
+		label("%s • %s • %02d:%02d"%[row.result,row.route,row.ticks/1200,row.ticks/20%60],left,y+190,width,17,GOLD)
+		label("%s • %d trained • Crowns %d"%[Sim.Roster.REALMS[row.realm].name,row.trained,row.crowns],left,y+216,width,14)
+	else: label("Finish a battle to record your first reign.",left,y+200,width,15)
+	var third:=(width-12)/3
+	button("history_back",Rect2(left,y+246,third,48),"Back")
+	if history_index>0: button("older",Rect2(left+third+6,y+246,third,48),"Older")
+	if history_index+1<matches.size(): button("newer",Rect2(left+2*third+12,y+246,third,48),"Newer")

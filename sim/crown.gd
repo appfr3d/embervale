@@ -248,6 +248,8 @@ static func advance(root:RefCounted,teams:Array)->void:
 			c.pos=holder.cell(u)
 			if u.pos.distance_to(holder.home)<2.9:
 				c.pos=holder.home
+				c.captures=c.get("captures",{})
+				c.captures[holder.seat]=c.captures.get(holder.seat,0)+1
 				c.unit=0
 				holder.idle(u)
 				holder.refresh()

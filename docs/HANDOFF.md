@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- #5 R1 (#39) adds checked writes and one previous generation per manual slot and autosave. See #39 for publication evidence.
-- Next candidate is #4 B2. Recheck live dependencies, owner comments and any failed publication first.
-- #10 still needs human listening. Physical Safari, sustained performance and storage eviction on real devices remain unverified.
+- #4 B2 (#32) adds Settings → Local history. See #32 for the publication and reload checks.
+- Next candidate is #4 B3 (#33 and #34). Recheck #13, #32, owner comments and publication first.
+- #10 still needs human listening. Physical Safari, sustained performance, real eviction and simultaneous profile writes across tabs remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch

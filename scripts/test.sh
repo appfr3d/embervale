@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/validate.sh
 export PATH="$PWD/.tools:$PATH"
-for test in suite defenses gates conquest raid mobile production recovery realms frontier online crown demolition cartography mixer cues score strike spacing picking interface idle groups formation tactic mend recruits research warden thorn wind scouting stone lesson first_siege; do
+for test in suite defenses gates conquest raid mobile production career recovery realms frontier online crown demolition cartography mixer cues score strike spacing picking interface idle groups formation tactic mend recruits research warden thorn wind scouting stone lesson first_siege; do
   timeout 60 godot --headless -s "tests/$test.gd" 2>&1 | tee "build/$test.log"
   grep -q 'ALL PASSED' "build/$test.log"
   if grep -E 'ERROR:|SCRIPT ERROR' "build/$test.log"; then exit 1; fi
