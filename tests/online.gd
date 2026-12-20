@@ -60,7 +60,25 @@ func trio()->void:
 	for i in 750: mixed.tick()
 	check(mixed.teams[2].tactics.has("plan") and mixed.teams[2].earned[0]>0 and not mixed.local.tactics.has("plan"),"only NPC plans")
 
+func recovery()->void:
+	var config:=options(2,0)
+	config.realms=[2,2]
+	var host:=Online.new(config,0)
+	var returned:=Online.new(config,1)
+	var site:Vector2i=host.teams[1].home+Vector2i(0,3)
+	var order:Array=["build",host.teams[1].workers(),site.x,site.y,"Farm",0]
+	for game in [host,returned]:
+		for tick in 480:
+			if tick==100:
+				check(game.execute(1,order)=="Foundation placed","replay guest farm")
+			game.tick()
+	check(host.checksum()==returned.checksum(),"return to duplicate realm")
+	check(returned.local.bank[3]>0 and host.local.bank[3]==0,"seat income")
+	check(not returned.local.map.visible.has(host.local.home),"return keeps private sight")
+	check(returned.local.home!=host.local.home and returned.local.faction==host.local.faction,"same realm rivals")
+
 func _init()->void:
+	recovery()
 	duel()
 	trio()
 	if not errors: print("ALL PASSED")
