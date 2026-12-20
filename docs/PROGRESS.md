@@ -160,3 +160,9 @@ Skip the 1.8-second ceremony or let it finish. Timeline pages show five events e
 ## Portable maps (#38)
 
 The web editor exports six terrain fields and imports into a fresh, unsaved preview. The browser checks file size, encoding and JSON before the editor verifies the terrain, protected starts and paths. Existing slot confirmation and temporary-file replacement apply. See [map sharing](MAP_EDITOR.md). Chromium touch emulation does not establish physical Safari picker or download behavior.
+
+## Camera and Skirmish (#99, #101)
+
+At 844 × 390 and 390 × 844, start at 1× with fingers 100 px either side of center. Move the left finger 40 px right and the right finger 80 px right. The midpoint drifted 84 px. Lifting the left or right finger and panning 10 px produced another 280 or 40 px of error respectively. The camera now maps the previous midpoint to the current one and pans from the remaining contact. The interface test measures under 0.001 px error before display rounding and checks wheel anchoring through both limits. Verify on hardware in #41.
+
+Skirmish keeps Back, realm and match settings and one action per mode. Continue, Multiplayer and Map Editor stay on the opening menu. With an autosave, choose Skirmish → Settlement for free play. The editor check now selects rivals, returns to the opening menu and opens Map Editor there.

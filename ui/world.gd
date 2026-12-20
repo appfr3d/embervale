@@ -123,8 +123,8 @@ func inverse(p:Vector2)->Vector2:
 func tile(point:Vector2)->Vector2i:
 	return Vector2i(inverse((point-screen/2)/zoom+camera).round())
 
-func zoom_at(point:Vector2,amount:float)->void:
-	var anchor:=(point-screen/2)/zoom
+func zoom_at(point:Vector2,amount:float,previous:Vector2=point)->void:
+	var anchor:=(previous-screen/2)/zoom
 	zoom=clampf(zoom*amount,maxf(.06,map_scale()) if overview else 0.55,3.6)
 	camera+=anchor-(point-screen/2)/zoom
 

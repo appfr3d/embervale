@@ -30,7 +30,8 @@ with sync_playwright() as pw:
     tap(908,380,"setup")
     for i,x in enumerate([414,590,764]):
         tap(x,337,str(i))
-    tap(361,232,"saved")
+    tap(810,225,"back")
+    tap(826,325,"saved")
     tap(785,468,"picked")
     tap(658,700,"work")
     tap(395,484,"wall")
