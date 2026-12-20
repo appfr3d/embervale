@@ -75,6 +75,8 @@ Run `python3 scripts/frontier_web.py` against the local release or pass a deploy
 
 Serve the normal export and run `python3 scripts/rooms_web.py` for two browser profiles and one NPC. To exercise an open three-player lobby, use `python3 scripts/rooms_web.py http://127.0.0.1:3000/ three`. Both accept a deployed URL. The tests create transient PeerJS rooms with random names. Inspect build/room-*.png. Verify the password check, distinct player views, completed farms and matching frame hashes.
 
+For #37 use `scripts/verify.py release menu seat` for controlled host checks, including stale channels, build rejection and expiry. Run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ local recover` against the served export for locked-room backgrounding and refresh. The local option substitutes a same-origin BroadcastChannel for PeerJS and duplicates each guest order. Omit local to use real signaling and WebRTC. Chromium lifecycle freezing simulates backgrounding. Check real mobile calls, different networks and long matches separately.
+
 The managed Chromium profile blocks direct UDP. When necessary supply a working test relay as an RTCIceServer JSON object in the ROOM_TEST_TURN environment variable. This affects only the test browser’s routing. Use a local, authenticated TCP TURN server restricted to the test clients. Never commit relay secrets. Local verification used public PeerJS signaling and a loopback-only test relay. Actual mobile networks, default TURN availability, long sessions and Safari remain separate acceptance gates.
 
 ## Nightfall and the Crown

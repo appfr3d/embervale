@@ -166,6 +166,8 @@ Show how the match turned. A short timeline can mark the breach, the first beare
 
 A guest takes a call while the host keeps playing. Display the grace period, recover the original seat safely, then reconcile the state before accepting commands. A repeated order cannot spend the same resources twice. Verify that a returning guest keeps their own fog and cannot control another seat with the same realm. Explain what happens after a timeout or when the host leaves. Host migration has its own later decision.
 
+The return action uses the original browser tab. Keep a seat for 30 game seconds after its last acknowledgment. Use a per-seat challenge and replay the host’s accepted orders before enabling new ones. See [multiplayer](MULTIPLAYER.md) for storage, expiry and host departure.
+
 ### [38](https://github.com/appfr3d/embervale/issues/38) · Portable maps
 
 A map maker should be able to send a valley to a friend without sharing a save. Export the [versioned terrain format](MAP_EDITOR.md). On import, preview size, starts and connectivity before replacing a draft. Preserve the existing draft if validation or writing fails. Try a malformed file and a five-seat round trip.

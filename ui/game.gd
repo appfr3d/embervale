@@ -104,6 +104,7 @@ func network_step(delta:float)->void:
 	if sim.result!="": return
 	var host:=sim.seat==0
 	if not host:
+		rooms.progress(online.clock)
 		var batch:Array=JSON.parse_string(rooms.takeFrames())
 		frames.append_array(batch)
 	elapsed=minf(.5,elapsed+minf(delta,.25))
