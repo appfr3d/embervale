@@ -1,0 +1,66 @@
+<script>
+(() => {
+  // A previous Home Screen window can still be playing while this one
+  // downloads Godot. Share ownership across builds, before engine startup.
+  const key = "embervale.audioOwner";
+  const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  let context, owner = false, away = false, restore = false;
+
+  function pause() {
+    owner = false;
+    if (!context || context.state === "closed") return;
+    if (context.state === "running" || context.state === "interrupted") restore = true;
+    context.suspend().catch(() => {});
+  }
+
+  function claim() {
+    if (document.hidden || away) return;
+    if (!owner) {
+      owner = true;
+      // Private browsing can disable storage. Local lifecycle events still work.
+      try { localStorage.setItem(key, id); } catch {}
+    }
+    if (restore && context.state !== "closed") {
+      restore = false;
+      context.resume().catch(() => {});
+    }
+  }
+
+  // Godot creates one context and keeps it private. Capture that instance
+  // without changing the generated engine or creating another audio graph.
+  const NativeContext = window.AudioContext || window.webkitAudioContext;
+  if (!NativeContext) return;
+  window.AudioContext = class extends NativeContext {
+    constructor(...args) {
+      super(...args);
+      window.AudioContext = NativeContext;
+      context = this;
+      this.addEventListener("statechange", () => {
+        if (this.state === "running" && !owner) pause();
+      });
+      if (!owner) pause();
+    }
+  };
+
+  addEventListener("storage", event => {
+    // A delayed notification must not silence a window that just reclaimed audio.
+    if (event.key !== key || !event.newValue) return;
+    if (event.storageArea.getItem(key) !== id) pause();
+  });
+  addEventListener("pagehide", event => {
+    away = true;
+    pause();
+    if (!event.persisted && context && context.state !== "closed") context.close().catch(() => {});
+  });
+  addEventListener("pageshow", event => {
+    away = false;
+    if (event.persisted) claim();
+  });
+  document.addEventListener("visibilitychange", () => document.hidden ? pause() : claim());
+  addEventListener("blur", pause);
+  addEventListener("focus", claim);
+  addEventListener("pointerdown", claim, true);
+  addEventListener("keydown", claim, true);
+  claim();
+})();
+</script>

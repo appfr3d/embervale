@@ -6,6 +6,9 @@ scripts/validate.sh
 PATH="$PWD/.tools:$PATH" godot --headless --export-release Web build/web/index.html >build/export.log 2>&1 || { tail -50 build/export.log; exit 1; }
 if grep 'ERROR:' build/export.log; then exit 1; fi
 test -s build/web/index.wasm
+# Silence any previous session before the engine download begins.
+sed -i '/<script src="index\.js">/e cat web/audio.html' build/web/index.html
+grep -q "embervale.audioOwner" build/web/index.html
 # Native form fields keep Safari's keyboard and password handling available.
 # Matchmaking rejects stale client exports before accepting any commands.
 cp art/display.ttf web/peerjs.min.js web/PEERJS-LICENSE.txt build/web/

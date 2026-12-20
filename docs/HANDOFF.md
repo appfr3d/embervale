@@ -8,7 +8,7 @@
 
 - #4 B3 (#33, #34) adds four local banners, commander levels, a skippable ceremony and battle timeline. Check both issues for publication and browser evidence.
 - Next candidate is #4 B5 (#37, guest recovery). B4 was retired. Multiplayer stays free-for-all. Revisit cooperation only if players request it after release.
-- #10 needs human listening. Physical Safari, sustained performance and cross-network spectator UI remain unverified. Earlier records lack medal and timeline data.
+- #10 received positive listening feedback. Retest the Home Screen audio fix on iPad after quitting old copies once. Physical Safari performance, sustained performance and cross-network spectator UI remain unverified. Earlier records lack medal and timeline data.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch

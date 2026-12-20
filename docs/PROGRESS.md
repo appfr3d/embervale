@@ -43,14 +43,14 @@ The [browser lobby](MULTIPLAYER.md) supports named open and password-locked room
 Hall hits refresh a single four-second warning independently of income notifications. The public Crown countdown turns red during theft. Tap either warning to jump to the threatened location without selecting a new unit. Rings mark only the local Hall or the public Crown. Verified simultaneous timber delivery, repeated hits, save restoration and theft interruption in simulation. Touch Chromium verified the Hall camera jump at 844×390 and the layout at 390×844. Physical mobile and live network checks remain open.
 
 ## Audio controls
-Menu → Audio controls music, ambience, effects and voices. Settings migrate the prior Sound toggle. The session owns one mixer through restarts, with two music players for crossfades. Headless checks cover channels, interrupted fades and focus changes. Chromium verified a single running audio context after a gesture, touch mute, mouse drag and reload. Physical Safari audio and actual music assets still need testing.
+Menu → Audio controls music, ambience, effects and voices. Settings migrate the prior Sound toggle. The session owns one mixer through restarts, with two music players for crossfades. Headless checks cover channels, interrupted fades and focus changes. Chromium verified a single running audio context after a gesture, touch mute, mouse drag and reload. The web export now suspends Web Audio on focus loss, hiding or page-cache entry and closes it on page disposal. A new foreground launch signals older copies sharing local storage to yield audio before Godot loads. Retest on physical iPadOS after quitting pre-fix windows once.
 
 ## Sound effects
 Orders, deliveries, axe work, construction, archery, melee, rams and attack warnings have distinct synthesized cues. During the local Chromium raid check, the sampled peak was 0.154 at default levels and 0 after master mute. This is a short desktop browser sample, not a hardware loudness assessment.
 
 ## Dusk and adaptive ambience
 
-The menu, day, night, combat, Crown and final-minute arrangements share a melody. Victory and defeat resolve it differently. On Web the first interaction starts the mix. The uncompressed Web pack grew from 8,996,500 to 10,589,980 bytes (1.52 MiB). The mix runs one or two music streams plus three ambience streams. A desktop headless simulation of 12,000 score updates took 0.32 seconds including frame waits, excluding real-time device decoding costs. Offline peak was 0.235 for the two-cycle arrangement. Ear checks on physical devices remain open.
+The menu, day, night, combat, Crown and final-minute arrangements share a melody. Victory and defeat resolve it differently. On Web the first interaction starts the mix. The uncompressed Web pack grew from 8,996,500 to 10,589,980 bytes (1.52 MiB). The mix runs one or two music streams plus three ambience streams. A desktop headless simulation of 12,000 score updates took 0.32 seconds including frame waits, excluding real-time device decoding costs. Offline peak was 0.235 for the two-cycle arrangement. The owner approved the sound for now and reported overlapping music on iPad Home Screen relaunch. Chromium checks cover the browser lifecycle fix. The iPad relaunch still needs confirmation.
 
 ## Projectile feedback
 
