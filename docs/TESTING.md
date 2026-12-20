@@ -193,3 +193,11 @@ Run `scripts/verify.py release menu recovery`. The headless recovery suite damag
 Run `scripts/verify.py focus defenses gates interface online` for diagonal reversal, overlaps, blocked and enclosed work sites, costs, reload, gate travel, interrupted drags and guest orders. Run `scripts/verify.py release menu walls seat`. Inspect build/wall-*.png for a five-tile diagonal, red Hall overlap, Undo and Cancel. An eight-tile loop should retain its 56 timber price through pinch and rotation, leave 14 after Build and close around an empty center.
 
 With build/web served locally, run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ local wall`. Check the guest zigzag costs 35, finishes and matches the host frame stream. This uses in-memory channels. Repeat on separate networks for #42.
+
+## Reproduce a web opening (#46, #47)
+
+Open the in-match menu and choose **Report a bug**. Copy the text, then use the GitHub form. The build is the room protocol ID derived from the export and room script. Use the same build, add `?seed=73` to the game URL (replace 73 with the reported seed, 1–99999), then choose Skirmish. Match the map, size, realm (zero-based), seats and mode. The query only sets the initial seed. Copy orders and timing separately. A seed cannot reconstruct custom terrain, a save or remote players' actions.
+
+Run `scripts/verify.py release menu opening` locally or `scripts/verify.py browser opening` against an existing build/web. In a clean 390×844 touch profile the latter starts River Valley 60, seed 73, Settlement, verifies the copied zero-food report, places a farm at (250,520), accelerates time and checks farm completion and harvest. Continue after reload must recover a productive farm and at least one autosave interval. Inspect build/opening-*.png and build/verify-browser-opening.log. This is Chromium emulation.
+
+Negative control in a disposable checkout after export: replace build/web/index.html with a blank canvas and rerun the browser command. Expect nonzero exit and opening-failure.png. In CI the browser step precedes artifact upload and deploy requires the build job to succeed.

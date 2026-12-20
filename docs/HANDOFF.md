@@ -6,8 +6,8 @@
 
 ## Current checkpoint
 
-- #5 P2 (#100) adds connected wall plans, Undo, one confirmation and synchronized room construction. See #100 for checks and publication.
-- Next candidate is #5 R2 (#46 and #47 after #29). Recheck blockers and owner comments. Review #4 completion separately.
+- #5 R2 (#46, #47) adds the web bug report, seeded reproduction and a Chromium farm and resume gate before Pages upload. See both issues for publication evidence.
+- Next candidate is #5 R3 (#40 after #14, #11 and #12). Recheck blockers and owner comments. Review #4 completion separately.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 

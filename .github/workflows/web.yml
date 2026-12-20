@@ -10,6 +10,20 @@ jobs:
       - run: scripts/setup.sh
       - run: scripts/test.sh
       - run: scripts/web.sh
+      - run: |
+          python3 -m pip install playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - run: scripts/verify.py browser opening
+        env:
+          PLAYWRIGHT_BUNDLED: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: opening-diagnostics
+          path: |
+            build/verify-browser-opening.log
+            build/opening-*.png
+            build/export.log
       - uses: actions/upload-artifact@v4
         with:
           name: embervale

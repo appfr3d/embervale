@@ -407,6 +407,8 @@
     catch{note.textContent=url;note.style.userSelect="all"}
   };
   window.EmberRooms={
+    seed(){const s=new URLSearchParams(location.search).get("seed");return /^[1-9][0-9]{0,4}$/.test(s)?Number(s):0},
+    report:data=>window.showBugReport(protocol,JSON.parse(data)),
     open,stop,
     invited:()=>!!invite()||!!ticket,visible:()=>dialog.open,
     takeStart(){const text=ready;ready="";return text},

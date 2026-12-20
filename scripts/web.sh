@@ -14,5 +14,5 @@ grep -q "embervale.audioOwner" build/web/index.html
 cp art/display.ttf web/peerjs.min.js web/PEERJS-LICENSE.txt build/web/
 version=$(sha256sum build/web/index.pck web/rooms.js | sha256sum | cut -c1-20)
 sed "s/EV-BUILD/EV-$version/" web/rooms.js >build/web/rooms.js
-sed -i -e '/<\/body>/e cat web/maps.html web/rooms.html' build/web/index.html
+sed -i -e '/<\/body>/e cat web/maps.html web/report.html web/rooms.html' build/web/index.html
 sed -i "s/rooms.js\"/rooms.js?v=$version\"/" build/web/index.html

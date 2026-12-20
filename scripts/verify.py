@@ -37,7 +37,7 @@ def main():
     os.chdir(Path(__file__).resolve().parents[1])
     os.environ["PATH"] = str(Path(".tools").resolve()) + os.pathsep + os.environ["PATH"]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["focus", "release"])
+    parser.add_argument("mode", choices=["focus", "release", "browser"])
     parser.add_argument("names", nargs="*", help="test names for focus, browser names for release (default menu)")
     args = parser.parse_args()
     focus = args.mode == "focus"
@@ -55,8 +55,9 @@ def main():
             run("test-" + name, "godot", "--headless", "-s", f"tests/{name}.gd", suite=True)
         return
 
-    run("regression", "scripts/test.sh")
-    run("export", "scripts/web.sh")
+    if args.mode == "release":
+        run("regression", "scripts/test.sh")
+        run("export", "scripts/web.sh")
     handler = partial(QuietHandler, directory="build/web")
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()

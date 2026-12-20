@@ -832,7 +832,10 @@ func _draw()->void:
 		if mixing:
 			mix_panel(x,y,side)
 			return
-		label("E M B E R V A L E",x,y+32,side,25,GOLD)
+		if OS.has_feature("web"):
+			button("report",Rect2(x+15,y+7,side-30,40),"Report a bug")
+		else:
+			label("E M B E R V A L E",x,y+32,side,25,GOLD)
 		if not OS.has_feature("web") or game.get("testing") or game.get("online"): label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
 		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
