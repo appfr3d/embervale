@@ -14,9 +14,9 @@ These are design proposals. Examples illustrate a first experiment. Costs, timin
 | --- | --- | --- |
 | [0.8](#08-game-feel) | Hear danger and act on it quickly | 7–17 |
 | [0.9](#09-strategy) | Choose a realm and a way to win | 18–28 |
-| [0.95](#095-beta) | Learn the game, return to it and play with friends | 29–38 |
+| [0.95](#095-beta) | Learn the game, return to it and play with friends | 29–34, 37–38 |
 | [1.0](#10-web-release) | Finish and resume matches on supported hardware | 39–49 |
-| [Later](#future-expansions) | Explore independent ideas after web launch | 50–59 |
+| [Later](#future-expansions) | Explore independent ideas after web launch | 50–55, 57–59 |
 
 ## 0.8 Game feel
 
@@ -136,7 +136,7 @@ Test a costly late upgrade on a timber perimeter with a corner and working gate.
 
 ## 0.95 Beta
 
-[Tracker #4](https://github.com/appfr3d/embervale/issues/4) · Follow a new player from the first menu to the end of a match and the next day's return. Then repeat the experience with a friend.
+[Tracker #4](https://github.com/appfr3d/embervale/issues/4) · Follow a new player from the first menu to the end of a match and the next day's return. Then face a friend in a free-for-all. Every human and NPC is an independent rival. Keep each seat’s orders, vision and victory separate even when realms match. Reconsider cooperative play only if players ask for it after launch.
 
 ### [29](https://github.com/appfr3d/embervale/issues/29) · First screen
 
@@ -162,17 +162,9 @@ At the first recorded finish per match, award First Harvest for any Farm food pr
 
 Show how the match turned. A short timeline can mark the breach, the first bearer, a theft and the decisive hold. If a Hall fell before the clock ran out, state which objective ended the match. Let players skip the ceremony, inspect the revealed map, start again or return to their editor draft.
 
-### [35](https://github.com/appfr3d/embervale/issues/35) · Alliances
-
-Treat seat, realm and team as independent choices. Two Slate players can be opponents. Rowan and Saffron can share sight. Work through gate access, friendly targeting, allies at a doorway and the loss of the Hall holding the Crown. Write down who wins in each case before exposing the rules to hosts.
-
-### [36](https://github.com/appfr3d/embervale/issues/36) · Friends versus rivals
-
-Let two friends join the same side against bots, or choose opposing sides in a 2v2. Show each seat's allegiance before launch. An eliminated ally should understand whether the team can still win. Test a duplicate-realm room and compare every client's results.
-
 ### [37](https://github.com/appfr3d/embervale/issues/37) · A guest returns
 
-A guest takes a call while the host keeps playing. Display the grace period, recover the original seat safely, then reconcile the state before accepting commands. A repeated order cannot spend the same resources twice. Explain what happens after a timeout or when the host leaves. Host migration has its own later decision.
+A guest takes a call while the host keeps playing. Display the grace period, recover the original seat safely, then reconcile the state before accepting commands. A repeated order cannot spend the same resources twice. Verify that a returning guest keeps their own fog and cannot control another seat with the same realm. Explain what happens after a timeout or when the host leaves. Host migration has its own later decision.
 
 ### [38](https://github.com/appfr3d/embervale/issues/38) · Portable maps
 
@@ -196,7 +188,7 @@ Test a long siege for 30–60 minutes on physical iPhone, iPad and Android hardw
 
 ### [42](https://github.com/appfr3d/embervale/issues/42) · Live rooms
 
-Try two real networks, a locked invite, repeated factions, a guest interruption and a full five-minute hold. Compare outcomes across devices after a 2v2 and a five-seat match. Record reachability failures and how the room ended. Remove names, invite data and addresses from reports. See the [current trust model](MULTIPLAYER.md).
+Play a duel and a five-player free-for-all across real networks. Cover open rooms, locked invitations, duplicate realms, a guest interruption and a full five-minute Crown hold. Also test a mixed room with independent NPC rivals. Compare seat assignments and settings before play, then elimination, spectator behavior and final results across clients. Record reachability failures and how the room ended. Remove names, invite data and addresses from reports. See the [current trust model](MULTIPLAYER.md).
 
 ### [43](https://github.com/appfr3d/embervale/issues/43) · Balance
 
@@ -255,10 +247,6 @@ Try a neutral ruin beside a ford, then test a bridge that can be destroyed. Ask 
 ### [55](https://github.com/appfr3d/embervale/issues/55) · Custom matches
 
 Test a local map with Crown, then a private room. Agree on the exact validated terrain before play and reject mismatched revisions. Verify protected starts, a clear Bastion site and safe access for every seat. Leave the original draft untouched.
-
-### [56](https://github.com/appfr3d/embervale/issues/56) · Team communication
-
-Try defend, attack and help pings before adding a keyboard. Check who hears and sees them after elimination. Include rate limits and mute controls. Pings and any optional chat must preserve opposing teams' fog.
 
 ### [57](https://github.com/appfr3d/embervale/issues/57) · Network choices
 

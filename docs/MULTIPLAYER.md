@@ -1,5 +1,7 @@
 # Embervale multiplayer beta
 
+Every seat competes for its own victory. Friends can pick the same realm and still face each other with separate armies and private sight. NPCs compete independently too.
+
 ## Play with friends
 Use the [web game](https://appfr3d.github.io/embervale/). Each player needs a separate browser window in the foreground and a network that supports WebRTC. If a stale game is open, refresh before joining.
 
