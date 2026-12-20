@@ -22,7 +22,11 @@ var font:=ThemeDB.fallback_font
 var toast:=""
 var timeout:=0.
 var menu:=false
-var setup:=false
+var can_continue:=false
+var setup:=false:
+	set(value):
+		setup=value
+		if value: can_continue=career.Store.resumable("auto",career.data.matches)
 var home_page:=""
 var palette:=false
 var demolition:=""
@@ -284,6 +288,10 @@ func title_screen()->void:
 	var w:=minf(size.x-24,352.)
 	var x:=roundf(size.x*(.5 if portrait else .70)-w*.5)
 	var y:=roundf(clampf(size.y*(.66 if portrait else .5)-157,8,size.y-322))
+	# Keep the entire edit row above a mobile keyboard, even when the
+	# browser leaves the canvas at its original height. Avoid moving on tap.
+	if home_page=="career" and not rewards:
+		y=minf(y,maxf(8.,roundf(size.y*.2)-88.))
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.035,.06,.18))
 	frame(Rect2(x,y,w,314),Color("211d1c"))
 	frame(Rect2(x+6,y+6,w-12,302),Color("302620"))
@@ -320,7 +328,7 @@ func title_screen()->void:
 	else:
 		icon(79,left,y+14,54,faction)
 		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
-		var saved:=preload("res://sim/storage.gd").exists("auto")
+		var saved:=can_continue
 		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Two guided lessons",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
@@ -1093,6 +1101,7 @@ func _init()->void:
 	add_child(commander)
 	commander.hide()
 	commander.max_length=16
+	commander.text_submitted.connect(func(_text:String)->void: career_command("save_name"))
 
 func career_command(key:String)->bool:
 	if key=="career":

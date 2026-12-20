@@ -50,11 +50,23 @@
 #rooms label{font-size:13px}
 #rooms h1{font-size:17px}
 }
+#rooms input{background:#181515;border:2px solid #966235;box-shadow:inset 0 3px 0 #0d0908,inset 0 0 0 2px #39271c}
+#rooms input:focus{border-color:#ffda8c}
+#rooms button{border-color:#e4ae59;box-shadow:0 0 0 1px #181319,inset 0 0 0 2px #452b1b,inset 0 5px #ffffff24,inset 0 -6px #160e0a66}
+#rooms .choice{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 7px;font-size:14px}
+#rooms .choice:after{content:"›";color:#ffda8c;font:bold 20px Georgia}
+#rooms .choice span{flex:1}
+#rooms .choice img{width:26px;height:26px}
+#rooms .choice:disabled:after{visibility:hidden}
+#rooms button:active:enabled{transform:translateY(1px)}
+#rooms #seed{appearance:textfield}
+#rooms #seed::-webkit-inner-spin-button{display:none}
+@media(max-width:660px){#rooms .fields,#rooms #hostFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <button id="recovery" hidden style="position:fixed;top:13%;left:50%;transform:translateX(-50%);z-index:20;background:#221e20;color:#ffeaca;border:2px solid #efbd6d;padding:10px;font:16px system-ui"></button>
 <dialog id="rooms" aria-labelledby="roomTitle">
 <header><h1 id="roomTitle">Multiplayer</h1><button id="roomBack">Back</button></header>
-<form id="lobbyForm" autocomplete="off">
+<form id="lobbyForm" novalidate autocomplete="off">
 <nav><button id="createRoom" type="button">Host</button><button id="joinRoom" type="button">Join</button></nav>
 <p id="roomPrivacy" style="font:14px/1.35 system-ui;margin:8px 0">Saves stay in this browser. PeerJS handles signaling. WebRTC can reveal your IP address to peers. The host controls orders and can inspect hidden state. Play with people you trust.</p>
 <div class="fields">

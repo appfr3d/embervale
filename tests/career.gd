@@ -26,11 +26,17 @@ func _init()->void:
 	s.match_id="two"
 	s.note("Stole Crown",0)
 	assert(Store.save(s,"test_history_match"))
+	assert(Store.resumable("test_history_match",book.data.matches))
 	for i in 2:
 		var restored:=Store.load_slot("test_history_match")
 		restored.result="Defeat"
 		book.finish(restored)
 	assert(Career.new(PATH).totals().Defeat==1 and book.honors()==3)
+	assert(not Store.resumable("test_history_match",book.data.matches))
+	s.result="Victory"
+	assert(Store.save(s,"test_history_match"))
+	assert(not Store.resumable("test_history_match",{}))
+	s.result=""
 	var battle:=Store.Sim.new(73,100,0,4)
 	battle.start_war(0,0,[0,0,0,0,0])
 	for side in battle.sides(): side.tactics.difficulty=4

@@ -119,8 +119,8 @@
     byId("realm").value=prefs.realm;
     byId("mapType").value=prefs.map;
     byId("extent").value=prefs.size;
-    limits();
     byId("difficulty").value=prefs.difficulty;
+    limits();
     byId("seed").value=prefs.seed;
     if(invite()){
       hosting=false;roomField.value=clean(invite()).slice(0,32);
@@ -325,7 +325,15 @@
     mode(false);roomField.value=ticket.room;returning=ticket;
     connect();
   };
-  form.addEventListener("submit",e=>{e.preventDefault();connect()});
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(hosting&&!byId("seed").validity.valid){
+      note.textContent="Choose a whole seed from 1 to 99999.";
+      byId("seed").focus();
+      return;
+    }
+    connect();
+  });
   async function connect(){
     if(peer||byId("submitRoom").disabled)return;
     const name=clean(player.value);
@@ -373,6 +381,42 @@
       peer.on("disconnected",()=>{if(epoch===generation&&!running)error("Room service disconnected. Try again.")});
     }catch{if(epoch===generation)error("Use HTTPS and a WebRTC-enabled browser.")}
   }
+  // Keep a single source for allowed values, including seat and map limits.
+  const choices=Array.from(form.querySelectorAll("select"),select=>{
+    const label=select.parentElement;
+    const name=label.firstChild.textContent.trim();
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="choice";
+    button.id=select.id+"Choice";
+    const value=document.createElement("span");
+    const crest=new Image();
+    crest.alt="";
+    if(select.id==="realm")button.append(crest);
+    button.append(value);
+    select.hidden=true;
+    form.append(select);
+    label.append(button);
+    function cycle(step){
+      const options=Array.from(select.options).filter(o=>!o.disabled);
+      const index=options.indexOf(select.selectedOptions[0]);
+      select.value=options[(index+step+options.length)%options.length].value;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    button.onclick=()=>cycle(1);
+    button.onkeydown=e=>{
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+        e.preventDefault();
+        cycle(e.key==="ArrowLeft"?-1:1);
+      }
+    };
+    return ()=>{
+      value.textContent=select.selectedOptions[0].text;
+      button.disabled=select.disabled;
+      button.setAttribute("aria-label",name+", "+value.textContent);
+      if(select.id==="realm")crest.src="crest"+select.value+".png";
+    };
+  });
   function limits(){
     const max=5-num("humans");
     const bots=byId("bots");
@@ -383,8 +427,9 @@
     const large=num("humans")+num("bots")>3;
     if(large&&num("extent")===60)byId("extent").value="80";
     byId("extent").options[0].disabled=large;
+    choices.forEach(refresh=>refresh());
   }
-  byId("hostFields").addEventListener("change",limits);
+  form.addEventListener("change",limits);
   byId("roll").onclick=()=>byId("seed").value=1+Math.floor(Math.random()*99999);
   byId("createRoom").onclick=()=>{hosting=true;reset()};
   byId("joinRoom").onclick=()=>{hosting=false;reset()};

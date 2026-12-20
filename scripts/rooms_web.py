@@ -8,6 +8,13 @@ password=secrets.token_hex(12)
 errors=[]
 three="three" in sys.argv[2:]
 local="local" in sys.argv[2:]
+def choose(page,field,target):
+    for _ in range(5):
+        if page.input_value(field)==target:
+            return
+        page.tap(field+"Choice")
+    assert page.input_value(field)==target
+
 def player(key,link):
     page=context.new_page() if local else b.new_page(**mobile)
     if local:
@@ -65,10 +72,10 @@ def five(host):
         if i: p.tap("#joinRoom")
         p.fill("#commander",["Alder","Fir","Elm","Pine","Ash"][i])
         p.fill("#roomName",room)
-        p.select_option("#realm","1")
+        choose(p,"#realm","1")
         if not i:
-            p.select_option("#humans","5")
-            assert p.is_disabled("#bots") and p.input_value("#extent")=="80"
+            choose(p,"#humans","5")
+            assert p.is_disabled("#botsChoice") and p.input_value("#extent")=="80"
             p.fill("#seed","117")
             shot(p,"five-options")
         p.tap("#submitRoom")
@@ -108,13 +115,13 @@ with sync_playwright() as pw:
         h.fill("#commander","Alder")
         h.fill("#roomName",room)
         if three:
-            h.select_option("#humans","3")
-            assert not h.is_disabled("#bots")
+            choose(h,"#humans","3")
+            assert not h.is_disabled("#botsChoice")
         else:
             h.fill("#roomKey",password)
-            h.select_option("#bots","1")
-        if "crown" in sys.argv[2:]: h.select_option("#victory","crown")
-        h.select_option("#mapType","2")
+            choose(h,"#bots","1")
+        if "crown" in sys.argv[2:]: choose(h,"#victory","crown")
+        choose(h,"#mapType","2")
         h.fill("#seed","117")
         h.tap("#submitRoom")
         h.wait_for_selector("#waiting")
