@@ -900,7 +900,7 @@ func command(key:String)->void:
 			var state:=Storage.load_slot(source,status)
 			if state:
 				reset(state)
-				if OS.has_feature("web") and key=="auto":
+				if key=="auto" and OS.has_feature("web") and JavaScriptBridge.eval("!!window.EmberProfiler"):
 					var sink:=JavaScriptBridge.get_interface("EmberProfiler")
 					if sink: profiler=WebProfile.new(sink,reduced_effects,battery_saver)
 				if status.recovered: hud.say("Backup loaded. Recent progress lost.")
