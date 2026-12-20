@@ -6,8 +6,8 @@
 
 ## Current checkpoint
 
-- #5 R4 (#43) and #3 T1 compare 20 seat assignments and modes. See docs/BALANCE.md for the two reproducible Conquest timeouts and Rowan results. No stat changes.
-- Next is #5 R5 (#45 and #48 after #34 and #10). Keep review assets private. Review #4 completion separately.
+- #5 R5 (#45 and #48) adds Credits & data, lobby disclosures and export checks. The Crown review set stays private. Recreate it from docs/CINEMA.md. See docs/BALANCE.md for the two R4 timeouts.
+- Next is #5 R6 (#41 and #42) with physical devices and real players. Check evidence and dependencies, then R7 (#44) if newcomers are available. Keep R8 blocked until its gates pass. Review #4 completion separately.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 

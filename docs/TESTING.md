@@ -240,3 +240,7 @@ This software-rendered machine did not sustain 20 Hz. The redraw cap applies onl
 ## Paired AI trials (#43)
 
 See [the scenario matrix and replay instructions](BALANCE.md). The long comparisons use room starts. The standard suite runs tests/regroup.gd with an ordinary solo rival and tests/formation.gd with host/guest movement through a one-cell gate.
+
+## Shipped notices and release footage
+
+Run `scripts/verify.py release credits menu opening`. Export fails on an unreviewed import, changed browser dependency, incomplete notice or missing link. The credits check follows the four links from Settings and checks Host and Join before connection. Verify readability in build/credits.png and both build/privacy-*.png. Check the private captures and terminal checksum against [the Crown shot list](CINEMA.md#crown-match-for-review-48). Keep all renders outside build/web.
