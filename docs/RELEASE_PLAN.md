@@ -156,7 +156,7 @@ A player sharing a device should know where their local name, crest and history 
 
 ### [33](https://github.com/appfr3d/embervale/issues/33) · Achievements
 
-Use First Harvest to recognize a working economy and Crown Thief to teach an alternative to a full siege. The Last Stand can celebrate victory with under 10% Hall health. Against All Odds can recognize beating four Expert rivals. Record the trigger precisely. Cosmetic rewards and commander levels should leave the strength and seat markings of each army intact.
+At the first recorded finish per match, award First Harvest for any Farm food produced and Crown Thief for completing a doorstep theft, even on defeat. The Last Stand requires victory with positive Hall health strictly below 10% of its current maximum. Against All Odds requires victory against four Expert bots. Each distinct honor unlocks a local banner and adds one level, from 1 to 5. Keep these in Local history so army markings stay seat-specific.
 
 ### [34](https://github.com/appfr3d/embervale/issues/34) · Coronation and defeat
 

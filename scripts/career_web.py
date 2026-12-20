@@ -22,8 +22,16 @@ with sync_playwright() as pw:
     for i in range(2):
         start()
         tap(590,137)
+        if i==0:
+            page.screenshot(path="build/history-ceremony.png")
+            tap(422,324)
         page.wait_for_timeout(2500)
         page.screenshot(path=f"build/history-result{i}.png")
+        tap(422,258)
+        page.screenshot(path=f"build/history-timeline{i}.png")
+        tap(284,334)
+        page.screenshot(path="build/history-map.png")
+        tap(314,26)
     def history():
         start()
         tap(510,304)
@@ -50,6 +58,9 @@ with sync_playwright() as pw:
     })""",polling=500,timeout=20000)
     history()
     page.screenshot(path="build/history.png")
+    tap(668,190)
+    page.screenshot(path="build/history-rewards.png")
+    tap(570,308)
     page.set_viewport_size({"width":390,"height":844})
     page.wait_for_timeout(900)
     page.screenshot(path="build/history-portrait.png")

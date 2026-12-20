@@ -12,6 +12,7 @@ static func valid(d:Dictionary)->bool:
 	for row in d.matches.values():
 		if not row is Dictionary or row.get("realm") not in [0,1,2]: return false
 		if row.get("result") not in ["Victory","Defeat"] or row.get("route") not in ["Crown","Conquest"]: return false
+		if not row.get("medals",0) is int or row.get("medals",0) not in range(16): return false
 		for key in ["ticks","trained","crowns"]:
 			if not row.get(key) is int or row[key]<0: return false
 	return true
@@ -46,7 +47,7 @@ func finish(s:Sim)->void:
 	if not s.result or not s.match_id or data.matches.has(s.match_id): return
 	var next:=data.duplicate()
 	next.matches=data.matches.duplicate()
-	next.matches[s.match_id]={"realm":s.faction,"result":s.result,"ticks":s.ticks,
+	next.matches[s.match_id]={"medals":medals(s),"realm":s.faction,"result":s.result,"ticks":s.battle_ticks(),
 		"route":"Crown" if s.crown.get("winner",-1)>=0 else "Conquest",
 		"trained":s.trained,"crowns":s.crown.get("captures",{}).get(s.seat,0)}
 	write(next)
@@ -64,3 +65,28 @@ func totals()->Dictionary:
 			most=counts[row.realm]
 			stats.favorite=Sim.Roster.REALMS[row.realm].name
 	return stats
+
+const HONORS:=[
+	["First Harvest","Produce food on a Farm","Wheat"],
+	["Crown Thief","Steal a Crown from a Hall","Raven"],
+	["The Last Stand","Win below 10% Hall health","Oak"],
+	["Against All Odds","Beat four Expert bots","Lion"]]
+
+static func medals(s:Sim)->int:
+	var mask:=1 if s.earned[3]>0 else 0
+	for entry in s.milestones:
+		if entry[1]==s.seat and entry[2]=="Stole Crown": mask|=2
+	if s.result=="Victory":
+		var hp:int=s.health[s.home]
+		if hp>0 and hp*10<s.hall_hp(): mask|=4
+		var experts:=0
+		for side in s.sides():
+			if side!=s and side.seat>=s.human_seats and side.tactics.get("difficulty",0)==4:
+				experts+=1
+		if experts>=4: mask|=8
+	return mask
+
+func honors()->int:
+	var mask:=0
+	for row in data.matches.values(): mask|=row.get("medals",0)
+	return mask

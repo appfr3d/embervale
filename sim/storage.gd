@@ -10,7 +10,7 @@ static func pack(s:RefCounted)->Dictionary:
 	return data
 
 static func save(s:Sim,slot:String)->bool:
-	var data:={"match_id":s.match_id,"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
+	var data:={"milestones":s.milestones,"match_id":s.match_id,"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.heraldry: data.realms=s.sides().map(func(side:RefCounted)->int: return side.faction)
 	if s.third: data.third=pack(s.third)
@@ -60,6 +60,11 @@ static func read_record(path:String,validate:Callable=valid_match)->Dictionary:
 	return data if data is Dictionary and validate.call(data) else {}
 
 static func valid_match(data:Dictionary)->bool:
+	if not data.get("milestones",[]) is Array: return false
+	for entry in data.get("milestones",[]):
+		if not entry is Array or entry.size()!=4 or not entry[2] is String: return false
+		for i in [0,1,3]:
+			if not entry[i] is int: return false
 	if not data.get("match_id","") is String: return false
 	if data.get("version") not in [5,6,7,8,9,10]: return false
 	if not data.get("seed") is int or not data.get("nodes") is Dictionary: return false
@@ -139,6 +144,7 @@ static func load_slot(slot:String,status:Dictionary={})->Sim:
 	if data.is_empty(): return null
 	var more:Array=data.get("extra",[])
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
+	s.milestones=data.get("milestones",[])
 	s.match_id=data.get("match_id","")
 	if not s.match_id: s.match_id="legacy-"+digest(var_to_bytes(data)).hex_encode()
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction,data.get("realms",[]))

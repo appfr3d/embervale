@@ -141,6 +141,12 @@ var memory:={}
 var kills:=0
 var losses:=0
 var match_id:=""
+# Shared public milestones, displayed only at match end.
+var milestones:Array=[]
+
+func note(action:String,actor:int=-1,held:int=0)->void:
+	milestones.append([ticks,actor,action,held])
+
 var trained:=0
 var guided:=false
 var razed:=0
@@ -169,6 +175,7 @@ func start_war(which:int,foe:int,choices:Array=[])->void:
 		side.heraldry=count>2 or not choices.is_empty()
 		if side.heraldry: side.side_color=Color(Roster.LIVERY[side.seat])
 		side.wolves=wolves
+		side.milestones=milestones
 		side.cap=5
 		side.bank=[70,0,0,0]
 		side.health={side.home:side.hall_hp()}
@@ -652,6 +659,10 @@ func gather(u:Dictionary)->void:
 		u.returning=true
 		plan(u)
 
+func battle_ticks()->int:
+	# An eliminated guest stops running its economy while watching.
+	return opponent(0).ticks if human_seats and seat else ticks
+
 func step()->void:
 	if result!="": return
 	if not rival:
@@ -674,6 +685,7 @@ func step()->void:
 		if side.health[side.home]<=0:
 			last_hall=side.home
 			side.eliminated=true
+			note("Hall fell",side.seat)
 			if (side!=self or human_seats) and teams.size()>2:
 				event=side.banner()+" has fallen"
 				for p in side.structures.keys():

@@ -37,6 +37,8 @@ var atlas_open:=false
 var crown_open:=false
 var thumbnails:={}
 
+var ceremony:=0.
+var timeline_page:=-1
 var inspect_result:=false
 const HEADING=preload("res://art/display.ttf")
 const STONE:=Color("211a1b")
@@ -494,7 +496,7 @@ func _draw()->void:
 		frame(small)
 		label(Sim.Night.stage(s.ticks)+" %d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+4,small.get_center().y,77,13,GOLD)
 		zones["time"]=small
-	var goal:="%d/6 stewards    •    %d/20 each"%( [mini(s.units.size(),6),mini(s.earned.min(),20)] )
+	var goal:="%d/6 stewards    •    %d/20 each"%[mini(s.units.size(),6),mini(s.earned.min(),20)]
 	if s.map.farms.is_empty(): goal="Tap Farm, then choose open ground"
 	elif s.cap==4: goal="Build a cottage for four more beds"
 	elif s.units.size()+s.queued<6 and s.bank[3]>=30: goal="Train at the hall   •   30 food"
@@ -899,6 +901,9 @@ func demolition_dialog(s:Sim,point:Vector2i)->void:
 	button("keep_building",Rect2(x+21,y+151,w*.5-25,48),"Cancel","",true)
 	button("confirm_demolition",Rect2(x+w*.5+4,y+151,w*.5-25,48),"Demolish")
 
+static func stamp(ticks:int)->String:
+	return "%02d:%02d"%[ticks/1200,ticks/20%60]
+
 func dialog(s:Sim)->void:
 	zones.clear()
 	var screen:=size
@@ -1002,12 +1007,40 @@ func dialog(s:Sim)->void:
 		label("Crown",throne.position.x,throne.get_center().y+10,sw,16,GOLD)
 		button("start",Rect2(x+34+2*sw,y+302*unit,sw,54*unit),"Conquest","Free-for-all" if foes>=2 else "Destroy their hall",true)
 	else:
-		icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-43*unit,y+18*unit,86*unit)
-		label(s.result,x,y+133*unit,w,34,GOLD)
-		label(("Your reign begins" if s.won else "A rival secured the Crown") if s.crown and s.crown.winner>=0 else ("All rival halls have fallen" if s.opponents.size()>=2 else "The rival hall has fallen") if s.won else "Your hall has fallen",x,y+174*unit,w,18)
-		label("%02d:%02d     •     %d trained     •     %d lost"%[s.ticks/1200,s.ticks/20%60,s.trained,s.losses],x+12,y+220*unit,w-24,16)
-		label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+253*unit,w-24,16)
-		if s.match_id and career.warning: label(career.warning,x,y+278*unit,w,14,GOLD)
+		var royal:bool=s.crown.get("winner",-1)>=0
+		var outcome:="Coronation" if royal else "Hall destruction"
+		var victor:="No surviving Hall"
+		for side in s.sides():
+			if side.won: victor="Seat %d • %s"%[side.seat+1,side.realm().name]
+		if royal: victor+=" • held 5:00"
+		elif s.crown.get("held",0)>0:
+			victor+=" • S%d hold %s"%[s.crown.owner+1,stamp(s.crown.held)]
+		if ceremony>0:
+			var span:=(112.-ceremony*24.)*unit
+			if royal and s.won:
+				draw_texture_rect(World.CROWN,Rect2(x+(w-span)/2,y+64*unit,span,span*.75),false)
+			else: icon(79 if s.won else World.ruin_id("Hall",s.faction),x+(w-span)/2,y+40*unit,span)
+			label(s.result,x,y+191*unit,w,36,GOLD)
+			label(outcome,x,y+235*unit,w,21)
+			button("skip",Rect2(x+w/2-74,y+291*unit,148,52*unit),"Skip")
+			return
+		label(s.result+" • "+outcome,x+15,y+38*unit,w-30,25,GOLD)
+		label(victor if s.won or royal or s.human_seats else "Your Hall fell",x+15,y+72*unit,w-30,17)
+		var next:="Timeline"
+		if timeline_page<0:
+			icon(79 if s.won else World.ruin_id("Hall",s.faction),x+w/2-33*unit,y+85*unit,66*unit)
+			label("%s     •     %d trained     •     %d lost"%[stamp(s.battle_ticks()),s.trained,s.losses],x+12,y+173*unit,w-24,16)
+			label("%d defeated     •     %d %s razed"%[s.kills,s.razed,"building" if s.razed==1 else "buildings"],x+12,y+201*unit,w-24,16)
+		else:
+			var start:=timeline_page*5
+			for i in range(start,mini(start+5,s.milestones.size())):
+				var row:Array=s.milestones[i]
+				var who:="Seat %d • "%[row[1]+1] if row[1]>=0 else ""
+				var duration:=" • "+stamp(row[3]) if row[3] else ""
+				label(stamp(row[0])+"    "+who+row[2]+duration,x+18,y+(104+27*(i-start))*unit,w-36,16)
+			next="More" if start+5<s.milestones.size() else "Totals"
+		if s.milestones: button("timeline",Rect2(x+w/2-82,y+228*unit,164,46*unit),next)
+		if s.match_id and career.warning: label(career.warning,x,y+287*unit,w,14,GOLD)
 		button("review",Rect2(x+20,y+301*unit,(w-48)/2.,54*unit),"View map")
 		button("again",Rect2(x+w/2+3,y+301*unit,(w-48)/2.,54*unit),"Return to editor" if game.get("testing") else "New match","",true)
 
@@ -1042,6 +1075,7 @@ func map_dialog(x:float,y:float,w:float,unit:float)->void:
 	button("reroll",Rect2(x+20,y+301*unit,cell-7,55*unit),"Reroll","Seed %d"%seed_id)
 	button("random_map",Rect2(x+20+cell,y+301*unit,cell-7,55*unit),"Random map","Pick for me",true)
 
+var rewards:=false
 var career:=preload("res://ui/career.gd").new()
 var commander:=LineEdit.new()
 var crest:=0
@@ -1055,6 +1089,7 @@ func _init()->void:
 func career_command(key:String)->bool:
 	if key=="career":
 		home_page="career"
+		rewards=false
 		history_index=career.data.matches.size()-1
 		commander.text=career.data.name
 		crest=career.data.crest
@@ -1062,6 +1097,9 @@ func career_command(key:String)->bool:
 		timeout=0.
 	elif home_page=="career":
 		match key:
+			"rewards":
+				rewards=not rewards
+				commander.visible=not rewards
 			"crest": crest=(crest+1)%3
 			"older": history_index-=1
 			"newer": history_index+=1
@@ -1079,6 +1117,23 @@ func career_command(key:String)->bool:
 
 func history_panel(left:float,y:float,cell:float)->void:
 	var width:=cell*2+8
+	var mask:=career.honors()
+	var count:=0
+	for i in 4:
+		if mask & (1<<i): count+=1
+	if rewards:
+		label("Level %d   •   %d/4 banners"%[count+1,count],left,y+25,width,21,GOLD)
+		for i in 4:
+			var prize:Array=career.HONORS[i]
+			var earned:bool=(mask & (1<<i))!=0
+			var top:=y+48+i*48
+			var tint:Color=[Color("997032"),Color("694578"),Color("36684c"),Color("923e38")][i] if earned else BUTTON
+			frame(Rect2(left,top,78,38),tint,GOLD if earned else MUTED)
+			label(prize[2] if earned else "Locked",left,top+19,78,15)
+			label(prize[0],left+86,top+9,width-86,16,GOLD)
+			label(prize[1],left+86,top+29,width-86,14)
+		button("rewards",Rect2(left,y+246,width,48),"Local history","Awarded after battle")
+		return
 	var stats:=career.totals()
 	label(career.warning if career.warning else "Local history • shared on this device",left,y+25,width,15,GOLD)
 	commander.position=Vector2(left,y+44)
@@ -1087,8 +1142,9 @@ func history_panel(left:float,y:float,cell:float)->void:
 	icon(79,left+width-120,y+46,40,crest)
 	button("save_name",Rect2(left+width-66,y+44,66,44),"Save","",true)
 	label("Wins %d   •   Defeats %d"%[stats.Victory,stats.Defeat],left,y+109,width,17)
-	label("%d trained   •   %d Crowns captured"%[stats.trained,stats.crowns],left,y+132,width,15)
-	label("Favorite realm • "+stats.favorite,left,y+155,width,15,GOLD)
+	label("%d trained • %d Crowns"%[stats.trained,stats.crowns],left,y+132,width*.6,15)
+	label("Favorite • "+stats.favorite,left,y+155,width*.6,15,GOLD)
+	button("rewards",Rect2(left+width*.62,y+130,width*.38,44),"Banners • Lv %d"%(count+1),"",true)
 	var matches:Dictionary=career.data.matches
 	if history_index>=0:
 		var row:Dictionary=matches[matches.keys()[history_index]]
