@@ -15,7 +15,7 @@ These are design proposals. Examples illustrate a first experiment. Costs, timin
 | [0.8](#08-game-feel) | Hear danger and act on it quickly | 7–17 |
 | [0.9](#09-strategy) | Choose a realm and a way to win | 18–28 |
 | [0.95](#095-beta) | Learn the game, return to it and play with friends | 29–34, 37–38 |
-| [1.0](#10-web-release) | Finish and resume matches on supported hardware | 39–49 |
+| [1.0](#10-web-release) | Finish and resume matches on supported hardware | 39–49, 99–101 |
 | [Later](#future-expansions) | Explore independent ideas after web launch | 50–55, 57–59 |
 
 ## 0.8 Game feel
@@ -173,6 +173,18 @@ A map maker should be able to send a valley to a friend without sharing a save. 
 ## 1.0 Web release
 
 [Tracker #5](https://github.com/appfr3d/embervale/issues/5) · Record the tested commit, scenario, expected and actual result, hardware and any limitations. Use the [testing guide](TESTING.md) for repeatable setups. Preserve failed examples so a fix can be verified against the same conditions.
+
+### [99](https://github.com/appfr3d/embervale/issues/99) · Stable zoom
+
+Pinch toward a worker, release one finger and pan. The map should follow the gesture without a jump or a stray order. Reproduce the reported problem first. Compare moving and stationary pinches with wheel zoom near the screen edges and limits. Share phone viewport checks with #101 in P1.
+
+### [101](https://github.com/appfr3d/embervale/issues/101) · Focused Skirmish setup
+
+Keep the opening menu intact. A player choosing Skirmish should see match choices, a clear way to start and a way back. Remove duplicate Multiplayer and Map Editor shortcuts. Check access to every mode, including free Settlement when Continue is available.
+
+### [100](https://github.com/appfr3d/embervale/issues/100) · Connected walls
+
+In P2, trace a wall around a bend in the river, turn back to an existing gate and close the enclosure in one plan. Show the whole route and cost before committing. Diagonal drags need connected steps. Verify movement through gates, blocked corners, construction access and identical results in a guest room.
 
 ### [39](https://github.com/appfr3d/embervale/issues/39) · Recoverable saves
 
