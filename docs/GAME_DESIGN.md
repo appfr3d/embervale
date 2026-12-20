@@ -10,7 +10,7 @@ A realm falls when its Hall reaches zero health. Losing your own Hall ends a sol
 ## Future expansion
 The [release plan](RELEASE_PLAN.md#09-strategy) expands the three realm concepts below into proposed playtests. Check the current rules and issue discussion before choosing balance values.
 
-Track allies separately. End when one alliance survives. Later rules can listen to the same elimination and scoring events for monument defence, territory, timed score, economy and survival.
+Every human and NPC commands an independent seat, even with duplicate realms. Win by holding the Crown for five minutes or destroying all rival Halls. Later rules can listen to the same elimination and scoring events for monument defence, territory, timed score, economy and survival.
 * Hearth starts with cottage, depot, farms, militia and stakes. Each worker carries one kind per journey. Cutting trips with specialized lumber and mining stores should repay construction on distant groves.
 * Hamlet adds market, archery and watch. Food spent advancing competes with replenishing losses.
 * Citadel unlocks stable, siege workshop, stone curtain walls, friendly gates and smith. Spears beat riders, riders close on bows, bows punish infantry and rams punish towers. A connected wall must divert routes. Price the whole drag before building.
@@ -19,7 +19,7 @@ Track allies separately. End when one alliance survives. Later rules can listen 
 * Rowan Kin use green gables. Fast timber and far-sighted Thornbows trade away armour and wall strength. Canopy paths accelerate travel near trees.
 * Saffron Host use ochre pavilions. Fast farm construction and Windriders favor raids. Remounts speed reinforcement. Poor quarrying makes sieges risky.
 
-Provide fast defaults plus per-slot civilization, colour, name, teams, AI difficulty and random options. Expose seed, scale, archetype, abundance, terrain, start goods, age, workers, cap, speed, fog and victory. Remember choices. Warn on costly matches.
+Provide fast defaults plus per-slot civilization, colour, name, AI difficulty and random options. Expose seed, scale, archetype, abundance, terrain, start goods, age, workers, cap, speed, fog and victory. Remember choices. Warn on costly matches.
 
 
 ## Food rule
