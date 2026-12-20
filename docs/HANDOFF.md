@@ -6,6 +6,7 @@
 
 ## Current checkpoint
 
+- Menu fixes combine finished-match filtering, Skirmish-style room choices and a raised Local history editor. Include name entry with the software keyboard in the next physical-device pass.
 - #5 R5 (#45 and #48) adds Credits & data, lobby disclosures and export checks. The Crown review set stays private. Recreate it from docs/CINEMA.md. See docs/BALANCE.md for the two R4 timeouts.
 - Next is #5 R6 (#41 and #42) with physical devices and real players. Check evidence and dependencies, then R7 (#44) if newcomers are available. Keep R8 blocked until its gates pass. Review #4 completion separately.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.

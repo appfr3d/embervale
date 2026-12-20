@@ -190,3 +190,9 @@ The [paired trials](BALANCE.md) finished 18 of 20 matches in 25 game minutes. Ke
 ### Credits and review footage (#45, #48)
 
 Settings → Credits & data links the exported notices. Host and Join explain local saves, signaling, IP exposure and host trust. See the [inventory](CREDITS.md) and [capture procedure](CINEMA.md#crown-match-for-review-48). The private 25-second review cut follows a real bot match through the first farm, Bastion breach, escort, theft, night defense and coronation. It is accelerated desktop footage with an original music mix. Five desktop and five simulated portrait stills accompany it. No media was published.
+
+### Home, multiplayer and Local history menus
+
+Home checks the validated autosave or its recovery copy against completed match IDs on entry. Manual loading stays available. Room choices cycle with a tap or arrow keys and reuse Skirmish crest cells 79, 1079 and 2079 from the existing project atlases. Local history keeps the name, crest and Save row near the top before keyboard focus.
+
+All 38 Godot suites and both cinema checks passed. The web export and touch-emulated Chromium checks covered completing a saved match, returning to Learn to Play, persisting a name change and reviewing portrait and landscape layouts. Verify the software keyboard on physical phones and Safari separately.

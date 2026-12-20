@@ -13,6 +13,7 @@ grep -q "embervale.audioOwner" build/web/index.html
 # Matchmaking rejects stale client exports before accepting any commands.
 cp art/display.ttf web/peerjs.min.js web/PEERJS-LICENSE.txt web/PEERJS-DEPS.txt docs/FONT_LICENSE.txt build/web/
 PATH="$PWD/.tools:$PATH" godot --headless -s scripts/notices.gd
+PATH="$PWD/.tools:$PATH" godot --headless -s scripts/room_crests.gd
 version=$(sha256sum build/web/index.pck web/rooms.js | sha256sum | cut -c1-20)
 sed "s/EV-BUILD/EV-$version/" web/rooms.js >build/web/rooms.js
 sed -i -e '/<\/body>/e cat web/maps.html web/report.html web/credits.html web/rooms.html' build/web/index.html

@@ -136,17 +136,28 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 		if s.levels.has(p) and s.kind_at(p)=="Gate": s.map.open_gate(p)
 	s.refresh()
 
-static func load_slot(slot:String,status:Dictionary={})->Sim:
+static func slot_record(slot:String,status:Dictionary)->Dictionary:
 	var path:="user://"+slot
 	var data:=read_record(path)
 	status.recovered=data.is_empty()
 	if status.recovered: data=read_record(path+".bak")
+	return data
+
+static func record_id(data:Dictionary)->String:
+	var id:String=data.get("match_id","")
+	return id if id else "legacy-"+digest(var_to_bytes(data)).hex_encode()
+
+static func resumable(slot:String,finished:Dictionary)->bool:
+	var data:=slot_record(slot,{})
+	return not data.is_empty() and data.player.result=="" and not finished.has(record_id(data))
+
+static func load_slot(slot:String,status:Dictionary={})->Sim:
+	var data:=slot_record(slot,status)
 	if data.is_empty(): return null
 	var more:Array=data.get("extra",[])
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
 	s.milestones=data.get("milestones",[])
-	s.match_id=data.get("match_id","")
-	if not s.match_id: s.match_id="legacy-"+digest(var_to_bytes(data)).hex_encode()
+	s.match_id=record_id(data)
 	if data.has("enemy"): s.start_war(data.player.faction,data.enemy.faction,data.get("realms",[]))
 	if data.get("crown",{}): s.Crown.setup(s,data.crown)
 	for p in s.map.nodes: s.map.block(p,false)
