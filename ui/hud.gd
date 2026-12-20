@@ -295,8 +295,10 @@ func title_screen()->void:
 	var right:=left+cell+8
 	if home_page=="settings":
 		label("Settings",x,y+36,w,25,GOLD)
-		button("hud_scale",Rect2(left,y+65,w-36,50),"Interface",["Compact","Standard","Large"][scale_index])
-		button("sound",Rect2(left,y+123,w-36,48),"Audio")
+		button("hud_scale",Rect2(left,y+65,cell,50),"Interface",["Compact","Standard","Large"][scale_index])
+		button("effects",Rect2(right,y+65,cell,50),"Effects","Reduced" if game.simple_effects else "Full")
+		button("sound",Rect2(left,y+123,cell,48),"Audio")
+		button("battery",Rect2(right,y+123,cell,48),"Battery saver","On" if game.battery_saver else "Off",game.battery_saver)
 		button("slot",Rect2(left,y+179,cell,48),"Save slot %d"%game.get("slot"))
 		button("load",Rect2(right,y+179,cell,48),"Load game")
 		button("home_page",Rect2(left,y+246,cell,48),"Back")

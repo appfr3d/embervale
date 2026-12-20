@@ -176,3 +176,9 @@ Each plan allows 32 points and 128 distinct tiles. Diagonal strokes use edge-con
 ### Reproducible web opening (#46, #47)
 
 The match menu offers a copyable report and GitHub form. Only fixed labels, numeric game state and coarse browser and viewport details are included. Seed 73 on River Valley reproduced the same farm placement in fresh Chromium profiles. The touch gate checks zero food, a finished farm, positive food and persisted state after Continue. A blank canvas failed locally with screenshots and a traceback. See [testing](TESTING.md) for replay limits and the negative control. Physical Safari remains unverified.
+
+### Web performance settings (#40)
+
+In Settings, tap Effects to switch between Full and Reduced. Reduced removes chimney smoke, drifting leaves, chips, ore sparkle, ambient tree sway and moving water. Harvest feedback, tool motion, projectiles, warning rings and fog remain. Battery saver enables Reduced, slows the menu backdrop to 4 Hz and limits quiet world redraws to 10 Hz. Input, sight updates and active alarms bypass that limit. Switching Battery saver off restores your previous effect preference. Choosing Full turns Battery saver off. Both preferences stay on this device across matches and reloads.
+
+See [web workload measurements](TESTING.md#web-workload-measurements-40). Frame and tick rates on the software renderer fell short of real time under load. Actual battery savings, sustained performance and thermal behavior need device checks in #41.

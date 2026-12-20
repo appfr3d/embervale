@@ -60,6 +60,11 @@ var zoom:=1.0
 var blend:=0.0
 var screen:=Vector2.ZERO
 var material_ground:=ShaderMaterial.new()
+var reduced_effects:=false
+var battery_saver:=false
+var simple_effects:bool:
+	get: return reduced_effects or battery_saver
+
 var fog:=ImageTexture.new()
 var revision:=-1
 var overview:=false
@@ -189,7 +194,7 @@ func update_view(delta:float)->void:
 	camera=project(inverse(camera).clamp(Vector2.ZERO,Vector2.ONE*(sim.map.extent-1)))
 	moon=Sim.Night.amount(sim.ticks) if not overview else 0.
 	material_ground.set_shader_parameter("moon",moon)
-	material_ground.set_shader_parameter("water_time",float(sim.ticks)/20.)
+	material_ground.set_shader_parameter("water_time",-1. if simple_effects else float(sim.ticks)/20.)
 	scale=Vector2.ONE*zoom
 	position=(screen/2-camera*zoom).round()
 	marker=maxf(0,marker-delta)
@@ -461,7 +466,7 @@ func _draw()->void:
 		var phase:=fposmod(time+4.*active.get(p,0)-8.,16.)/16.
 		if not id and i>=32 and i<48:
 			# Pivot around the roots. A chop produces a short damped recoil.
-			var angle:=.015*sin(time*.062+p.x*.9+p.y)
+			var angle:=0. if simple_effects else .015*sin(time*.062+p.x*.9+p.y)
 			for work in work_sites:
 				if absf(work.x-base.x)<w*.55 and work.y<=base.y and work.y>base.y-h: color.a=.38
 			if active.has(p): angle+=.07*sin(phase*TAU*2.)*exp(-phase*5.)
@@ -494,7 +499,7 @@ func _draw()->void:
 		elif not id and i>=32 and i<48:
 			sprite(i,Vector2(0,-lift),w,h,color,flip)
 			draw_set_transform(Vector2.ZERO)
-			if active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
+			if not simple_effects and active.has(p): Motion.leaves(self,base-Vector2(0,h*.62),time)
 		else:
 			sprite(art,base-Vector2(0,lift),w,h,color,flip,side if id else null)
 		if id and actor.role=="Windrider":
@@ -522,16 +527,16 @@ func _draw()->void:
 		if id and actor.load>0 and (i<52 or i>=64):
 			sprite(12+actor.kind,base+Vector2(-6 if flip else 6,-7-lift),14,14)
 		if not id and item[5]:
-			if active.has(p):
+			if not simple_effects and active.has(p):
 				var debris:=Color("e5bd71") if i>=32 or site else (GOLD if i==5 else Color("d4d8e5"))
 				Motion.chips(self,base-Vector2(0,10),phase,debris)
-			if i==5: Motion.sparkle(self,base-Vector2(9,20),maxf(0.,sin(time*.08+p.x)*8.-7.))
-			if i in [1,26,27]: Motion.smoke(self,base-Vector2(w*.29,h-20),time)
+			if not simple_effects and i==5: Motion.sparkle(self,base-Vector2(9,20),maxf(0.,sin(time*.08+p.x)*8.-7.))
+			if not simple_effects and i in [1,26,27]: Motion.smoke(self,base-Vector2(w*.29,h-20),time)
 			if i in [6,28,29,30]: Motion.harvest(self,base-Vector2(0,12),side.map.farms[p])
 			if p==sim.home:
 				var glow:=.25+sin(time*.37)*.08
 				Marks.disc(self,base-Vector2(5,10),10,Color(1.,.56,.14,glow))
-				if sim.queues.has(p): Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
+				if not simple_effects and sim.queues.has(p): Motion.smoke(self,base+Vector2(w*.13,-h*.7),time)
 		if item[5]:
 			var padding:=maxf(6.,(48./zoom-w)/2.) if id else 4.
 			if i>=32 and i<48:

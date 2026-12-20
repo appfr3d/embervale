@@ -49,7 +49,7 @@ vec3 terrain(vec2 uv,vec2 pix,vec2 q,vec3 n){
 	float dist=max(0.,shore+1.34+rough*.47);
 	col=mix(col,sand*1.06,1.-smoothstep(1.46,1.97,dist));
 	if(dist<1.32){
-		float waves=texture(grain,fract(pix*vec2(.006,.058)+vec2(water_time*.035,water_time*.014))).g;
+		float waves=water_time<0. ? .5 : texture(grain,fract(pix*vec2(.006,.058)+vec2(water_time*.035,water_time*.014))).g;
 		col=mix(vec3(.087,.386,.54),vec3(.23,.762,.737),dist*.59+waves*.31);
 		col+=step(.82,waves)*.24+smoothstep(1.13,1.32,dist)*.31;
 	}
