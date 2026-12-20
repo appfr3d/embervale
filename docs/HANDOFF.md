@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- #4 B2 (#32) adds Settings → Local history. See #32 for the publication and reload checks.
-- Next candidate is #4 B3 (#33 and #34). Recheck #13, #32, owner comments and publication first.
-- #10 still needs human listening. Physical Safari, sustained performance, real eviction and simultaneous profile writes across tabs remain unverified.
+- #4 B3 (#33, #34) adds four local banners, commander levels, a skippable ceremony and battle timeline. Check both issues for publication and browser evidence.
+- Next candidate is #4 B4 (#35, team rules). Check dependencies and owner comments before changing simulation or saves.
+- #10 needs human listening. Physical Safari, sustained performance and cross-network spectator UI remain unverified. Earlier records lack medal and timeline data.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch

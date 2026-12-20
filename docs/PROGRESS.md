@@ -150,3 +150,9 @@ Settings → Local history shows one shared commander per browser origin or loca
 Career v1 stores results by match ID outside the slots, using the same checked writes and one backup. Reloading a new match from any slot preserves its ID. Pre-feature saves use a fingerprint of the loaded snapshot, so distinct old snapshots cannot be linked reliably. Unavailable writes leave changes in memory with a warning. Clearing site data removes the profile. Use one tab at a time.
 
 Run scripts/verify.py release menu career. Inspect build/history.png and build/history-portrait.png for Ada, one victory and eight trained after playing the same autosave twice. Browser checks use simulated touch.
+
+### #4 B3 • Rewards and results (#33, #34)
+
+Settings → Local history → Banners shows four one-time honors. Farm production earns Wheat, successful Hall theft Raven, victory with a surviving Hall under 10% Oak and beating four Expert bots Lion. Defeat can earn the first two. The profile derives level (1 plus unique honors) and banners from recorded matches. No backfill for old history. Older saves retain existing food earnings but have no earlier theft or timeline entries.
+
+Skip the 1.8-second ceremony or let it finish. Timeline pages show five events each, numbered by seat, with hold durations in minutes and seconds. View map → Stats returns to results. Eliminated guests use the host simulation clock. Rehearse with scripts/verify.py release menu career editor and inspect build/history-*.png. Browser fixtures use disposable profiles and simulated touch. Online tests cover simulation outcomes including spectators. Physical Safari and cross-network spectator presentation still need device checks.

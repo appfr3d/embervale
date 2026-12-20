@@ -250,6 +250,9 @@ func pressure()->void:
 		check(C.detail(b)=="Theft in 1s","last second")
 		C.advance(a,teams)
 		check(c.unit==raider and not C.urgent(c) and C.detail(a)=="Your bearer" and not b.theft_warning,"theft clears both clocks")
+		var career:=preload("res://ui/career.gd")
+		check((career.medals(a)&2)==2 and (career.medals(b)&2)==0,"only thief earns medal")
+		check(a.milestones[-2][3]>4800 and a.milestones[-1][2]=="Stole Crown","hold before theft")
 		check("stole" in game.local.event,"theft announcement")
 	check(host.checksum()==guest.checksum(),"two room perspectives agree")
 

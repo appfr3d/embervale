@@ -96,6 +96,8 @@ func submit(kind:String,point:=Sim.NONE,arg:="",extra:Variant=0)->void:
 	rooms.post(JSON.stringify([kind,selected,point.x,point.y,arg,extra]))
 
 func record_result()->void:
+	hud.ceremony=1.8
+	hud.timeline_page=-1
 	if not demo and not testing and not drill: hud.career.finish(sim)
 
 func network_step(delta:float)->void:
@@ -308,7 +310,7 @@ func _process(delta:float)->void:
 	if touch_screen:
 		var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
 		var changed:=redraw_needed or screen!=get_viewport_rect().size
-		var stopped:=hud.setup or (not online and (hud.palette or hud.menu or hud.paused)) or sim.result!=""
+		var stopped:=hud.ceremony<=0 and (hud.setup or (not online and (hud.palette or hud.menu or hud.paused)) or sim.result!="")
 		if stopped and not changed and not moving and hud.timeout<=0 and marker<=0:
 			pending_delta=0.
 			frame_budget=0.
@@ -325,6 +327,9 @@ func _process(delta:float)->void:
 		refresh_hud=changed or moving or hud_clock>=.20 or (hud.timeout>0. and hud.timeout<=delta)
 	redraw_needed=false
 	hud.timeout-=delta
+	if hud.ceremony>0:
+		hud.ceremony=maxf(0.,hud.ceremony-delta)
+		refresh_hud=true
 	if online: network_step(delta)
 	if not hud.menu and not hud.setup and not hud.palette:
 		if not drill: camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
@@ -443,6 +448,8 @@ func reset(s:Sim)->void:
 	hud.crown_open=false
 	hud.goal_open=s.guided
 	hud.palette=false
+	hud.ceremony=0.
+	hud.timeline_page=-1
 	hud.inspect_result=false
 	choose([sim.units.keys()[0]] if sim.units.size() else [])
 	camera=project(sim.home)
@@ -687,6 +694,12 @@ func command(key:String)->void:
 		return
 	if online and online_command(key): return
 	if sim.result!="" and not hud.setup:
+		hud.ceremony=0.
+		if key=="skip": return
+		if key=="timeline":
+			hud.timeline_page+=1
+			if hud.timeline_page*5>=sim.milestones.size(): hud.timeline_page=-1
+			return
 		if key=="menu": key="again"
 		if key=="review":
 			hud.inspect_result=true

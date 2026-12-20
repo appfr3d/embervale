@@ -130,6 +130,7 @@ static func announce(teams:Array,text:String)->void:
 		s.crown_notice=text
 
 static func breach(root:RefCounted,teams:Array,c:Dictionary)->void:
+	root.note("Bastion breached")
 	c.hp=0
 	danger_cost(root.map,c.fort,1.)
 	for x in range(-1,2):
@@ -180,6 +181,7 @@ static func defend(root:RefCounted,teams:Array,c:Dictionary)->void:
 	if c.hp<HP and c.quiet>240: c.hp=mini(HP,c.hp+2)
 
 static func drop(c:Dictionary,teams:Array)->void:
+	teams[0].note("Crown dropped",c.owner,c.held)
 	# A gate can close over a fallen bearer. Place the drop on open ground.
 	var map:RefCounted=teams[0].map
 	if map.grid.is_point_solid(c.pos):
@@ -222,6 +224,8 @@ static func steal(teams:Array,c:Dictionary)->bool:
 	c.thief=thief.seat
 	c.raid=c.get("raid",0)+1
 	if c.raid<THEFT: return false
+	teams[0].note("Hold ended",c.owner,c.held)
+	teams[0].note("Stole Crown",thief.seat)
 	var former:RefCounted=teams[c.owner]
 	c.raid=0
 	c.held=0
@@ -248,6 +252,7 @@ static func advance(root:RefCounted,teams:Array)->void:
 			c.pos=holder.cell(u)
 			if u.pos.distance_to(holder.home)<2.9:
 				c.pos=holder.home
+				root.note("Hold began",holder.seat)
 				c.captures=c.get("captures",{})
 				c.captures[holder.seat]=c.captures.get(holder.seat,0)+1
 				c.unit=0
@@ -261,6 +266,7 @@ static func advance(root:RefCounted,teams:Array)->void:
 		c.held+=1
 		if c.held>=HOLD:
 			c.winner=c.owner
+			root.note("Coronation",c.owner,c.held)
 			for s in teams:
 				s.won=s.seat==c.owner
 				s.result="Victory" if s.won else "Defeat"
@@ -280,6 +286,7 @@ static func advance(root:RefCounted,teams:Array)->void:
 				bearer=s
 				choice=u.id
 	if bearer:
+		root.note("Took Crown",bearer.seat)
 		c.owner=bearer.seat
 		c.unit=choice
 		c.pos=bearer.cell(bearer.units[choice])
