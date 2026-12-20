@@ -236,3 +236,7 @@ The final export EV-bb6c8570721acb44b3cc matched state and warning counts across
 | large | battery | 174.5/233.3 | 15.8 | 1.03/6.80 | 41.10 | 79.7 |
 
 This software-rendered machine did not sustain 20 Hz. The redraw cap applies only to quiet views that could otherwise render faster than 10 Hz. Neither option consistently sped up the stress cases. Repeat on target hardware for #41 before drawing battery or mobile performance conclusions.
+
+## Paired AI trials (#43)
+
+See [the scenario matrix and replay instructions](BALANCE.md). The long comparisons use room starts. The standard suite runs tests/regroup.gd with an ordinary solo rival and tests/formation.gd with host/guest movement through a one-cell gate.

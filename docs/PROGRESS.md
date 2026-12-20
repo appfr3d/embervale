@@ -182,3 +182,7 @@ The match menu offers a copyable report and GitHub form. Only fixed labels, nume
 In Settings, tap Effects to switch between Full and Reduced. Reduced removes chimney smoke, drifting leaves, chips, ore sparkle, ambient tree sway and moving water. Harvest feedback, tool motion, projectiles, warning rings and fog remain. Battery saver enables Reduced, slows the menu backdrop to 4 Hz and limits quiet world redraws to 10 Hz. Input, sight updates and active alarms bypass that limit. Switching Battery saver off restores your previous effect preference. Choosing Full turns Battery saver off. Both preferences stay on this device across matches and reloads.
 
 See [web workload measurements](TESTING.md#web-workload-measurements-40). Frame and tick rates on the software renderer fell short of real time under load. Actual battery savings, sustained performance and thermal behavior need device checks in #41.
+
+### Balance review (#43 and #3 T1)
+
+The [paired trials](BALANCE.md) finished 18 of 20 matches in 25 game minutes. Keep the existing research-gated specialists. Follow up on Rowan's six duel Conquest wins and the two timeouts (Frontier 109, Wildwood 117) before broad tuning. The regular suite now destroys an AI's first sortie and checks that a new recruit marches on its next attempt.
