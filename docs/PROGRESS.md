@@ -172,3 +172,7 @@ Skirmish keeps Back, realm and match settings and one action per mode. Continue,
 Choose Build → Wall. Tap corners or drag the first stretch, then tap or drag to each new endpoint. Pinch to zoom and pan without adding a bend. Undo removes one point. Cancel discards the plan. Gold shows the proposed path, blue marks existing connections and red flags blocked sections. Build confirms the entire outline once.
 
 Each plan allows 32 points and 128 distinct tiles. Diagonal strokes use edge-connected steps. Retracing, closing a loop and crossing owned walls or gates incur no duplicate charges. The first selected steward must reach a work square for every new section after the foundations block movement. Confirmation rechecks access, visibility, occupancy and timber. The normal saved construction queues carry the work through reload.
+
+### Reproducible web opening (#46, #47)
+
+The match menu offers a copyable report and GitHub form. Only fixed labels, numeric game state and coarse browser and viewport details are included. Seed 73 on River Valley reproduced the same farm placement in fresh Chromium profiles. The touch gate checks zero food, a finished farm, positive food and persisted state after Continue. A blank canvas failed locally with screenshots and a traceback. See [testing](TESTING.md) for replay limits and the negative control. Physical Safari remains unverified.

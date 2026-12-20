@@ -219,6 +219,9 @@ func _ready()->void:
 	preview_realm()
 	if OS.has_feature("web"):
 		rooms=JavaScriptBridge.get_interface("EmberRooms")
+		if rooms:
+			var requested:=int(rooms.seed())
+			if requested>0: fresh_seed=requested
 		if rooms and rooms.invited(): lobby()
 	hud.scale_index=clampi(settings.get_value("game","hud_scale",1),0,2)
 	hud.layout()
@@ -532,7 +535,26 @@ func frame_drill(delta:float)->void:
 	camera=camera.lerp(center,weight)
 	drill_ready=camera.distance_to(center)<3. and absf(zoom-fit)<.02
 
+func show_report()->void:
+	var farms:=0
+	for tile:Vector2i in sim.map.farms:
+		if sim.map.sites.get(tile,0)>=Sim.BUILD_TIME: farms+=1
+	var mode:="Crown" if sim.crown else "Conquest" if sim.conquest else "Settlement"
+	if sim.guided: mode="Lesson / "+mode
+	if online: mode="Online / "+mode
+	# Only fixed labels and numeric state cross the report boundary.
+	rooms.report(JSON.stringify({
+		"Map": "Custom" if sim.map.handmade else V.LANDS[sim.map.layout],
+		"Size":sim.map.extent,"Seed":sim.map.seed_value,"Mode":mode,
+		"Seats":sim.map.seats.size(),"Realm":sim.faction,"Tick":sim.ticks,
+		"Finished farms":farms,"Food":sim.bank[3]
+	}))
+
+
 func command(key:String)->void:
+	if key=="report" and rooms:
+		show_report()
+		return
 	if drill:
 		if key=="practice_select" and drill_ready and not drill.running:
 			drill.select_group()

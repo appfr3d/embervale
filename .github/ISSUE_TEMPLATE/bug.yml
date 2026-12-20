@@ -1,0 +1,21 @@
+name: Game bug
+description: Report a problem in Embervale without sharing private data
+body:
+  - type: textarea
+    id: report
+    attributes:
+      label: Game details
+      description: In the match menu choose Report a bug and copy the details here. Omit names, addresses, room links, passwords and saves.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the orders you issued, difficulty and when the problem appeared.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true

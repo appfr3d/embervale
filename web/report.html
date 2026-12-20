@@ -1,0 +1,33 @@
+<style>
+#bug{margin:auto;background:#142033;color:#fff3d4;border:2px solid #dbb56a;padding:14px;font:16px system-ui;width:min(420px,84vw);max-height:86dvh;overflow:auto}
+#bug::backdrop{background:#08111ab8}
+#bug textarea{box-sizing:border-box;width:100%;height:min(38dvh,270px);background:#091326;color:inherit;font:16px monospace;user-select:text}
+#bug button,#bug a{color:#ffdd80;background:#142033;font:inherit;padding:10px 6px}
+#bug button{border:1px solid #dbb56a}
+</style>
+<dialog id="bug" aria-label="Bug report">
+Copy these details into the public form. Leave out names, saves and room details.
+<textarea readonly aria-label="Game details"></textarea>
+<button type="button">Copy</button>
+<a target="_blank" rel="noreferrer" href="https://github.com/appfr3d/embervale/issues/new?template=bug.yml">GitHub form</a>
+<button type="button" style="float:right">Close</button>
+</dialog>
+<script>
+(()=>{
+  const dialog=document.querySelector("#bug"), field=dialog.querySelector("textarea");
+  const [copy,close]=dialog.querySelectorAll("button");
+  close.onclick=()=>dialog.close();
+  copy.onclick=async()=>{
+    field.select();
+    try{await navigator.clipboard.writeText(field.value);copy.textContent="Copied"}
+    catch{copy.textContent="Copy manually"}
+  };
+  window.showBugReport=(build,state)=>{
+    const browser=navigator.userAgent.match(/(?:Firefox|Edg|Chrome|Version)\/\d+/)?.[0] || "Other";
+    const details={Build:build,...state,Browser:browser,Viewport:innerWidth+"×"+innerHeight,Touch:navigator.maxTouchPoints>0};
+    field.value=Object.entries(details).map(([k,v])=>k+": "+v).join("\n");
+    copy.textContent="Copy";
+    dialog.showModal();
+  };
+})();
+</script>
