@@ -106,6 +106,10 @@ Run `python3 scripts/alert_web.py` against the locally served export after `scri
 ## Mixer
 Run `python3 scripts/mixer_web.py http://127.0.0.1:3000/` against the served export. Compare build/mix-start.png, mix-changed.png and mix-restored.png. tests/mixer.gd uses temporary silent loops to check routing and crossfade lifecycle.
 
+Run `python3 scripts/audio_web.py http://127.0.0.1:3000/` to check simulated page-cache and visibility events, two real Chromium pages, and a second launch stalled on the Godot splash. The previous context should suspend before the new engine loads. Switching windows should resume only the selected game.
+
+On iPad, quit earlier copies once so every session has the fix. From the Home Screen, start a match, background and reopen it several times, then repeat after an update. Check for a silent splash, a single score after interaction, and silence when muted. Safari and an installed app can have separate storage. Chromium cannot validate iPadOS process suspension.
+
 Run `python3 scripts/sound_web.py http://127.0.0.1:3000/` after the raid fixture is generated. The probe samples the Web Audio mix in Chromium before and after muting. The cue suite compares the same siege with and without playback, checks fog at both ends of a shot and exercises a delivery during a horn warning.
 
 ## Score

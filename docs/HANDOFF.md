@@ -8,7 +8,7 @@
 
 - #4 B6 (#38) adds terrain JSON export and unsaved import previews in the web editor. See #38 for checks and publication.
 - Next candidate is #5 P1 (#99 zoom and #101 Skirmish). Recheck blockers and owner comments. Review #4 completion separately.
-- #10 needs human listening. Physical Safari file handling, sustained performance, long-match catch-up and cross-network rooms remain unverified.
+- #10 received positive listening feedback. Retest Home Screen audio on iPad after quitting older copies once. Physical Safari file handling, sustained performance, long-match catch-up and cross-network rooms remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch
