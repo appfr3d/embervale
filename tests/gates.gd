@@ -34,6 +34,9 @@ func _init()->void:
 	check(Save.save(s,"gate_test"),"save gate")
 	s=Save.load_slot("gate_test")
 	check(not s.map.blocked(P) and s.rival.map.blocked(P),"movement permissions survive restore")
+	var join:=s.wall_path([P+Vector2i.RIGHT,P-Vector2i(3,0)])
+	check(s.fortify([1],join)=="Wall started" and s.bank[0]==0,"pay only for new section across gate")
+	check(s.kind_at(P)=="Gate" and s.map.gates.has(P) and s.map.route(a,b,0).has(P),"joined gate remains open")
 	var e:RefCounted=s.rival
 	s.units.clear()
 	e.units.clear()
@@ -62,7 +65,7 @@ func _init()->void:
 	check(moved and fully_open,"hinges open in stages without granting hostile entry")
 	for i in 18: s.economy()
 	check(s.gate_motion[P].y==0,"gate closes after passage")
-	check(s.wall_cells(P-Vector2i.RIGHT,P+Vector2i.RIGHT).size()==2,"wall drag preserves gate")
+	check(s.new_walls(s.wall_cells(P-Vector2i.RIGHT,P+Vector2i.RIGHT)).is_empty(),"wall drag preserves gate")
 	check(used_gate and s.cell(s.units[id])==b,"actual gate crossing")
 	var enemy:Dictionary=e.units[foe]
 	enemy.pos=Vector2(b-Vector2i(2,0))

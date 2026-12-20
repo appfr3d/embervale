@@ -316,7 +316,7 @@
   function validOrder(p){
     return Array.isArray(p)&&p.length===6&&typeof p[0]==="string"&&p[0].length<=12&&Array.isArray(p[1])&&
       p[1].length<=256&&p[1].every(Number.isSafeInteger)&&Number.isInteger(p[2])&&Number.isInteger(p[3])&&
-      typeof p[4]==="string"&&p[4].length<=18&&(Number.isInteger(p[5])||Array.isArray(p[5])&&p[5].length===2&&p[5].every(Number.isInteger));
+      typeof p[4]==="string"&&p[4].length<=18&&(Number.isInteger(p[5])||Array.isArray(p[5])&&(p[0]==="wall"?p[5].length>0&&p[5].length<32:p[5].length===2)&&p[5].every(Number.isSafeInteger));
   }
   const problems={"unavailable-id":"That room name is in use.","peer-unavailable":"Room not found. Check the name and try again.",
     "browser-incompatible":"This browser does not support WebRTC.","network":"Network unavailable. Try again."};

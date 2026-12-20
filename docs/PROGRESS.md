@@ -166,3 +166,9 @@ The web editor exports six terrain fields and imports into a fresh, unsaved prev
 At 844 × 390 and 390 × 844, start at 1× with fingers 100 px either side of center. Move the left finger 40 px right and the right finger 80 px right. The midpoint drifted 84 px. Lifting the left or right finger and panning 10 px produced another 280 or 40 px of error respectively. The camera now maps the previous midpoint to the current one and pans from the remaining contact. The interface test measures under 0.001 px error before display rounding and checks wheel anchoring through both limits. Verify on hardware in #41.
 
 Skirmish keeps Back, realm and match settings and one action per mode. Continue, Multiplayer and Map Editor stay on the opening menu. With an autosave, choose Skirmish → Settlement for free play. The editor check now selects rivals, returns to the opening menu and opens Map Editor there.
+
+## Connected walls (#100)
+
+Choose Build → Wall. Tap corners or drag the first stretch, then tap or drag to each new endpoint. Pinch to zoom and pan without adding a bend. Undo removes one point. Cancel discards the plan. Gold shows the proposed path, blue marks existing connections and red flags blocked sections. Build confirms the entire outline once.
+
+Each plan allows 32 points and 128 distinct tiles. Diagonal strokes use edge-connected steps. Retracing, closing a loop and crossing owned walls or gates incur no duplicate charges. The first selected steward must reach a work square for every new section after the foundations block movement. Confirmation rechecks access, visibility, occupancy and timber. The normal saved construction queues carry the work through reload.

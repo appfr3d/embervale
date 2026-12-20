@@ -33,6 +33,7 @@ func _init()->void:
 		g.screen=viewport
 		for lift in 2: pinch(g,lift)
 		wheel(g)
+	wall_gesture(g)
 	g.hud.free()
 	g.mixer.free()
 	g.free()
@@ -89,3 +90,27 @@ func wheel(g:Game)->void:
 			g._input(e)
 			assert(((anchor-g.camera)*g.zoom-offset).length()<.01)
 		assert(is_equal_approx(g.zoom,3.6 if direction==MOUSE_BUTTON_WHEEL_UP else .55))
+
+func wall_gesture(g:Game)->void:
+	g.hud.zones.clear()
+	g.zoom=1.
+	g.camera=g.project(g.sim.home)
+	g.placing=true
+	g.blueprint="Wall"
+	var a:=Vector2i(17,21)
+	var b:=Vector2i(19,23)
+	var start:=g.screen/2+g.project(a)-g.camera
+	var end:=g.screen/2+g.project(b)-g.camera
+	finger(g,0,start,true)
+	slide(g,0,end)
+	assert(g.wall_line.size()==5 and g.wall_points.is_empty())
+	finger(g,0,end,false)
+	assert(g.wall_points==[a,b])
+	finger(g,0,end,true)
+	slide(g,0,start+Vector2(70,0))
+	finger(g,1,start,true)
+	slide(g,0,end+Vector2(90,0))
+	finger(g,0,end,false)
+	finger(g,1,start,false)
+	assert(g.wall_points==[a,b] and g.wall_line==g.sim.wall_cells(a,b))
+	assert(g.placing and g.sim.bank[0]==70)

@@ -36,6 +36,7 @@ def player(key,link):
             observed.tick=tick;
             if(hash)observed.hashes[tick]=hash;
             for (const [seat,command] of moves){
+                if(command[0]==='wall')observed.wall=[seat,command];
                 if(command[0]==='hold')observed.hold=(observed.hold||[]).concat(seat);
                 if(command[0]==='build')observed.builds.push(seat);
                 if(command[0]==='demolish')observed.demolished.push(seat);
@@ -150,6 +151,22 @@ with sync_playwright() as pw:
         h.wait_for_timeout(1200)
         shot(h,"realm0")
         shot(g,"realm1")
+        if "wall" in sys.argv[2:]:
+            for x,y in [(440,350),(240,210),(317,225),(370,254),(343,269),(370,284)]:
+                g.touchscreen.tap(x,y)
+                g.wait_for_timeout(600)
+            shot(g,"wall")
+            g.touchscreen.tap(540,350)
+            for page in (h,g):
+                page.wait_for_function("observed.wall && observed.tick>=480 && Object.keys(observed.hashes).length>=3",timeout=120000)
+            shot(g,"wall-built")
+            first,second=[p.evaluate("observed") for p in (h,g)]
+            seat,packet=first["wall"]
+            assert seat==1 and len(packet[5])==3 and first["wall"]==second["wall"]
+            assert not first["closed"] and not second["closed"] and not errors,errors[:4]
+            assert all(first["hashes"][k]==v for k,v in second["hashes"].items())
+            print("Synchronized guest wall",packet,flush=True)
+            sys.exit(0)
         for p in (h,g):
             p.keyboard.press("f")
             p.wait_for_timeout(400)

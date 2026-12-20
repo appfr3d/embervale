@@ -31,3 +31,7 @@ sim/online.gd creates the existing Godot match and validates command packets bef
 
 
 At launch each guest receives a random 128-bit seat secret over the data channel. It lives in tab session storage until leaving or finishing, or until that session is discarded. Protect the tab and its storage. A fresh challenge authenticates a return. An active channel blocks replacement, and a replaced channel loses all authority. The host remembers accepted sequence numbers and journals orders and periodic hashes in memory. The guest reconstructs the original seat from the seed in bounded windows and checks hashes before issuing new orders. An order that never reached the host is not retried. Long matches require more replay time and host memory.
+
+### Wall orders
+
+A wall packet carries the first tile in x and y. The auxiliary array holds 1–31 further points as row × map width + column. A single tile repeats its start. Each simulation validates the indices and expands the same grid path, with a maximum of 128 distinct tiles. The host and peers recheck the ordering seat’s builders, sight, terrain and payment before creating sites. The checksum includes pending wall queues.

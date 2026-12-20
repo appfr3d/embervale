@@ -173,8 +173,12 @@ func online_command(key:String)->bool:
 		"upgrade","repair","clear","mend": submit(key,focus)
 		"confirm":
 			if blueprint=="Wall":
-				if wall_line.is_empty(): hud.say("Choose a wall line")
-				else: submit("wall",wall_line.front(),"",[wall_line.back().x,wall_line.back().y])
+				if wall_points.is_empty(): hud.say("Choose a wall line")
+				else:
+					var bends:=[]
+					for p:Vector2i in wall_points.slice(1 if wall_points.size()>1 else 0):
+						bends.append(p.y*sim.map.extent+p.x)
+					submit("wall",wall_points.front(),"",bends)
 			else: submit("build",candidate,blueprint)
 		_: return false
 	return true
@@ -266,6 +270,7 @@ func _notification(what:int)->void:
 			suspended=true
 			pending_delta=0.
 			held.clear()
+			if placing and blueprint=="Wall": preview_wall(wall_points)
 			if editing: editor.end_stroke()
 			boxing=false
 			if not editing and not drill and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
@@ -744,7 +749,11 @@ func command(key:String)->void:
 		blueprint=key.substr(5)
 		hud.palette=false
 		candidate=Sim.NONE
+		wall_points=[]
 		wall_line=[]
+		if blueprint=="Wall":
+			hud.box_mode=false
+			hud.say("Tap corners or drag • Blue joins • Red blocked")
 		placing=true
 		return
 	if key.begins_with("hire:"):
@@ -891,7 +900,13 @@ func command(key:String)->void:
 			var result:=sim.fortify(selected,wall_line) if blueprint=="Wall" else sim.build(selected,candidate,blueprint)
 			hud.say(result)
 			if result in ["Foundation placed","Wall started"]: placing=false
+			elif blueprint=="Wall": preview_wall(wall_points)
+		"undo_wall":
+			wall_points.pop_back()
+			preview_wall(wall_points)
 		"cancel":
+			wall_points.clear()
+			wall_line.clear()
 			hud.palette=false
 			placing=false
 		"idle","idle_cycle":
@@ -1039,6 +1054,23 @@ func pick_at(local:Vector2,right:=false)->Variant:
 	if hit!=null: return hit
 	return hall if hall!=null else tree
 
+func preview_wall(points:Array)->void:
+	wall_line=sim.wall_path(points)
+	wall_errors.clear()
+	if wall_line.size()<=Sim.WALL_LIMIT and selected and sim.units.has(selected[0]):
+		wall_errors=sim.wall_errors(sim.cell(sim.units[selected[0]]),sim.new_walls(wall_line))
+
+func extend_wall(p:Vector2i,commit:bool)->void:
+	if not commit and tile(last)==p and last!=origin: return
+	var points:=wall_points.duplicate()
+	if points.is_empty() and dragged: points.append(tile(origin))
+	if points.is_empty() or points.back()!=p: points.append(p)
+	if points.size()>Sim.WALL_POINTS:
+		hud.say("Limit %d points • Undo a bend"%Sim.WALL_POINTS)
+		return
+	if commit: wall_points=points
+	preview_wall(points)
+
 func tap(point:Vector2,right:=false)->void:
 	var p:=tile(point)
 	if drill or sim.result!="" or demo or sim.eliminated: return
@@ -1071,7 +1103,7 @@ func tap(point:Vector2,right:=false)->void:
 			preview_slots()
 		return
 	if placing:
-		if blueprint=="Wall": wall_line=sim.wall_cells(p,p)
+		if blueprint=="Wall": extend_wall(p,true)
 		elif blueprint=="Gate" and sim.structures.get(p)!="Wall":
 			var at:=(point-screen/2)/zoom+camera
 			var best:=25.
@@ -1202,7 +1234,7 @@ func drag(point:Vector2)->void:
 			if editor.anchor==Sim.NONE: editor.paint(origin)
 			editor.paint(point)
 		elif zone=="" and placing and blueprint=="Wall":
-			wall_line=sim.wall_cells(tile(origin),tile(point))
+			extend_wall(tile(point),false)
 		elif zone=="": camera-=(point-last)/zoom
 		elif zone=="map": navigate(point)
 	last=point
@@ -1216,6 +1248,9 @@ func finish(point:Vector2,right:=false)->void:
 		if zone=="" and editor.tool: editor.paint(point)
 		editor.end_stroke()
 		if not dragged and zone and hud.action(point)==zone: command(zone)
+		return
+	if zone=="" and dragged and not boxing and placing and blueprint=="Wall":
+		extend_wall(tile(point),true)
 		return
 	if boxing and dragged:
 		var area:=Rect2(origin,point-origin).abs()
@@ -1257,11 +1292,13 @@ func _input(e:InputEvent)->void:
 			else:
 				if editing:
 					editor.end_stroke()
+				if placing and blueprint=="Wall": preview_wall(wall_points)
 				zone="pinch"
 				dragged=true
 				boxing=false
 		else:
 			held.erase(e.index)
+			if e.canceled and placing and blueprint=="Wall": preview_wall(wall_points)
 			if held.is_empty() and not e.canceled and zone!="pinch": finish(e.position)
 			elif editing and e.canceled: editor.end_stroke()
 	elif e is InputEventScreenDrag and held.has(e.index):

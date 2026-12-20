@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- #5 P1 (#99, #101) anchors moving pinches, resumes pan after either lift and simplifies Skirmish. See each issue for checks and publication.
-- Next candidate is #5 P2 (#100 connected walls). Recheck blockers and owner comments. Review #4 completion separately.
-- #41 needs physical Safari pinch, file handling and sustained performance checks. Retest Home Screen audio on iPad after quitting older copies once. Long-match catch-up and cross-network rooms remain unverified.
+- #5 P2 (#100) adds connected wall plans, Undo, one confirmation and synchronized room construction. See #100 for checks and publication.
+- Next candidate is #5 R2 (#46 and #47 after #29). Recheck blockers and owner comments. Review #4 completion separately.
+- #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch
