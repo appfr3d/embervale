@@ -142,3 +142,11 @@ Learn to Play offers a separate guided Crown duel. The camera frames each group 
 Manual saves and autosaves stage a checksummed record, read it back and rotate one good copy before publishing. Loading falls back automatically and warns that the latest progress may be missing. Existing length-prefixed schemas 5–10 remain readable. The checksum detects accidental damage, not deliberate edits. Editor drafts use separate files.
 
 Web saves live in this browser profile on this origin (scheme, host and port). A different origin starts empty. Return to the original site and profile to look for missing slots. Clearing site data or browser eviction can remove both generations. Wait for browser storage to sync before closing. If a write fails, allow storage or free space elsewhere and save again.
+
+## Local history (#32)
+
+Settings → Local history shows one shared commander per browser origin or local installation. Edit the name, tap the crest to cycle realms and save. Older and Newer browse finished battles. Favorite realm uses games played, with ties going to the first to reach that count. Each delivery to the Hall counts as a capture, even if another seat later wins. Free play has no final result. Lessons, Watch Siege and editor tests earn no records.
+
+Career v1 stores results by match ID outside the slots, using the same checked writes and one backup. Reloading a new match from any slot preserves its ID. Pre-feature saves use a fingerprint of the loaded snapshot, so distinct old snapshots cannot be linked reliably. Unavailable writes leave changes in memory with a warning. Clearing site data removes the profile. Use one tab at a time.
+
+Run scripts/verify.py release menu career. Inspect build/history.png and build/history-portrait.png for Ada, one victory and eight trained after playing the same autosave twice. Browser checks use simulated touch.

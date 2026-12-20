@@ -140,6 +140,7 @@ var casualties:Array=[] # Recent losses only. Like impacts, omitted from saves.
 var memory:={}
 var kills:=0
 var losses:=0
+var match_id:=""
 var trained:=0
 var guided:=false
 var razed:=0

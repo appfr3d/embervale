@@ -79,6 +79,7 @@ func check_room()->void:
 			var options:Dictionary=JSON.parse_string(payload)
 			online=Online.new(options.config,int(options.seat))
 			room_name=options.config.room
+			online.local.match_id=Crypto.new().generate_random_bytes(16).hex_encode()
 			reset(online.local)
 			hud.speed=1
 			hud.box_mode=false
@@ -93,6 +94,9 @@ func check_room()->void:
 func submit(kind:String,point:=Sim.NONE,arg:="",extra:Variant=0)->void:
 	if sim.eliminated: return
 	rooms.post(JSON.stringify([kind,selected,point.x,point.y,arg,extra]))
+
+func record_result()->void:
+	if not demo and not testing and not drill: hud.career.finish(sim)
 
 func network_step(delta:float)->void:
 	if sim.result!="": return
@@ -138,6 +142,7 @@ func network_step(delta:float)->void:
 			hud.palette=false
 			hud.menu=false
 			hud.queue_redraw()
+			record_result()
 			rooms.finished()
 			break
 	blend=clampf(elapsed*20,0,1)
@@ -333,6 +338,7 @@ func _process(delta:float)->void:
 				else: sim.step()
 				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
+					record_result()
 					refresh_hud=true
 					choose([])
 					hud.box_mode=false
@@ -640,6 +646,7 @@ func command(key:String)->void:
 		hud.queue_redraw()
 		return
 	chime(493)
+	if hud.setup and hud.career_command(key): return
 	if hud.setup and key in ["learn","settings","home_page","skirmish","practice"]:
 		hud.timeout=0.
 		hud.mixing=false
@@ -780,6 +787,7 @@ func command(key:String)->void:
 			var style:=hud.map_choice if hud.map_choice<4 else fresh_seed%4
 			var match_state:=Sim.new(fresh_seed,V.SIZES[hud.size_choice],style,hud.foes if key!="peace" else 1)
 			if key!="peace":
+				match_state.match_id=Crypto.new().generate_random_bytes(16).hex_encode()
 				match_state.start_war(hud.faction,hud.opponent)
 				if key=="royal": Sim.Crown.setup(match_state)
 				for team in match_state.sides(): team.tactics.difficulty=hud.difficulty
@@ -1222,6 +1230,7 @@ func _input(e:InputEvent)->void:
 	if not score.unlocked and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
 		score.unlock()
 	if waiting: return
+	if hud.commander.visible and e is InputEventKey: return
 	redraw_needed=true
 	if e is InputEventScreenTouch:
 
