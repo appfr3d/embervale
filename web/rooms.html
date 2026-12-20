@@ -56,6 +56,7 @@
 <header><h1 id="roomTitle">Multiplayer</h1><button id="roomBack">Back</button></header>
 <form id="lobbyForm" autocomplete="off">
 <nav><button id="createRoom" type="button">Host</button><button id="joinRoom" type="button">Join</button></nav>
+<p id="roomPrivacy" style="font:14px/1.35 system-ui;margin:8px 0">Saves stay in this browser. PeerJS handles signaling. WebRTC can reveal your IP address to peers. The host controls orders and can inspect hidden state. Play with people you trust.</p>
 <div class="fields">
 <label>Your name<input id="commander" required maxlength="18" placeholder="Player name" autocapitalize="words"></label>
 <label>Room name<input id="roomName" required maxlength="256" placeholder="Briar Hollow" spellcheck="false" autocapitalize="off"></label>

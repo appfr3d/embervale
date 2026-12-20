@@ -186,3 +186,7 @@ See [web workload measurements](TESTING.md#web-workload-measurements-40). Frame 
 ### Balance review (#43 and #3 T1)
 
 The [paired trials](BALANCE.md) finished 18 of 20 matches in 25 game minutes. Keep the existing research-gated specialists. Follow up on Rowan's six duel Conquest wins and the two timeouts (Frontier 109, Wildwood 117) before broad tuning. The regular suite now destroys an AI's first sortie and checks that a new recruit marches on its next attempt.
+
+### Credits and review footage (#45, #48)
+
+Settings → Credits & data links the exported notices. Host and Join explain local saves, signaling, IP exposure and host trust. See the [inventory](CREDITS.md) and [capture procedure](CINEMA.md#crown-match-for-review-48). The private 25-second review cut follows a real bot match through the first farm, Bastion breach, escort, theft, night defense and coronation. It is accelerated desktop footage with an original music mix. Five desktop and five simulated portrait stills accompany it. No media was published.

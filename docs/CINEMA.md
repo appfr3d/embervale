@@ -19,3 +19,11 @@ Run `scripts/film.sh cinema/siege.json`, then `scripts/promo.sh siege`. The outp
 
 ## Gate close-up
 Use `xvfb-run -a godot --fixed-fps 30 --write-movie build/gate.avi cinema/passage.tscn` on headless Linux. The shot stages an existing wall and two travelers and issues actual move orders in both directions. It has no HUD or soundtrack. Encode with `ffmpeg -i build/gate.avi -an -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart build/Gate.mp4`.
+
+## Crown match for review (#48)
+
+Run scripts/coronation.sh with a Linux display (or Xvfb) after import. It writes a private review set in build/review. The 390×844 portrait stills use the actual game viewport in desktop Godot. The 1280×720 movie uses Godot Movie Maker at 24 fps. FFmpeg adds the original battle cue. No physical mobile capture, network participants or performance benchmark is implied.
+
+cinema/coronation.json follows the R4 Mirror Lakes Easy rematch, seed 42, Saffron against Rowan. Both seats use the regular planner. The director plays every tick once and skips intervening footage. No units, resources, damage or victory state are injected. Change shot lengths, tick ranges, center or bearer tracking and zoom in the JSON. Keep tick ranges increasing and update still selections in the shell script if cuts move. The terminal checksum must match the balance run. Preflight with `godot --headless --fixed-fps 24 cinema/coronation.tscn -- cinema/coronation.json 24`.
+
+Breach occurs at 9725, pickup at 9730, delivery at 10066, theft at 14347 and renewed hold at 14539. The night alarm sounds in gameplay at 16644 and victory comes at 20539. The on-screen clock reflects game time. Label the edit accelerated desktop gameplay. Review the attached credits with any footage before public release.

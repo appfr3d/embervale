@@ -915,6 +915,8 @@ func command(key:String)->void:
 			else:
 				new_pending=true
 
+		"credits":
+			if OS.has_feature("web"): JavaScriptBridge.eval("document.getElementById('credits').showModal()")
 		"effects":
 			reduced_effects=not simple_effects
 			battery_saver=false

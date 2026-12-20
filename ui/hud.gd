@@ -294,7 +294,11 @@ func title_screen()->void:
 	var left:=x+18
 	var right:=left+cell+8
 	if home_page=="settings":
-		label("Settings",x,y+36,w,25,GOLD)
+		if OS.has_feature("web"):
+			label("Settings",left,y+36,cell,23,GOLD)
+			button("credits",Rect2(right,y+15,cell,43),"Credits & data")
+		else:
+			label("Settings",x,y+36,w,25,GOLD)
 		button("hud_scale",Rect2(left,y+65,cell,50),"Interface",["Compact","Standard","Large"][scale_index])
 		button("effects",Rect2(right,y+65,cell,50),"Effects","Reduced" if game.simple_effects else "Full")
 		button("sound",Rect2(left,y+123,cell,48),"Audio")
