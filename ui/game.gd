@@ -1240,6 +1240,9 @@ func finish(point:Vector2,right:=false)->void:
 			tap(point,right)
 		elif hud.action(point)==zone: command(zone)
 
+func can_zoom()->bool:
+	return not drill and not hud.setup and not hud.menu and not hud.palette and not hud.demolition and not (editing and editor.panel)
+
 func _input(e:InputEvent)->void:
 	if not score.unlocked and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
 		score.unlock()
@@ -1254,23 +1257,30 @@ func _input(e:InputEvent)->void:
 			else:
 				if editing:
 					editor.end_stroke()
-					zone="block"
+				zone="pinch"
 				dragged=true
 				boxing=false
 		else:
 			held.erase(e.index)
-			if held.is_empty() and not e.canceled: finish(e.position)
+			if held.is_empty() and not e.canceled and zone!="pinch": finish(e.position)
 			elif editing and e.canceled: editor.end_stroke()
 	elif e is InputEventScreenDrag and held.has(e.index):
-		if held.size()==2 and not drill and not (editing and editor.panel) and not hud.menu and not hud.demolition:
-			var other:Vector2=held.values()[1 if held.keys()[0]==e.index else 0]
-			zoom_at((e.position+other)/2,e.position.distance_to(other)/maxf(1.,held[e.index].distance_to(other)))
+		if zone=="pinch":
+			if can_zoom():
+				var previous:Vector2=held[e.index]
+				if held.size()==2:
+					var other:Vector2=held.values()[1 if held.keys()[0]==e.index else 0]
+					var ratio:=maxf(1.,e.position.distance_to(other))/maxf(1.,previous.distance_to(other))
+					zoom_at((e.position+other)/2,ratio,(previous+other)/2)
+				elif held.size()==1:
+					# Continue panning without restarting a wall, paint stroke or tap.
+					camera-=(e.position-previous)/zoom
 		elif held.size()==1: drag(e.position)
 		held[e.index]=e.position
 	elif e is InputEventMouse and e.device!=InputEvent.DEVICE_ID_EMULATION and held.is_empty():
 		if e is InputEventMouseButton:
 			if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-				if e.pressed and not drill and not (editing and editor.panel): zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
+				if e.pressed and can_zoom(): zoom_at(e.position,1.14 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.14)
 			elif e.pressed: begin(e.position)
 			else: finish(e.position,e.button_index==MOUSE_BUTTON_RIGHT)
 		elif e is InputEventMouseMotion:

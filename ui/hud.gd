@@ -963,23 +963,13 @@ func dialog(s:Sim)->void:
 	elif setup and atlas_open:
 		map_dialog(x,y,w,unit)
 	elif setup:
-		var crest:=58.*unit
-		if preload("res://sim/storage.gd").exists("auto"):
-			button("auto",Rect2(x+16,y+11*unit,76,40*unit),"Resume","Autosave")
-		else: icon(79,x+22,y+14*unit,crest)
-		label("Skirmish",x+96,y+33*unit,w-192,29,GOLD)
-		button("home_page",Rect2(x+w-94,y+11*unit,73,40*unit),"Back")
-		if timeout>0:
-			label(toast,x+12,y+79*unit,w-24,15,GOLD)
-		else:
-			if OS.has_feature("web"):
-				button("online",Rect2(x+w/2-124,y+54*unit,129,40*unit),"Multiplayer","",true)
-				button("editor",Rect2(x+w/2+11,y+54*unit,113,40*unit),"Map editor")
-			else: button("editor",Rect2(x+w/2-70,y+54*unit,140,40*unit),"Map editor")
+		icon(79,x+21,y+12*unit,46*unit,faction)
+		label("Skirmish",x+96,y+35*unit,w-192,29,GOLD)
+		button("home_page",Rect2(x+w-98,y+11*unit,78,48*unit),"Back")
 		var cell:=(w-36)/3.
 		for i in 3:
 			var realm:Dictionary=Sim.Roster.REALMS[i]
-			var r:=Rect2(x+20+i*cell,y+100*unit,cell-5,95*unit)
+			var r:=Rect2(x+20+i*cell,y+66*unit,cell-5,103*unit)
 			var accent:=Color(realm.color)
 			frame(r,STONE.lerp(accent,.34 if i==faction else .09),accent)
 			var side:=minf(56*unit,cell*.43)
@@ -987,25 +977,26 @@ func dialog(s:Sim)->void:
 			icon(79,mid-side-2,r.position.y+34*unit-side/2,side,i)
 			icon(69+i,mid+2,r.position.y+34*unit-side/2,side,i)
 			if i==faction: draw_rect(Rect2(r.position+Vector2(7,4),Vector2(r.size.x-14,3)),accent)
-			label(realm.name,r.position.x+5,r.position.y+74*unit,r.size.x-10,16,accent if i==faction else TEXT)
+			label(realm.name,r.position.x+5,r.position.y+80*unit,r.size.x-10,17,accent if i==faction else TEXT)
 			zones["realm"+str(i)]=r
-		label(Sim.Roster.REALMS[faction].bonus,x+15,y+212*unit,w-30,15,Color(Sim.Roster.REALMS[faction].color))
+		label(toast if timeout>0 else Sim.Roster.REALMS[faction].bonus,x+15,y+186*unit,w-30,15,GOLD if timeout>0 else Color(Sim.Roster.REALMS[faction].color))
 		var col:=(w-32.)/4.
 		var map_name:String=V.LANDS[map_choice] if map_choice<4 else "Random"
 		var opponent_name:String=Sim.Roster.REALMS[opponent].name if foes==1 else ("Both realms" if foes==2 else "Grand melee")
 		var side:int=V.SIZES[size_choice]
-		button("map_options",Rect2(x+19,y+233*unit,col-6,58*unit),map_name,"Map")
-		button("size",Rect2(x+19+col,y+233*unit,col-6,58*unit),"%d × %d"%[side,side],"Size")
-		button("opponent",Rect2(x+19+2*col,y+233*unit,col-6,58*unit),opponent_name,"1 rival" if foes==1 else "%d rivals"%foes)
-		button("difficulty",Rect2(x+19+3*col,y+233*unit,col-6,58*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
+		button("map_options",Rect2(x+19,y+204*unit,col-6,62*unit),map_name,"Map")
+		button("size",Rect2(x+19+col,y+204*unit,col-6,62*unit),"%d × %d"%[side,side],"Size")
+		button("opponent",Rect2(x+19+2*col,y+204*unit,col-6,62*unit),opponent_name,"1 rival" if foes==1 else "%d rivals"%foes)
+		button("difficulty",Rect2(x+19+3*col,y+204*unit,col-6,62*unit),["Relaxed","Easy","Normal","Hard","Expert"][difficulty],"Difficulty")
+		label("Choose a mode to start",x+18,y+284*unit,w-36,16,GOLD)
 		var sw:=(w-54.)/3.
-		button("peace",Rect2(x+20,y+302*unit,sw,54*unit),"Settlement","Peaceful")
-		var throne:=Rect2(x+27+sw,y+302*unit,sw,54*unit)
+		button("peace",Rect2(x+20,y+301*unit,sw,59*unit),"Settlement","Peaceful")
+		var throne:=Rect2(x+27+sw,y+301*unit,sw,59*unit)
 		frame(throne,Color("53315b").lightened(.1 if hover=="show_crown" else 0.),GOLD)
 		zones["show_crown"]=throne
 		draw_texture_rect(World.CROWN,Rect2(throne.get_center()-Vector2(12,21),Vector2(24,18)),false)
 		label("Crown",throne.position.x,throne.get_center().y+10,sw,16,GOLD)
-		button("start",Rect2(x+34+2*sw,y+302*unit,sw,54*unit),"Conquest","Free-for-all" if foes>=2 else "Destroy their hall",true)
+		button("start",Rect2(x+34+2*sw,y+301*unit,sw,59*unit),"Conquest","Free-for-all" if foes>=2 else "Destroy their hall",true)
 	else:
 		var royal:bool=s.crown.get("winner",-1)>=0
 		var outcome:="Coronation" if royal else "Hall destruction"
