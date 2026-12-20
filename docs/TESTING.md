@@ -187,3 +187,9 @@ Before alternate Forge sites and flank objectives, the same eight runs had zero 
 ### Save recovery (#39)
 
 Run `scripts/verify.py release menu recovery`. The headless recovery suite damages a five-seat save and checks rotation, a rejected replacement, a missing primary and fallback exhaustion. Production covers schema 5 migration. The Chromium check uses a fresh touch profile, two manual saves and scheduled autosaves. It limits the origin to one byte, expects a visible warning on both write paths, closes without unload handlers and truncates both primaries in IndexedDB. Inspect `build/recovery-auto.png` and `build/recovery-manual.png` for the backup notice and different match clocks. This does not simulate device eviction or establish Safari durability.
+
+## Connected walls (#100)
+
+Run `scripts/verify.py focus defenses gates interface online` for diagonal reversal, overlaps, blocked and enclosed work sites, costs, reload, gate travel, interrupted drags and guest orders. Run `scripts/verify.py release menu walls seat`. Inspect build/wall-*.png for a five-tile diagonal, red Hall overlap, Undo and Cancel. An eight-tile loop should retain its 56 timber price through pinch and rotation, leave 14 after Build and close around an empty center.
+
+With build/web served locally, run `python3 scripts/rooms_web.py http://127.0.0.1:3000/ local wall`. Check the guest zigzag costs 35, finishes and matches the host frame stream. This uses in-memory channels. Repeat on separate networks for #42.

@@ -50,7 +50,9 @@ var places:Dictionary={}
 var placing:=false
 var blueprint:="Farm"
 var candidate:=Sim.NONE
+var wall_points:Array=[]
 var wall_line:Array=[]
+var wall_errors:Dictionary={}
 var cursor:=Sim.NONE
 var marker:=0.0
 var camera:=Vector2(0,36*RISE+18)
@@ -609,8 +611,22 @@ func _draw()->void:
 		draw_line(center,tip,GOLD,3.)
 		Marks.convex(self,PackedVector2Array([tip+dir*6,tip+dir.orthogonal()*6,tip-dir.orthogonal()*6]),GOLD)
 	if placing and blueprint=="Wall":
-		for p in wall_line:
-			diamond(p,GOLD if sim.valid(p,"Wall") else Color.RED)
+		var footprint:={}
+		for p in wall_line: footprint[p]=true
+		for p:Vector2i in wall_line:
+			var existing:bool=sim.structures.get(p) in ["Gate","Wall"]
+			var available:=wall_line.size()<=Sim.WALL_LIMIT and not wall_errors.has(p) and sim.valid(p,"Wall")
+			var tint:=SKY if existing else (GOLD if available else Color.RED)
+			diamond(p,tint)
+			for step:Vector2i in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.UP,Vector2i.LEFT]:
+				var q:=p+step
+				if sim.structures.get(q) in ["Gate","Wall"]:
+					draw_line(project(p),project(q),SKY,3.)
+				elif footprint.has(q):
+					draw_line(project(p),(project(p)+project(q))/2,tint,3.)
+		for corner in wall_points:
+			ellipse(project(corner),6.,INK,5.)
+			ellipse(project(corner),5.,Color.WHITE,3.)
 	elif placing and candidate!=Sim.NONE:
 		var tint:=Color("adff97") if sim.valid(candidate,blueprint) else Color("ff6257")
 		diamond(candidate,tint)

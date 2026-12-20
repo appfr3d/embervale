@@ -46,7 +46,7 @@ func tick()->void:
 func checksum()->int:
 	var values:Array=[clock,root.map.nodes,root.crown,root.wolves]
 	for t in teams:
-		values.append([t.units,t.health,t.levels,t.map.sites,t.bank,t.queues,t.next_ticket,t.studies,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
+		values.append([t.units,t.lines,t.health,t.levels,t.map.sites,t.bank,t.queues,t.next_ticket,t.studies,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
 	return hash(values)
 
 static func number(value:Variant,low:int,high:int)->bool:
@@ -94,7 +94,13 @@ func execute(seat:int,packet:Variant)->String:
 			if s.fell.erase(p): return "Debris cleared"
 		"upgrade": return s.upgrade(p)
 		"wall":
-			if p!=Sim.NONE and pair(aux,s.map.extent): return s.fortify(ids,s.wall_cells(p,Vector2i(int(aux[0]),int(aux[1]))))
+			if p==Sim.NONE or not aux is Array or aux.is_empty() or aux.size()>=Sim.WALL_POINTS: return ""
+			var points:=[p]
+			var width:=s.map.extent
+			for index in aux:
+				if not number(index,0,width*width-1): return ""
+				points.append(Vector2i(int(index)%width,int(index)/width))
+			return s.fortify(ids,s.wall_path(points))
 		"build":
 			if p!=Sim.NONE and Sim.BUILDINGS.has(arg) and arg!="Wall": return s.build(ids,p,arg)
 		"attack":

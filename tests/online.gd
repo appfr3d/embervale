@@ -77,7 +77,33 @@ func recovery()->void:
 	check(not returned.local.map.visible.has(host.local.home),"return keeps private sight")
 	check(returned.local.home!=host.local.home and returned.local.faction==host.local.faction,"same realm rivals")
 
+func walls()->void:
+	var host:=Online.new(options(2,0),0)
+	var guest:=Online.new(options(2,0),1)
+	for game in [host,guest]:
+		var s:Sim=game.teams[1]
+		var a:=s.home+Vector2i(-1,3)
+		var b:=a+Vector2i(2,0)
+		var c:=b+Vector2i(0,1)
+		var d:=c+Vector2i(1,0)
+		var bends:=[]
+		for p:Vector2i in [b,c,d]: bends.append(p.y*s.map.extent+p.x)
+		var ids:=[s.workers()[0]]
+		var excess:=[]
+		excess.resize(32)
+		excess.fill(1)
+		for bad in [[],[1.5],[-1],[3600],["1"],excess]:
+			check(game.execute(1,["wall",ids,a.x,a.y,"",bad])=="","reject malformed bend")
+		var blocked:=bends+[s.home.y*s.map.extent+s.home.x]
+		check(game.execute(1,["wall",ids,a.x,a.y,"",blocked])!="Wall started" and s.bank[0]==70 and not s.structures.has(a),"no partial host order")
+		var packet:=JSON.stringify(["wall",ids,a.x,a.y,"",bends])
+		check(game.execute(1,JSON.parse_string(packet))=="Wall started" and s.bank[0]==35,"guest zigzag price")
+		for i in 600: game.tick()
+		for p in s.wall_path([a,b,c,d]): check(s.levels.has(p),"room completed "+str(p))
+	check(host.checksum()==guest.checksum(),"wall synchronization")
+
 func _init()->void:
+	walls()
 	recovery()
 	duel()
 	trio()

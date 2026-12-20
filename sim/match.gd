@@ -105,22 +105,63 @@ func station(p:Vector2i,ids:Array)->String:
 			return "Archer sent to tower"
 	return "Select an archer and tap the tower"
 
+const WALL_POINTS:=32
+const WALL_LIMIT:=128
+
+# Cross grid boundaries in order. Resolve exact corners consistently even
+# when retracing a segment in reverse.
 func wall_cells(start:Vector2i,end:Vector2i)->Array:
-	var cells:=[]
-	var d:=end-start
-	var step:=Vector2i(signi(d.x),0) if absi(d.x)>absi(d.y) else Vector2i(0,signi(d.y))
-	for n in mini(12,maxi(absi(d.x),absi(d.y))+1):
-		var at:=start+step*n
-		if structures.get(at)!="Gate": cells.append(at)
+	var cells:=[start]
+	var d:=(end-start).abs()
+	var step:=(end-start).sign()
+	var p:=start
+	while p!=end:
+		var moved:=(p-start).abs()
+		var cross_x:=(2*moved.x+1)*d.y
+		var cross_y:=(2*moved.y+1)*d.x
+		if cross_x<cross_y or (cross_x==cross_y and step.x>0): p.x+=step.x
+		else: p.y+=step.y
+		cells.append(p)
 	return cells
 
-func fortify(ids:Array,cells:Array)->String:
-	if cells.is_empty() or ids.is_empty(): return "Choose a wall line"
+func wall_path(points:Array)->Array:
+	var seen:={}
+	for i in points.size():
+		for p in wall_cells(points[maxi(0,i-1)],points[i]): seen[p]=true
+	return seen.keys()
+
+func new_walls(path:Array)->Array:
+	return path.filter(func(p:Vector2i)->bool:return structures.get(p) not in ["Gate","Wall"])
+
+# Probe the final footprint synchronously. No sites, queues or navigation
+# revisions are committed until every section has a reachable work square.
+func wall_errors(start:Vector2i,cells:Array)->Dictionary:
+	var errors:={}
+	for p in cells:
+		if not valid(p,"Wall"): errors[p]="Wall needs open ground"
+	if not errors.is_empty() or cells.is_empty(): return errors
+	var checked:=map.checked
+	var connected:=map.connected
+	map.connected={}
+	map.checked=-1
+	for p in cells: map.grid.set_point_solid(p)
+	for p in cells:
+		if map.route(start,p,1).is_empty(): errors[p]="No builder access"
+	for p in cells: map.grid.set_point_solid(p,false)
+	map.checked=checked
+	map.connected=connected
+	return errors
+
+func fortify(ids:Array,path:Array)->String:
+	if path.is_empty() or ids.is_empty(): return "Choose a wall line"
+	if path.size()>WALL_LIMIT: return "Limit %d wall tiles"%WALL_LIMIT
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
+	var cells:=new_walls(path)
+	if cells.is_empty(): return "No new walls"
 	var total:int=BUILDINGS.Wall.timber*cells.size()
 	if bank[0]<total: return "Need %d timber"%total
-	for p in cells:
-		if not valid(p,"Wall") or map.route(cell(units[ids[0]]),p,1).is_empty(): return "Wall needs open reachable ground"
+	var errors:=wall_errors(cell(units[ids[0]]),cells)
+	if not errors.is_empty(): return errors.values()[0]
 	for p in cells:
 		map.block(p)
 		map.sites[p]=0.

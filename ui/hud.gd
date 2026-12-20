@@ -630,10 +630,18 @@ func _draw()->void:
 		cmds=[["shape",game.formation,"Shape"],["rotate","Turn","90°"],["deploy","Move","Confirm"],["cancel_form","Cancel",""]]
 	elif game.placing:
 		title="New "+game.blueprint
-		status="Drag a line" if game.blueprint=="Wall" else "Tap a clear site"
+		status="Tap a clear site"
 		if game.blueprint=="Gate": status="Tap a wall or clear site"
 		face=Sim.BUILDINGS[game.blueprint].sprite
-		cmds=[["confirm","Build",building_price(game.blueprint,maxi(1,game.wall_line.size()) if game.blueprint=="Wall" else 1)],["cancel","Cancel",""]]
+		cmds=[["confirm","Build",building_price(game.blueprint)],["cancel","Cancel",""]]
+		if game.blueprint=="Wall":
+			var count:=s.new_walls(game.wall_line).size()
+			title="%d / %d tiles"%[game.wall_line.size(),Sim.WALL_LIMIT]
+			status="%d/%d points"%[game.wall_points.size(),Sim.WALL_POINTS] if count else "Tap corners"
+			if game.wall_line.size()>Sim.WALL_LIMIT: status="Too long"
+			elif count*Sim.BUILDINGS.Wall.timber>s.bank[0]: status="Need timber"
+			cmds[0][2]=building_price("Wall",count)
+			cmds.insert(1,["undo_wall","Undo","Last point"])
 	elif game.get("rubble_focus") and s.fell.has(point):
 		var record:Dictionary=s.fell[point]
 		title=record.kind+" ruins"
