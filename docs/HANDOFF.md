@@ -6,9 +6,9 @@
 
 ## Current checkpoint
 
-- #4 B5 (#37) adds same-tab guest recovery, a countdown and sequenced orders. See #37 for verification and publication.
-- Next candidate is #4 B6 (#38, portable maps). Recheck dependencies and owner comments. Multiplayer stays free-for-all.
-- #10 needs human listening. Physical Safari, sustained performance, long-match catch-up and cross-network rooms remain unverified. Local recovery tests use an in-memory channel.
+- #4 B6 (#38) adds terrain JSON export and unsaved import previews in the web editor. See #38 for checks and publication.
+- Next candidate is #5 P1 (#99 zoom and #101 Skirmish). Recheck blockers and owner comments. Review #4 completion separately.
+- #10 needs human listening. Physical Safari file handling, sustained performance, long-match catch-up and cross-network rooms remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
 ## Find one batch

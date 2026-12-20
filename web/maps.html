@@ -1,0 +1,27 @@
+<script>
+window.emberMaps = {
+  pick(limit, receive) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > limit) return receive("", "Map exceeds 32 KiB");
+      let data;
+      try {
+        const raw = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+        data = JSON.parse(raw);
+        if (Object.keys(data).length !== 6 || !["version","size","seed","layout","players"].every(k => Number.isSafeInteger(data[k])) ||
+            !Array.isArray(data.rows) || data.rows.some(row => typeof row !== "string"))
+          throw new Error("Invalid rows");
+        data = JSON.stringify(data);
+      } catch {
+        return receive("", "Invalid map file");
+      }
+      receive(data, "");
+    };
+    input.click();
+  }
+};
+</script>

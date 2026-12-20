@@ -24,6 +24,7 @@ func editing()->void:
 	a.line(Vector2i(30,0),Vector2i(30,79),2,0)
 	a.commit()
 	check(a.issue()!="","stranded Hall")
+	check(Atlas.new().import_map(JSON.stringify(a.document()),1,0)!="","reject stranded Hall")
 	a.replay(false)
 	check(a.issue()=="" and a.document()==before,"undo entire stroke")
 	a.replay(true)
@@ -40,6 +41,13 @@ func editing()->void:
 	bad=before.duplicate(true)
 	bad.rows[18][18]="~"
 	check(not Atlas.new().restore(bad,1,0),"reject changed Hall")
+	var imported:=Atlas.new()
+	check(imported.import_map(JSON.stringify(before),2,1)=="" and imported.document()==before and imported.saved.is_empty(),"five-seat file preview")
+	for raw in ["{","[]"," ".repeat(Atlas.MAX_BYTES)+JSON.stringify(before),JSON.stringify(bad)]:
+		check(Atlas.new().import_map(raw,1,0)!="","reject invalid file")
+	for change in [{"version":2},{"players":3.5},{"size":60},{"room":"secret"},{"rows":["!"]}]:
+		check(Atlas.new().import_map(JSON.stringify(before.merged(change,true)),1,0)!="","reject invalid fields")
+	check(FileAccess.get_file_as_string(Atlas.path(98))==JSON.stringify(before),"preview preserves draft")
 	DirAccess.remove_absolute(Atlas.path(98))
 
 func grand_melee()->void:
