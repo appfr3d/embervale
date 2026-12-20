@@ -13,6 +13,8 @@ var waiting:=false
 var frames:Array=[]
 var room_name:=""
 
+const WebProfile=preload("res://ui/web_profile.gd")
+var profiler:WebProfile
 var hud:=Hud.new()
 var held:Dictionary={}
 
@@ -35,6 +37,7 @@ var theft_alarm:=false
 var touch_screen:=false
 var suspended:=false
 var redraw_needed:=true
+var view_clock:=0.
 var frame_budget:=0.
 var pending_delta:=0.
 var backdrop_clock:=0.
@@ -196,6 +199,8 @@ func _ready()->void:
 		OS.low_processor_usage_mode=true
 	super()
 	settings.load("user://preferences.cfg")
+	reduced_effects=settings.get_value("display","reduced",false)
+	battery_saver=settings.get_value("display","battery",false)
 	add_child(mixer)
 	mixer.restore(settings)
 	cues.setup(mixer)
@@ -237,6 +242,8 @@ func preview_realm()->void:
 
 func persist()->void:
 	mixer.store(settings)
+	settings.set_value("display","reduced",reduced_effects)
+	settings.set_value("display","battery",battery_saver)
 	settings.set_value("game","hud_scale",hud.scale_index)
 	settings.set_value("game","slot",slot)
 	settings.set_value("game","realm",hud.faction)
@@ -303,7 +310,7 @@ func _process(delta:float)->void:
 	if waiting: return
 	if hud.setup and hud.home_page:
 		backdrop_clock+=delta
-		if not redraw_needed and screen==get_viewport_rect().size and backdrop_clock<.083: return
+		if not redraw_needed and screen==get_viewport_rect().size and backdrop_clock<(.25 if battery_saver else .083): return
 		hud.timeout=maxf(0.,hud.timeout-backdrop_clock)
 		backdrop_clock=0.
 		redraw_needed=false
@@ -312,13 +319,13 @@ func _process(delta:float)->void:
 		var offset:=Vector2(0,screen.y*.24) if portrait else Vector2(screen.x*.22,0)
 		camera=project(sim.home)+(offset+Vector2(12*sin(t*.22),5*cos(t*.29)))/zoom
 		update_view(delta)
-		material_ground.set_shader_parameter("water_time",t)
+		if not simple_effects: material_ground.set_shader_parameter("water_time",t)
 		hud.queue_redraw()
 		return
 	var refresh_hud:=true
+	var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
+	var changed:=redraw_needed or screen!=get_viewport_rect().size
 	if touch_screen:
-		var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
-		var changed:=redraw_needed or screen!=get_viewport_rect().size
 		var stopped:=hud.ceremony<=0 and (hud.setup or (not online and (hud.palette or hud.menu or hud.paused)) or sim.result!="")
 		if stopped and not changed and not moving and hud.timeout<=0 and marker<=0:
 			pending_delta=0.
@@ -349,7 +356,10 @@ func _process(delta:float)->void:
 				if drill:
 					drill.advance()
 				elif demo: demo.advance()
-				else: sim.step()
+				else:
+					var before:=Time.get_ticks_usec() if profiler else 0
+					sim.step()
+					if profiler and profiler.sample(sim,before): profiler=null
 				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
 					record_result()
@@ -405,7 +415,12 @@ func _process(delta:float)->void:
 	if drill:
 		frame_drill(delta)
 		refresh_hud=true
-	update_view(delta)
+	# Throttle only quiet world redraws. Commands and simulation still run above.
+	view_clock+=delta
+	var urgent:=changed or moving or hall_alarm or theft_alarm or sim.result!="" or revision!=sim.sight_version
+	if not battery_saver or urgent or view_clock+.0001>=.1:
+		update_view(view_clock)
+		view_clock=0.
 	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
 	if refresh_hud:
 		hud_clock=0.
@@ -448,6 +463,7 @@ func reset(s:Sim)->void:
 	pending_delta=0.
 	frame_budget=0.
 	redraw_needed=true
+	profiler=null
 	sim=s
 	drill=null
 	restart_lesson=false
@@ -884,6 +900,9 @@ func command(key:String)->void:
 			var state:=Storage.load_slot(source,status)
 			if state:
 				reset(state)
+				if OS.has_feature("web") and key=="auto":
+					var sink:=JavaScriptBridge.get_interface("EmberProfiler")
+					if sink: profiler=WebProfile.new(sink,reduced_effects,battery_saver)
 				if status.recovered: hud.say("Backup loaded. Recent progress lost.")
 			else:
 				hud.menu=false
@@ -896,6 +915,13 @@ func command(key:String)->void:
 			else:
 				new_pending=true
 
+		"effects":
+			reduced_effects=not simple_effects
+			battery_saver=false
+			persist()
+		"battery":
+			battery_saver=not battery_saver
+			persist()
 		"sound":
 			hud.mixing=true
 		"mix_done":

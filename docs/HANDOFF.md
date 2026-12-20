@@ -6,8 +6,8 @@
 
 ## Current checkpoint
 
-- #5 R2 (#46, #47) adds the web bug report, seeded reproduction and a Chromium farm and resume gate before Pages upload. See both issues for publication evidence.
-- Next candidate is #5 R3 (#40 after #14, #11 and #12). Recheck blockers and owner comments. Review #4 completion separately.
+- #5 R3 (#40) adds reduced effects, battery saver and repeatable web measurements. See docs/TESTING.md for the 100-tick workloads and #40 for publication.
+- Next candidate is #5 R4 (#43 after #27 and #23). Check #3 T1, dependencies and recent owner comments. Review #4 completion separately.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 

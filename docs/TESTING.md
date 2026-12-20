@@ -201,3 +201,38 @@ Open the in-match menu and choose **Report a bug**. Copy the text, then use the 
 Run `scripts/verify.py release menu opening` locally or `scripts/verify.py browser opening` against an existing build/web. In a clean 390×844 touch profile the latter starts River Valley 60, seed 73, Settlement, verifies the copied zero-food report, places a farm at (250,520), accelerates time and checks farm completion and harvest. Continue after reload must recover a productive farm and at least one autosave interval. Inspect build/opening-*.png and build/verify-browser-opening.log. This is Chromium emulation.
 
 Negative control in a disposable checkout after export: replace build/web/index.html with a blank canvas and rerun the browser command. Expect nonzero exit and opening-failure.png. In CI the browser step precedes artifact upload and deploy requires the build job to succeed.
+
+## Web workload measurements (#40)
+
+Run `scripts/verify.py release workloads menu opening` on an otherwise idle machine. For repeats use `scripts/verify.py browser workloads` with the same export and fixtures. The long check loads each save into fresh Chromium storage, taps Settings and reloads for each nondefault mode, then taps Continue. Inspect build/profile-*.json and matching PNGs. The optional EmberProfiler listener measures the first 100 ticks only after loading an autosave. Ordinary play does not collect samples or send telemetry.
+
+Cases use seed 73. Raid is the existing 3:15 mixed battle with 36 friendlies. Archers attacks the Hall with 36 enemy archers. Movers start with the same alternating orders as tests/benchmark.gd, already issued before loading. Large is a 100×100 Conquest duel. The browser compares a digest of both sides' persisted simulation fields, visible and explored cells, map nodes, wolves, Crown and milestones at tick 100 of the sample, plus the count of ticks showing a Hall warning. The mobile suite separately checks redraw pacing and immediate input, fog and alarm refresh.
+
+Frame intervals span animation callbacks with WebGL draws. Hz is effective simulation ticks per wall second, targeting 20. Tick costs time sim.step alone. Route time is a separate batch of 100 successful map.route calls from four spawn tiles toward (13,5) or (27,5) with radius one after the sample. It excludes issuing orders. Memory is sampled at the end of each case. Values are single runs including startup effects and scheduler noise, unsuitable for ranking small differences.
+
+Cloud Linux, Xeon Platinum 8573C (2 CPU quota, 8 GiB container), Chromium 156.0.8078.79, SwiftShader WebGL2, simulated 844×390 touch at DPR 1, Godot 4.7.2 Compatibility. Before choosing effects limits, the instrumented baseline EV-644a04dcbe4ffcd6a151 averaged 250 ms/frame in Raid and 186 ms in Archers. The 1000 movers needed 32.76 ms/step on average and 59.50 ms at p95. This motivated trimming decorative work without changing orders or the 50 ms simulation step.
+
+The final export EV-0d4cf0865d6903586416 matched state and warning counts across all three modes for every workload. All 36-archer captures show the Hall alarm and minimap ring (96 warning ticks). Heap is Chromium performance.memory.usedJSHeapSize in MiB, sensitive to garbage collection and excluding total process and GPU footprint. Raw JSON also contains CDP heap and backing store measurements. Times are milliseconds, pairs show mean / p95.
+
+| Workload | Mode | Frame | Hz | Step | 100 routes | Heap MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| raid | full | 227.3/283.4 | 12.1 | 8.28/32.30 | 32.90 | 32.4 |
+| raid | reduced | 224.1/316.7 | 12.3 | 8.03/30.40 | 4.80 | 70.1 |
+| raid | battery | 256.3/383.3 | 10.2 | 11.54/35.20 | 5.10 | 87.0 |
+| archers | full | 183.3/216.7 | 15.3 | 5.45/24.90 | 16.70 | 21.6 |
+| archers | reduced | 197.2/283.3 | 13.9 | 6.01/27.80 | 32.70 | 69.6 |
+| archers | battery | 172.5/200.0 | 15.3 | 4.92/13.90 | 26.40 | 71.7 |
+| 200 | full | 237.0/316.6 | 11.7 | 11.64/38.80 | 40.90 | 71.2 |
+| 200 | reduced | 229.6/366.7 | 12.1 | 9.93/17.30 | 21.40 | 22.5 |
+| 200 | battery | 226.8/316.7 | 11.8 | 10.60/36.00 | 24.40 | 21.1 |
+| 500 | full | 318.5/416.7 | 8.7 | 19.71/44.50 | 20.30 | 22.4 |
+| 500 | reduced | 360.2/516.6 | 7.6 | 24.49/55.10 | 14.80 | 21.5 |
+| 500 | battery | 275.2/333.3 | 9.6 | 17.08/47.10 | 30.90 | 72.1 |
+| 1000 | full | 459.2/600.0 | 5.9 | 35.19/67.80 | 12.00 | 23.8 |
+| 1000 | reduced | 397.7/483.3 | 6.8 | 30.70/61.90 | 7.30 | 22.6 |
+| 1000 | battery | 420.4/483.3 | 6.4 | 32.96/63.60 | 11.90 | 75.5 |
+| large | full | 182.9/216.7 | 15.6 | 1.60/7.60 | 15.00 | 73.0 |
+| large | reduced | 177.3/300.0 | 15.7 | 1.29/4.60 | 25.30 | 70.5 |
+| large | battery | 176.4/216.7 | 15.5 | 1.52/5.80 | 40.30 | 92.3 |
+
+This software-rendered machine did not sustain 20 Hz. The redraw cap applies only to quiet views that could otherwise render faster than 10 Hz. Neither option consistently sped up the stress cases. Repeat on target hardware for #41 before drawing battery or mobile performance conclusions.
