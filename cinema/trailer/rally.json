@@ -1,0 +1,10 @@
+{
+  "fps":24, "seconds":4, "speed":0.37, "seed":73,
+  "formation":[
+    [24,22,["Ram","Archer","Archer","Archer","Ram"]],
+    [24,24,["Rider","Guard","Guard","Guard","Rider"]],
+    [25,26,["Rider","Explorer","Guard","Rider"]]
+  ],
+  "actions":[],
+  "camera":[[0,26,23.5,2.65],[1.99,26,26.2,2.35],[2,26,27,2.7,"cut"],[4,26,28,2.25]]
+}

@@ -1,7 +1,7 @@
 # Playable conquest build
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
-[Beta trailer production files](../cinema/trailer/README.md) · 38 seconds at 1280×720. The Crown replay verifies checksum 125868340. Generated captures stay in build/trailer/.
+[Beta trailer production files](../cinema/trailer/README.md) · 40 seconds at 1280×720. The Crown replay verifies checksum 125868340. Generated captures stay in build/trailer/.
 
 | Milestone | State | Evidence and limits |
 | --- | --- | --- |

@@ -15,6 +15,18 @@ func _ready()->void:
 		demo=Siege.new()
 		reset(demo.s)
 	else: reset(Sim.new(int(timeline.seed)))
+	# Offline rally shot. Each file marches toward its own waypoint.
+	for row:Array in timeline.get("formation",[]):
+		var origin:=Vector2i(row[0],row[1])
+		for offset in row[2].size():
+			var cell:=origin+Vector2i(offset,0)
+			if sim.map.blocked(cell):
+				push_error("Blocked formation cell "+str(cell))
+				get_tree().quit(1)
+				return
+			var id:int=sim.next_id
+			sim.spawn(cell,row[2][offset])
+			sim.order([id],"Move",Vector2i(cell.x,30))
 	hud.setup=false
 	if timeline.has("stock"): sim.bank=timeline.stock.map(func(n:float)->int:return int(n))
 	choose([])
