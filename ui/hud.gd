@@ -626,10 +626,11 @@ func _draw()->void:
 	var cmds:Array=[]
 	var point:=game.focus
 	var idle:=s.free_workers().size()
+	var idle_count:="%d/%d"%[idle,s.workers().size()]
 	if not watching and not s.eliminated:
 		var anchor_y:=row+top+(8. if portrait else 7.)
 		if not s.opponents.is_empty(): anchor_y+=102
-		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle %d"%idle,"",idle>0)
+		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle "+idle_count,"",idle>0)
 	if game.get("tactic")!="":
 		title=game.get("tactic")
 		status="Tap a destination"
@@ -698,6 +699,18 @@ func _draw()->void:
 					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
 					cmds[3]=["crown_order",action,"Crown"]
 					if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
+		if u.role=="Steward":
+			var resource: String=V.NAMES[u.auto_kind] if u.job=="Gather" and u.has("auto_kind") else ""
+			cmds[1 if s.conquest else 3]=["gather_menu","Gather",resource if resource!="" else "Auto"]
+			if resource!="": status="Auto • "+resource+(" • Returning" if u.returning else "")
+			elif u.job=="Gather" and s.map.nodes.has(u.goal):
+				status=V.NAMES[s.map.nodes[u.goal].kind]+" • "+status
+			if game.get("gathering"):
+				title="Auto gather"
+				cmds=[]
+				for kind in 3:
+					cmds.append(["gather:"+str(kind),V.NAMES[kind],"Active" if resource==V.NAMES[kind] else "Nearest"])
+				cmds.append(["gather_back","Back","Orders"])
 	else:
 		if s.map.nodes.has(point) and s.map.visible.has(point):
 			var n:Dictionary=s.map.nodes[point]
@@ -780,11 +793,12 @@ func _draw()->void:
 		draw_rect(track,GOLD)
 	for i in cmds.size():
 		var c:Array=cmds[i]
+		if c[0]=="idle": c[2]=idle_count
 		var rect:=Rect2(split+i*button_width,y+8,button_width-5,bar-16)
 		if c[2] is Array:
 			button(c[0],rect,c[1]," ",i==0)
 			costs(c[2],rect.get_center()+Vector2(0,11),rect.size.x-6,19.)
-		else: button(c[0],rect,c[1],c[2],i==0)
+		else: button(c[0],rect,c[1],c[2],i==0 and not c[0].begins_with("gather:"))
 	zones["panel"]=Rect2(left,y,bw,bar)
 	if timeout>0 or paused:
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"

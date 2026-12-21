@@ -1,5 +1,9 @@
 # Embervale session handoff
 
+## Steward controls
+
+The idle button shows free/total stewards. Gather assigns a resource type, while tapping a field limits work to that field. See docs/screenshots/steward-*.png for Chromium captures of this build.
+
 ## Paste into a fresh Codex session
 
 > In appfr3d/embervale, follow AGENTS.md and docs/HANDOFF.md. Read GitHub #1 and the relevant parent’s session batches. Take the first ready batch, check blockers and owner comments, implement and verify it, update the handoff, open one PR, merge to main after checks, verify Pages and post evidence before closing completed issues. Stop after one batch. Report links and exceptions briefly.

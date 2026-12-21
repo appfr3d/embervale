@@ -4,6 +4,9 @@
 
 A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against up to four rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
 
+## Assign stewards
+**Idle 2/5** means two of your five stewards are free. Tap it to cycle through them. Select a steward and choose **Gather → Timber, Stone or Gold** to work the nearest visible, reachable source and move on when it runs out. Select the steward again to see the assignment. If no matching source remains in reach, the steward goes idle. Tap a resource directly to work just that field.
+
 ## Respond to a raid
 Tap **Hall under attack** to jump home without losing your selection. The red banner and minimap ring stay visible for four game seconds after the latest hit. During a Crown theft, tap the red Crown countdown to jump to the contested door. Both warnings work with sound muted.
 

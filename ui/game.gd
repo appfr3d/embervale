@@ -19,6 +19,7 @@ var hud:=Hud.new()
 var held:Dictionary={}
 
 var dragged:=false
+var gathering:=false
 var attack_move:=false
 var tactic:=""
 var patrol_start:=Sim.NONE
@@ -438,6 +439,7 @@ func preview_slots()->void:
 		places=Sim.Formation.slots(sim,selected,formation_goal,formation,facing,true)
 
 func choose(ids:Array,point:=Sim.NONE)->void:
+	gathering=false
 	clear_formation()
 	previous_army=[]
 	selected=ids.filter(func(id:int)->bool:return sim.units.has(id) and sim.units[id].job!="Garrison")
@@ -735,6 +737,15 @@ func command(key:String)->void:
 			else:
 				hud.say(sim.demolish(focus,kind))
 				if not sim.map.sites.has(focus): choose([])
+		return
+	gathering=key=="gather_menu"
+	if gathering or key=="gather_back": return
+	if key.begins_with("gather:"):
+		var kind:=int(key.substr(7))
+		if online: submit("auto_gather",Sim.NONE,"",kind)
+		else:
+			var notice:=sim.auto_gather(selected,kind)
+			if notice!="": hud.say(notice)
 		return
 	if online and online_command(key): return
 	if sim.result!="" and not hud.setup:
@@ -1228,7 +1239,7 @@ func tap(point:Vector2,right:=false)->void:
 			choose([],sim.home)
 			return
 		job="Deliver"
-	elif sim.map.visible.has(p) and sim.map.nodes.has(p): job="Gather"
+	elif sim.map.visible.has(p) and sim.map.nodes.has(p): job="Field"
 	elif sim.map.sites.has(p):
 		if sim.kind_at(p)=="Watchtower" and sim.levels.has(p) and not sim.garrison.has(p) and selected.any(func(id:int)->bool:return sim.units[id].role=="Archer"):
 			if online: submit("station",p)
@@ -1251,6 +1262,7 @@ func tap(point:Vector2,right:=false)->void:
 			cursor=p
 		else: choose([],p)
 		return
+	gathering=false
 	if online: submit("order",p,job)
 	if online or sim.order(selected,job,p):
 		cursor=p

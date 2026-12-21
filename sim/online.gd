@@ -124,8 +124,10 @@ func execute(seat:int,packet:Variant)->String:
 		"hold":
 			s.order(ids,"Idle",Sim.NONE)
 			for id in ids: s.units[id].job="Hold"
+		"auto_gather":
+			if number(aux,0,2): return s.auto_gather(ids,int(aux))
 		"order":
-			if arg not in ["Deliver","Idle","Move","Gather","Build"]: return ""
+			if arg not in ["Deliver","Idle","Move","Gather","Field","Build"]: return ""
 			if arg!="Idle" and p==Sim.NONE: return ""
 			if arg=="Build" and not s.map.sites.has(p): return ""
 			if not s.order(ids,arg,p): return "No clear route"

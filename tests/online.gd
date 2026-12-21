@@ -20,6 +20,11 @@ func duel()->void:
 	for game in [host,guest]:
 		for seat in 2:
 			var side:Sim=game.teams[seat]
+			var worker:int=side.workers()[0]
+			game.execute(seat,["auto_gather",[worker],-1,-1,"",0])
+			check(side.units[worker].get("auto_kind")==0,"auto timber")
+			game.execute(seat,["auto_gather",[worker],-1,-1,"",3])
+			check(side.units[worker].get("auto_kind")==0,"no auto food")
 			var farm:Vector2i=side.home+Vector2i(0,3)
 			var packet:Array=["build",side.workers(),farm.x,farm.y,"Farm",0]
 			check(game.execute(seat,JSON.parse_string(JSON.stringify(packet)))=="Foundation placed","farm order")
