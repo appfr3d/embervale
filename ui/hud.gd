@@ -798,7 +798,7 @@ func _draw()->void:
 		if c[2] is Array:
 			button(c[0],rect,c[1]," ",i==0)
 			costs(c[2],rect.get_center()+Vector2(0,11),rect.size.x-6,19.)
-		else: button(c[0],rect,c[1],c[2],i==0)
+		else: button(c[0],rect,c[1],c[2],i==0 and not c[0].begins_with("gather:"))
 	zones["panel"]=Rect2(left,y,bw,bar)
 	if timeout>0 or paused:
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"

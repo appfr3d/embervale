@@ -2,7 +2,7 @@
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
 ## Steward controls
-Idle shows free/total stewards. Gather assigns the nearest visible reachable timber, stone or gold and searches again after depletion. Direct taps work one field. The full headless suite and cinema preflights passed. The web export passed Chromium idle cycling with touch and mouse and local loopback rooms. At 844×390, choosing Gold showed Auto • Gold and changed Idle 4/4 to 3/4. Physical phones, Safari and remote peers remain unverified.
+Idle shows free/total stewards. Gather assigns the nearest visible reachable timber, stone or gold and searches again after depletion. Timber, Stone and Gold share the same button color. The Active label identifies the current assignment. Direct taps work one field. The full headless suite and cinema preflights passed. The web export passed Chromium idle cycling with touch and mouse and local loopback rooms. At 844×390, choosing Gold showed Auto • Gold and changed Idle 4/4 to 3/4. Physical phones, Safari and remote peers remain unverified.
 
 | Milestone | State | Evidence and limits |
 | --- | --- | --- |
