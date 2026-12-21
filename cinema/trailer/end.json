@@ -1,0 +1,85 @@
+{
+  "match": {
+    "humans": 1,
+    "bots": 1,
+    "names": [
+      "Host"
+    ],
+    "seed": 42,
+    "size": 80,
+    "map": 1,
+    "realms": [
+      2,
+      1
+    ],
+    "difficulty": 1,
+    "crown": true
+  },
+  "checksum": 125868340,
+  "shots": [
+    {
+      "name": "Breach",
+      "seconds": 4,
+      "from": 9595,
+      "to": 9735,
+      "center": [
+        42,
+        38
+      ],
+      "zoom": 1.95
+    },
+    {
+      "name": "Escort",
+      "seconds": 3,
+      "from": 9736,
+      "to": 10075,
+      "follow": true,
+      "zoom": 1.45
+    },
+    {
+      "name": "Theft",
+      "seconds": 1,
+      "from": 14275,
+      "to": 14555,
+      "center": [
+        18,
+        18
+      ],
+      "zoom": 1.45
+    },
+    {
+      "name": "Night watch",
+      "seconds": 3,
+      "from": 16590,
+      "to": 16800,
+      "center": [
+        18,
+        21
+      ],
+      "zoom": 1.55
+    },
+    {
+      "name": "Coronation",
+      "seconds": 1,
+      "from": 20490,
+      "to": 20539,
+      "center": [
+        18,
+        18
+      ],
+      "zoom": 1.45
+    },
+    {
+      "name": "Victory",
+      "seconds": 3,
+      "from": 20539,
+      "to": 20539,
+      "center": [
+        18,
+        18
+      ],
+      "zoom": 1.45
+    }
+  ],
+  "hide_controls": true
+}

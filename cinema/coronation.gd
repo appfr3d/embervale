@@ -57,6 +57,7 @@ func _process(_delta:float)->void:
 	zoom=shot.zoom*clampf(screen.x/1280.,.64,1.5)
 	if sim.result!="": hud.ceremony=maxf(.01,1.8-frame/float(fps))
 	update_view(1./fps)
+	if edit.get("hide_controls",false): hud.visible=sim.result!=""
 	hud.queue_redraw()
 	if stills:
 		var path:="res://build/stills/%02d-%03d.png"%[shot_index,frame]
