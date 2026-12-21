@@ -59,6 +59,31 @@ func _init()->void:
 	assert(g.selected==[other])
 	g.command("back_army")
 	assert(g.selected==[guard] and g.camera==view)
+	g.choose([worker])
+	s.map.add_node(node,0,40)
+	s.map.nodes[node].amount=1
+	var next:=p+Vector2i(0,-4)
+	s.map.add_node(next,0,40)
+	s.refresh()
+	g.command("gather_menu")
+	assert(g.gathering)
+	g.command("gather:0")
+	assert(u.goal==node and u.auto_kind==0)
+	g.choose([guard])
+	g.choose([worker])
+	assert(u.auto_kind==0 and not g.gathering)
+	for tick in 180:
+		s.economy()
+		if u.goal==next: break
+	assert(u.goal==next and u.job=="Gather" and u.auto_kind==0)
+	s.map.add_node(node,0,40)
+	s.map.nodes[node].amount=1
+	assert(s.order([worker],"Field",node) and not u.has("auto_kind"))
+	for tick in 180:
+		s.economy()
+		if u.job=="Idle": break
+	assert(u.job=="Idle" and s.map.nodes.has(next))
+	g.choose([guard])
 	s.eliminated=true
 	g.command("idle_cycle")
 	assert(g.selected==[guard] and s.free_workers().is_empty())
