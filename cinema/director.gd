@@ -34,6 +34,24 @@ func _ready()->void:
 	hud.timeout=0
 
 func cue(a:Array)->void:
+	# Stage the offline assault after the seek, then let normal combat take over.
+	if a[1]=="assault":
+		for id in sim.troops():
+			if sim.units[id].role=="Ram":
+				sim.targets.erase(id)
+				sim.units.erase(id)
+		var squad:Array=[]
+		for entry:Array in a[2]:
+			var origin:=Vector2i(entry[0],entry[1])
+			if sim.map.blocked(origin):
+				push_error("Blocked assault cell "+str(origin))
+				get_tree().quit(1)
+				return
+			squad.append(sim.next_id)
+			sim.spawn(origin,entry[2])
+		sim.refresh()
+		Sim.War.march(sim,squad,Vector2i(a[3],a[4]))
+		return
 	if a[1]=="seek":
 		var target:=roundi(a[2]*20.)
 		if not demo or target<sim.ticks:
