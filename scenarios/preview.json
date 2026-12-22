@@ -1,0 +1,28 @@
+{
+  "id": "valley_trials", "revision": 1, "title": "Valley Trials",
+  "ending": "The crossing is safe. The Hall still stands.",
+  "missions": [
+    {
+      "id": "crossing", "title": "The Crossing", "scenario": "ford", "revision": 1,
+      "goals": {"scout": "Scout the ford", "supply": "Gold delivered"},
+      "intro": "Scout the mint ring above the Hall.",
+      "objective": "Bring 30 gold from the marked mine home.",
+      "victory": "The supplies are home. Defend the Hall.",
+      "defeat": "The caravan left without the supplies.",
+      "reward": {"flag": "escort", "by_tick": 3600, "label": "Finish in 3 min for an extra guard next time"},
+      "story": {"deadline": 9000, "label": "Extra time"},
+      "next": "stand"
+    },
+    {
+      "id": "stand", "title": "The Last Watch", "scenario": "hold", "revision": 1,
+      "goals": {"survive": "Hold the Hall"},
+      "intro": "Two patrols are closing in from the east.",
+      "objective": "Keep the Hall standing for 30 seconds.",
+      "victory": "The patrols have withdrawn.",
+      "defeat": "The Hall has fallen. Regroup and try again.",
+      "incoming": {"escort": "Guard"},
+      "story": {"unit": "Archer", "label": "Extra archer"},
+      "next": ""
+    }
+  ]
+}

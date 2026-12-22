@@ -1,6 +1,6 @@
 # Campaign handoff — The Fall of Embervale
 
-**Next session · E2 — Build the campaign shell and progression with both E1 fixtures.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
+**Next session · M1 — Build The Exiles as a standalone story mission.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
 
 ## Paste into a new session
 
@@ -25,8 +25,8 @@ The IDs below are local planning IDs. Each row can span sessions. Record partial
 | ID | Deliverable | Needs | Normal target | Status |
 | --- | --- | --- | --- | --- |
 | E1 | Shared scenario runner and two contrasting test scenarios | Current code audit | — | Complete · [rules](SCENARIOS.md) and fixtures verified |
-| E2 | Campaign menu, mission sequence, save and results | E1 | — | Ready next |
-| M1 | The Exiles · expansion under pressure | E1 | 12–15 min | Planned |
+| E2 | Campaign menu, mission sequence, save and results | E1 | — | Complete · [Valley Trials preview](../scenarios/preview.json) |
+| M1 | The Exiles · expansion under pressure | E1 | 12–15 min | Ready next |
 | M2 | Beyond the River · contested resources | E1, capture and delivery rules | 15–20 min | Planned |
 | M3 | The Long Night · wave defence | E1, clock and waves | 12–15 min | Planned |
 | M4 | The Broken Kingdom · simultaneous control | M2 capture rules, hold timer | 15–20 min | Planned |
@@ -145,6 +145,15 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 4. Update the queue and next-session line. Link changed scenario/map revisions, reusable rules, tests and any relevant PR. For final QA run M1–M6 in sequence on a fresh profile, then reload and replay. Record combined time, progression integrity and outstanding balance work.
 
 ### Session log
+
+#### E2 · 2026-12-22 · [40f3f38](https://github.com/appfr3d/embervale/commit/40f3f38a4dee9d0fb9c530a47b90e683a28c271b)
+
+- Campaigns opens [Valley Trials revision 1](../scenarios/preview.json). This preview uses E1's ford and hold revision 1 without changing either map. The [controller](../ui/campaign.gd) manages mission entries, checkpoints and first-win rewards. The HUD and game handle briefing, objective text, timers, menu, results and replay. [Storage policy and standalone API](SCENARIOS.md#campaign-preview-and-development-runs).
+- Normal keeps fixture settings. Story adds crossing time and a defender. Deliver in 3 minutes to earn an optional guard for the second fixture. The preview has a separate ID. Keep Learn to Play, preview and future story progress independent. No entitlement or checkout work.
+- [Automated orders](../tests/campaign.gd) covered unlock, a locked standalone run, resume, defeat, retry, replay during another checkpoint, bonus on/off, duplicate result handling, rejected altered records, career isolation, save failure and the final win. No new simulation rules.
+- Godot 4.7.2 passed `scripts/verify.py focus campaign scenario lesson` and `scripts/verify.py release campaign menu lesson scenario` (40 suites, both cinema checks, Web export and all four Chromium checks). Inspected emulated touch landscape and portrait, Story Save & exit, and mouse Continue from a seeded checkpoint through the final results and replay menu.
+- Automated fixture times only. No Normal human mission time or strategy evidence. Physical device, Safari, storage eviction and human usability checks remain open. #91, #93 and #95 retain their separate scope.
+- Next build M1 in a separate campaign namespace. Start by extending the four-unit setup for authored starting positions and finished buildings. Add reusable living-population, marked structure destruction and original-unit survival conditions. Exercise both objective orders and the optional bonus before tuning pressure. Keep the preview available for regression.
 
 #### E1 · 2026-12-22 · [8638daf](https://github.com/appfr3d/embervale/commit/8638daf3e126901bc89ce98b5222aa253366546c)
 

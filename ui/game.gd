@@ -99,7 +99,13 @@ func submit(kind:String,point:=Sim.NONE,arg:="",extra:Variant=0)->void:
 	if sim.eliminated: return
 	rooms.post(JSON.stringify([kind,selected,point.x,point.y,arg,extra]))
 
+func autosave()->bool:
+	return hud.campaign.save() if hud.in_campaign() else Storage.save(sim,"auto")
+
 func record_result()->void:
+	if hud.in_campaign():
+		if hud.campaign.save(): print("Campaign result ",hud.campaign.entry.id," ",sim.result)
+		return
 	hud.ceremony=1.8
 	hud.timeline_page=-1
 	if not demo and not testing and not drill: hud.career.finish(sim)
@@ -285,7 +291,7 @@ func _notification(what:int)->void:
 			if editing: editor.end_stroke()
 			boxing=false
 			if not editing and not drill and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
-				if not Storage.save(sim,"auto"): hud.say(SAVE_FAILED)
+				if not autosave(): hud.say(SAVE_FAILED)
 				hud.paused=true
 	elif what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
 		suspended=false
@@ -362,18 +368,18 @@ func _process(delta:float)->void:
 					sim.step()
 					if sim.guided: check_chapter()
 					if profiler and profiler.sample(sim,before): profiler=null
-				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
+				if sim.won and not previously_won and not hud.in_campaign(): print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
 					record_result()
 					refresh_hud=true
 					choose([])
 					hud.box_mode=false
-					if sim.won: camera=project(sim.last_hall)
+					if sim.won and not hud.in_campaign(): camera=project(sim.last_hall)
 					elapsed=0
 					break
 				elapsed=maxf(0.,elapsed-.05)
 				if not drill and not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
-					if not Storage.save(sim,"auto"): hud.say(SAVE_FAILED)
+					if not autosave(): hud.say(SAVE_FAILED)
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
 				if army.size():
@@ -582,7 +588,56 @@ func show_report()->void:
 	}))
 
 
+func campaign_command(key:String)->bool:
+	if hud.setup and key=="campaigns":
+		hud.campaign=Hud.Campaign.new()
+		hud.home_page="campaigns"
+		hud.timeout=0.
+		hud.queue_redraw()
+		return true
+	if not hud.campaign: return false
+	var c:=hud.campaign
+	var state:Sim
+	if hud.setup and hud.home_page=="campaigns":
+		match key:
+			"mission_prev": c.selected=maxi(0,c.selected-1)
+			"mission_next": c.selected=mini(c.book.missions.size()-1,c.selected+1)
+			"mission_mode": c.difficulty=1-c.difficulty
+			"mission_begin","mission_continue": state=c.launch(key=="mission_continue")
+			_: return false
+	elif hud.in_campaign():
+		match key:
+			"mission_retry": state=c.retry()
+			"mission_exit","mission_next":
+				if not c.discard_pending and not c.save():
+					c.discard_pending=true
+					hud.say("Save failed. Exit again to discard.")
+					hud.queue_redraw()
+					return true
+				c.active=null
+				if key=="mission_next": c.selected+=1
+				reset(Sim.new(fresh_seed))
+				hud.setup=true
+				hud.home_page="campaigns"
+				hud.timeout=0.
+				preview_realm()
+			"save","load","auto","new","again","watch","slot": return true
+			_:
+				if key in ["resume","menu"]: c.discard_pending=false
+				return sim.result!=""
+	else: return false
+	if state:
+		reset(state)
+		hud.speed=1
+		hud.timeout=0.
+		hud.goal_open=true
+		if not c.save(): hud.say(SAVE_FAILED)
+		else: print("Campaign launch ",c.entry.id," ",c.MODES[c.entry.mode])
+	hud.queue_redraw()
+	return true
+
 func command(key:String)->void:
+	if campaign_command(key): return
 	if key=="report" and rooms:
 		show_report()
 		return

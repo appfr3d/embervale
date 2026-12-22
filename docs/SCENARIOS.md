@@ -24,3 +24,23 @@ After combat and economy, player Hall destruction takes precedence. Otherwise pr
 Inspect `scenario.done` and `scenario.fired` for trigger ticks by id, `delivered` for counts by cell and `outcome` for the terminal state. Match saves pin the definition and these fields together with the clock and per-worker cargo origins. Only the guided lesson adapter translates this state into legacy UI and unlocks. Old guided saves infer historical credit from earned gold because their map had one gold source.
 
 Validation checks references and bounds. It does not prove reachability or balance. A future file picker should cap input bytes before parsing and keep community playtests outside normal autosaves, history and progression. Do not import gameplay saves as scenario definitions.
+
+## Campaign preview and development runs
+
+[Valley Trials](../scenarios/preview.json) is a two-mission test campaign available from Campaigns. The first mission is open on a fresh profile. The order and explicit next IDs must agree. The [controller](../ui/campaign.gd) resolves the bundled scenario by ID, checks its revision, applies difficulty and permitted incoming flags once, then uses the same scenario validator and runner as standalone games. Presentation text belongs in the manifest. Scenario rules cannot write campaign progress.
+
+Normal uses the unmodified fixtures. Story allows 450 seconds at the ford and adds an archer in defence. Either difficulty can earn one escort guard by delivering the gold within 3 minutes of active simulation. The reward is optional. Only the immediate successor reads it. Complete each mission once to record its difficulty, ticks and reward flags. Completed missions replay with previously earned incoming bonuses. Replay results leave saved times, rewards and the active checkpoint unchanged.
+
+For development, create a fresh controller and call the standalone method with the **mission** ID, even for a locked mission. The following returns a normal defence match with one bonus guard. Omit the dictionary to test the base opening. This function returns a simulation without making it the controller's active run.
+
+```gdscript
+var campaign := preload("res://ui/campaign.gd").new()
+var trial := campaign.standalone("stand", {"escort": true})
+```
+
+### Storage and migration policy
+
+- Leave legacy Learn to Play chapters, existing river saves, career records, manual slots, map drafts and the ordinary autosave alone. No prior achievement grants campaign credit. No preview progress carries into The Fall of Embervale. Give that campaign a distinct ID.
+- The local file `user://campaign_valley_trials` uses schema 1. One checksummed record holds the campaign ID, manifest revision, consecutive wins keyed by mission ID and at most one checkpoint. Saving the first win clears the checkpoint in the same write that grants the unlock. A checkpoint holds the mission entry flags and difficulty plus the normal simulation snapshot. Continue uses the saved mode. Restart from the overview uses the selected mode. In-match restart and defeat retry rebuild the original entry.
+- Validate the profile, pinned definition and flags before resuming. Try the backup if the primary is invalid. If neither existing record is compatible, leave them untouched and report the problem. Future incompatible revisions require an explicit migration or a separate campaign ID. This is local state, with no account recovery or purchase handling.
+- Run `scripts/verify.py focus campaign` to generate the isolated desktop checkpoint, then use `scripts/verify.py release campaign menu lesson scenario` to check the exported UI. Browser captures are written to `build/campaign-*.png`.

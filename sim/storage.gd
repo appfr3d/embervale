@@ -10,6 +10,9 @@ static func pack(s:RefCounted)->Dictionary:
 	return data
 
 static func save(s:Sim,slot:String)->bool:
+	return commit("user://"+slot,snapshot(s))
+
+static func snapshot(s:Sim)->Dictionary:
 	var data:={"milestones":s.milestones,"match_id":s.match_id,"version":9,"groups":s.groups,"crown":s.crown,"wolves":s.wolves,"geometry":s.map.changes[0],"extent":s.map.extent,"layout":s.map.layout,"seed":s.map.seed_value,"nodes":s.map.nodes,"player":pack(s)}
 	if s.rival: data.enemy=pack(s.rival)
 	if s.heraldry: data.realms=s.sides().map(func(side:RefCounted)->int: return side.faction)
@@ -17,7 +20,7 @@ static func save(s:Sim,slot:String)->bool:
 	if s.rivals.size()>2:
 		data.version=10
 		data.extra=s.rivals.slice(2).map(pack)
-	return commit("user://"+slot,data)
+	return data
 
 const MAGIC:=0x45565331
 
@@ -155,7 +158,9 @@ static func resumable(slot:String,finished:Dictionary)->bool:
 	return not data.is_empty() and data.player.result=="" and not finished.has(record_id(data))
 
 static func load_slot(slot:String,status:Dictionary={})->Sim:
-	var data:=slot_record(slot,status)
+	return from_snapshot(slot_record(slot,status))
+
+static func from_snapshot(data:Dictionary)->Sim:
 	if data.is_empty(): return null
 	var more:Array=data.get("extra",[])
 	var s:=Sim.new(data.seed,data.get("extent",60),data.get("layout",0),2+more.size() if data.has("third") else 1)
