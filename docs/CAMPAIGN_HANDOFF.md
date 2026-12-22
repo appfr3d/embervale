@@ -1,6 +1,6 @@
 # Campaign handoff — The Fall of Embervale
 
-**Next session · E1 — Prove the shared scenario engine.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
+**Next session · E2 — Build the campaign shell and progression with both E1 fixtures.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
 
 ## Paste into a new session
 
@@ -24,8 +24,8 @@ The IDs below are local planning IDs. Each row can span sessions. Record partial
 
 | ID | Deliverable | Needs | Normal target | Status |
 | --- | --- | --- | --- | --- |
-| E1 | Shared scenario runner and two contrasting test scenarios | Current code audit | — | Check first |
-| E2 | Campaign menu, mission sequence, save and results | E1 | — | Planned |
+| E1 | Shared scenario runner and two contrasting test scenarios | Current code audit | — | Complete · [rules](SCENARIOS.md) and fixtures verified |
+| E2 | Campaign menu, mission sequence, save and results | E1 | — | Ready next |
 | M1 | The Exiles · expansion under pressure | E1 | 12–15 min | Planned |
 | M2 | Beyond the River · contested resources | E1, capture and delivery rules | 15–20 min | Planned |
 | M3 | The Long Night · wave defence | E1, clock and waves | 12–15 min | Planned |
@@ -145,6 +145,14 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 4. Update the queue and next-session line. Link changed scenario/map revisions, reusable rules, tests and any relevant PR. For final QA run M1–M6 in sequence on a fresh profile, then reload and replay. Record combined time, progression integrity and outstanding balance work.
 
 ### Session log
+
+#### E1 · 2026-12-22 · [8638daf](https://github.com/appfr3d/embervale/commit/8638daf3e126901bc89ce98b5222aa253366546c)
+
+- Built [runner and validator](../sim/scenario.gd), [format guide](SCENARIOS.md), [ford](../scenarios/ford.json) and [hold](../scenarios/hold.json) v1, both revision 1. Maps are river-73 and valley-73 revision 1. Learn to Play uses the same runner with a legacy progress adapter. Old river saves retain carried and delivered gold.
+- [Engine tests](../tests/scenario.gd) issue Move, Gather and March orders. Targets 30/10 and first-wave ticks 20/80 vary in data. Checked invalid definitions, source filtering, timeout, Hall defeat, victory, restart, reload mid-load and after wave spawn, matching final units, health, stores and rule state. Reload testing caught and fixed missing wave sight refresh.
+- Godot 4.7.2 passed `scripts/verify.py focus scenario lesson`, `scripts/verify.py release menu lesson` (39 suites, both cinema checks, Web export, Chromium menu and lessons) and `scripts/verify.py browser scenario`. Inspected mouse and emulated-touch screenshots of the unlocked ford at 0/30 gold. Hall defence remains headless.
+- Automated fixtures only. No Normal mission timing, human strategy, physical touch, Safari or cross-device import evidence. E1 supports one or two seats and fixed map revisions. Editor, arbitrary maps, capture, hold timers and campaign writes remain outside this batch. Keep #91 and #93 open.
+- E2 starts with an ordered two-entry manifest and isolated profile and save slots. Prove standalone play cannot award progress, victory commits once and retry restores entry flags. Preserve Learn to Play separately. Replace test entries before shipping the campaign.
 
 Copy this block per session. Keep the latest entry first.
 

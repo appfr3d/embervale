@@ -1,0 +1,15 @@
+{
+  "version": 1, "id": "hold", "revision": 1,
+  "map": "valley-73", "map_revision": 1,
+  "seats": [
+    {"realm": 0, "bank": [50,0,0,0], "units": ["Archer","Guard"]},
+    {"realm": 0, "bank": [0,0,0,0], "units": []}
+  ],
+  "regions": {"road": [20,16], "hall": [18,18]},
+  "deadline": 1200,
+  "objectives": [{"id":"survive", "after":"", "when":"tick", "tick":600}],
+  "waves": [
+    {"id":"first", "tick":20, "seat":1, "region":"road", "role":"Guard", "target":"hall"},
+    {"id":"second", "tick":240, "seat":1, "region":"road", "role":"Guard", "target":"hall"}
+  ]
+}

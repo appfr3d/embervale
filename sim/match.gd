@@ -190,6 +190,8 @@ func note(action:String,actor:int=-1,held:int=0)->void:
 
 var trained:=0
 const Chronicles=preload("res://sim/chronicles.gd")
+const Scenario=preload("res://sim/scenario.gd")
+var scenario:={}
 var river:={}
 var guided:=false
 var razed:=0
@@ -737,6 +739,9 @@ func gather(u:Dictionary)->void:
 	u.kind=node.kind
 	node.amount-=1
 	u.load+=1
+	if scenario:
+		if not u.has("sources"): u.sources={}
+		u.sources[u.goal]=u.sources.get(u.goal,0)+1
 	if node.amount==0:
 		map.nodes.erase(u.goal)
 		vision_nodes.erase(u.goal)
@@ -750,11 +755,20 @@ func battle_ticks()->int:
 	# An eliminated guest stops running its economy while watching.
 	return opponent(0).ticks if human_seats and seat else ticks
 
+func advance_scenario()->void:
+	Scenario.advance(self)
+	if guided and river:
+		Chronicles.advance(self)
+	elif scenario.outcome!="":
+		won=scenario.outcome=="complete"
+		result="Victory" if won else "Defeat"
+		event=result
+
 func step()->void:
 	if result!="": return
 	if not rival:
 		economy()
-		if guided and river: Chronicles.advance(self)
+		if scenario: advance_scenario()
 		return
 	var teams:=sides()
 	Night.advance(self,teams)
@@ -766,7 +780,7 @@ func step()->void:
 				foe=other
 				break
 		if not foe: continue
-		if side!=self and side.seat>=human_seats: War.think(side,foe)
+		if not scenario and side!=self and side.seat>=human_seats: War.think(side,foe)
 		War.advance(side,foe)
 	for side in teams:
 		if side.eliminated: continue
@@ -808,6 +822,9 @@ func step()->void:
 				side.event=side.result
 		elif eliminated:
 			ticks+=1
+		return
+	if scenario:
+		advance_scenario()
 		return
 	if eliminated or enemies_left()==0:
 		won=not eliminated
@@ -872,6 +889,10 @@ func economy()->void:
 		if u.returning:
 			bank[u.kind]+=u.load
 			earned[u.kind]+=u.load
+			if scenario:
+				for source in u.get("sources",{}):
+					scenario.delivered[source]=scenario.delivered.get(source,0)+u.sources[source]
+				u.erase("sources")
 			event="+%d %s" % [u.load,Valley.NAMES[u.kind]]
 			u.load=0
 			u.returning=false
@@ -908,7 +929,7 @@ func economy()->void:
 	if ticks%Night.PERIOD==Night.DUSK: event="Dusk • watchtowers keep 9 cells of sight"
 	if ticks%Night.PERIOD==Night.DARK and conquest: event="Moonwolves prowl the forests"
 	if ticks%Night.PERIOD==Night.DAWN: event="Dawn • sight returning"
-	if not conquest and not won and units.size()>=6 and earned.min()>=20:
+	if not scenario and not conquest and not won and units.size()>=6 and earned.min()>=20:
 		won=true
 		event="Valley settled!"
 

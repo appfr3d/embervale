@@ -8,7 +8,7 @@ static func lesson(s:RefCounted)->Array:
 			return ["Beyond the River • Complete","The embers and supplies are safe.","The Long Night • unlocked, coming soon" if s.Chronicles.unlocked(s)==3 else "Standalone run complete.","Free play"]
 		if r.outcome=="failed":
 			return ["Route lost • time expired","The caravan left without its supplies.","Menu → Restart lesson to try again.","Free play"]
-		var progress:="%d/%d gold • %ds"%[s.earned[2],r.rules.goal,ceili((r.rules.limit-s.ticks)/20.)]
+		var progress:="%d/%d gold • %ds"%[s.scenario.delivered.get(r.rules.cache,0),r.rules.goal,ceili((r.rules.limit-s.ticks)/20.)]
 		if not r.scouted:
 			return ["Scout the ford • "+progress,"Pan up from the Hall to the mint ring.","Send a steward onto the dry crossing.","Skip"]
 		return ["Supply run • "+progress,"Follow the ford up-right. Tap gold with a steward.","Keep the path clear for deliveries to the Hall.","Skip"]

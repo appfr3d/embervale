@@ -1,6 +1,6 @@
 # Embervale session handoff
 
-For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue.
+For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. E1 is complete. Start E2 with the two [scenario fixtures](SCENARIOS.md).
 
 ## Steward controls
 

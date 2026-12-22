@@ -1,0 +1,12 @@
+{
+  "version": 1, "id": "ford", "revision": 1,
+  "map": "river-73", "map_revision": 1,
+  "seats": [{"realm": 0, "bank": [70,0,0,0], "units": ["Steward","Steward","Steward","Steward"]}],
+  "regions": {"ford": [13,11], "mine": [13,7]},
+  "deadline": 6000,
+  "objectives": [
+    {"id":"scout", "after":"", "when":"enter", "region":"ford"},
+    {"id":"supply", "after":"scout", "when":"deliver", "region":"mine", "amount":30}
+  ],
+  "waves": []
+}
