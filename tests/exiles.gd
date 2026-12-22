@@ -66,7 +66,7 @@ func play(early:bool)->void:
 		# The east barracks is down before the third wave in this opening.
 		if early and t==4799:
 			assert(s.scenario.done.has("east"))
-			var before:=s.rival.next_id
+			var before:int=s.rival.next_id
 			s.step()
 			assert(s.rival.next_id==before)
 			continue
