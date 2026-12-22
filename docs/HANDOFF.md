@@ -1,5 +1,7 @@
 # Embervale session handoff
 
+For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue.
+
 ## Steward controls
 
 The idle button shows free/total stewards. Gather assigns a resource type, while tapping a field limits work to that field. See docs/screenshots/steward-*.png for Chromium captures of this build.
