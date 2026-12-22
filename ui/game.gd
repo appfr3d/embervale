@@ -608,6 +608,7 @@ func command(key:String)->void:
 		camera=project(drill.tower)
 		return
 	if sim.guided and key=="skip_lesson":
+		sim.scenario={}
 		sim.guided=false
 		hud.goal_open=false
 		hud.menu=false
