@@ -1,0 +1,39 @@
+{
+  "version":1, "id":"exiles", "revision":1,
+  "map":"valley-73", "map_revision":1, "deadline":36000,
+  "regions":{
+    "keep":[49,49],"hall":[18,18], "gardens":[15,16], "cottages":[15,21], "lodges":[21,21], "barracks":[22,17],
+    "east":[38,16], "watch":[36,16], "ridge":[35,17], "road":[33,17],
+    "south":[12,43], "lookout":[14,41], "camp":[12,40], "ford":[13,36],
+    "village":[13,5], "homestead":[14,5], "orchard":[12,4]
+  },
+  "seats":[
+    {"realm":0, "bank":[110,20,15,0], "units":["Steward","Steward","Archer","Archer"],
+     "groups":{"hall":["Steward","Steward","Steward","Steward","Explorer"]},
+     "sites":{"gardens":"Farm","cottages":"Cottage","lodges":"Cottage","barracks":"Barracks"},
+     "ruins":{"homestead":"Cottage","orchard":"Farm"}},
+    {"realm":2, "bank":[0,0,0,0], "units":[],
+     "sentries":["watch","lookout"], "groups":{"ridge":["Guard","Guard","Guard","Archer","Archer"],"camp":["Guard","Guard","Guard","Guard","Guard","Rider","Rider","Archer","Archer","Archer","Archer"],"keep":["Guard","Guard","Archer","Archer"]},
+     "sites":{"east":"Barracks","watch":"Watchtower","south":"Stable","lookout":"Watchtower"}}
+  ],
+  "objectives":[
+    {"id":"people","when":"population","amount":25,"after":""},
+    {"id":"force","when":"army","amount":12,"after":""},
+    {"id":"east","when":"raze","region":"east","seat":1,"after":""},
+    {"id":"south","when":"raze","region":"south","seat":1,"after":""},
+    {"id":"refuge","when":"enter","region":"village","optional":true,"after":""},
+    {"id":"veterans","when":"preserve","units":[3,4],"optional":true,"after":""}
+  ],
+  "waves":[
+    {"id":"outriders","tick":1500,"seat":1,"region":"road","source":"east","target":"hall","party":["Guard","Guard","Archer"]},
+    {"id":"raiders","tick":3000,"seat":1,"region":"ford","source":"south","target":"hall","party":["Rider","Rider","Guard","Archer"]},
+    {"id":"vanguard","tick":4800,"seat":1,"region":"road","source":"east","target":"hall","party":["Guard","Guard","Guard","Archer","Archer"]},
+    {"id":"column","tick":6900,"seat":1,"region":"camp","source":"south","target":"hall","party":["Rider","Rider","Guard","Guard","Archer","Archer","Ram"]},
+    {"id":"siege","tick":8700,"seat":1,"region":"road","source":"east","target":"hall","party":["Guard","Guard","Guard","Guard","Archer","Archer","Ram"]},
+    {"id":"reinforcements","tick":10800,"seat":1,"region":"ford","source":"south","target":"hall","party":["Rider","Rider","Rider","Guard","Guard","Archer","Archer","Ram"]},
+    {"id":"iron","tick":13200,"seat":1,"region":"road","source":"east","target":"hall","party":["Guard","Guard","Guard","Guard","Archer","Archer","Archer","Ram"]},
+    {"id":"flank","tick":15000,"seat":1,"region":"ford","source":"south","target":"hall","party":["Rider","Rider","Rider","Rider","Guard","Guard","Archer","Ram"]},
+    {"id":"last_east","tick":18000,"seat":1,"region":"road","source":"east","target":"hall","party":["Guard","Guard","Guard","Guard","Guard","Archer","Archer","Ram","Ram"]},
+    {"id":"last_south","tick":18000,"seat":1,"region":"camp","source":"south","target":"hall","party":["Rider","Rider","Rider","Guard","Guard","Guard","Archer","Ram","Ram"]}
+  ]
+}

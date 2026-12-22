@@ -11,13 +11,19 @@ static func number(v:Variant,low:int,high:int)->bool:
 static func identifier(v:Variant)->bool:
 	return v is String and v.length()<=48 and v.is_valid_ascii_identifier()
 
-static func shape(v:Variant,keys:Array,path:String)->String:
+static func shape(v:Variant,keys:Array,path:String,optional:Array=[])->String:
 	if not v is Dictionary: return path+" expected object"
 	for key in keys:
 		if not v.has(key): return path+"."+key+" missing"
 	for key in v:
-		if key not in keys: return path+"."+str(key)+" unsupported"
+		if key not in keys and key not in optional: return path+"."+str(key)+" unsupported"
 	return ""
+
+static func party(roles:Variant)->bool:
+	if not roles is Array or roles.is_empty() or roles.size()>12: return false
+	for role in roles:
+		if not role is String or not Roster.ROLES.has(role): return false
+	return true
 
 static func validate(d:Variant)->String:
 	var error:=shape(d,["version","id","revision","map","map_revision","seats","regions","deadline","objectives","waves"],"scenario")
@@ -29,10 +35,16 @@ static func validate(d:Variant)->String:
 	if not number(d.map_revision,1,1): return "map_revision must be 1"
 	if not number(d.deadline,1,144000): return "deadline expected 1..144000 ticks"
 	if not d.seats is Array or d.seats.size() not in [1,2]: return "seats expected 1 or 2"
+	if not d.regions is Dictionary or d.regions.size()>64: return "regions expected up to 64 cells"
+	for key in d.regions:
+		if not identifier(key): return "regions invalid name"
+		var p:Variant=d.regions[key]
+		if not p is Array or p.size()!=2 or not number(p[0],0,59) or not number(p[1],0,59):
+			return "regions."+key+" expected [x,y] within map"
 	for i in d.seats.size():
 		var seat:Variant=d.seats[i]
 		var path:="seats[%d]."%i
-		error=shape(seat,["realm","bank","units"],path.trim_suffix("."))
+		error=shape(seat,["realm","bank","units"],path.trim_suffix("."),["sites","groups","ruins","sentries"])
 		if error: return error
 		if not number(seat.realm,0,Roster.REALMS.size()-1): return path+"realm unknown"
 		if not seat.bank is Array or seat.bank.size()!=4: return path+"bank expected four resources"
@@ -42,42 +54,74 @@ static func validate(d:Variant)->String:
 		if not seat.units is Array or seat.units.size()>4: return path+"units maximum four"
 		for role in seat.units:
 			if not role is String or not Roster.ROLES.has(role): return path+"units unknown role"
-	if not d.regions is Dictionary or d.regions.size()>64: return "regions expected up to 64 cells"
-	for key in d.regions:
-		if not identifier(key): return "regions invalid name"
-		var p:Variant=d.regions[key]
-		if not p is Array or p.size()!=2 or not number(p[0],0,59) or not number(p[1],0,59):
-			return "regions."+key+" expected [x,y] within map"
+		for field in ["sites","groups","ruins"]:
+			var items:Variant=seat.get(field,{})
+			if not items is Dictionary or items.size()>24: return path+field+" expected up to 24 regions"
+			for name in items:
+				if not d.regions.has(name): return path+field+"."+str(name)+" unknown region"
+				if field=="groups":
+					if not party(items[name]): return path+field+"."+name+" expected 1..12 roster roles"
+				elif not items[name] is String or not Roster.BUILDINGS.has(items[name]) or items[name]=="Gate":
+					return path+field+"."+name+" unsupported building"
+		if not seat.get("sentries",[]) is Array or seat.get("sentries",[]).size()>24: return path+"sentries expected up to 24 towers"
+		var staffed:={}
+		for name in seat.get("sentries",[]):
+			if not name is String or seat.get("sites",{}).get(name)!="Watchtower" or staffed.has(name): return path+"sentries expected unique watchtowers"
+			staffed[name]=true
 	if not d.objectives is Array or d.objectives.is_empty() or d.objectives.size()>32:
 		return "objectives expected 1..32 victory requirements"
 	if not d.waves is Array or d.waves.size()>64: return "waves expected at most 64"
 	var ids:={}
+	var required:=0
 	for i in d.objectives.size():
 		var path:="objectives[%d]"%i
 		var rule:Variant=d.objectives[i]
-		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver"]: return path+".when unknown"
+		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver","population","army","raze","preserve"]: return path+".when unknown"
 		var keys:=["id","when","after"]
-		keys.append("tick" if rule.when=="tick" else "region")
-		if rule.when=="deliver": keys.append("amount")
-		error=shape(rule,keys,path)
+		match rule.when:
+			"tick": keys.append("tick")
+			"population","army": keys.append("amount")
+			"preserve": keys.append("units")
+			"raze": keys.append_array(["seat","region"])
+			"deliver": keys.append_array(["region","amount"])
+			"enter": keys.append("region")
+		error=shape(rule,keys,path,["optional"])
 		if error: return error
 		if not identifier(rule.id) or ids.has(rule.id): return path+".id invalid or repeated"
 		if not rule.after is String or (rule.after!="" and not ids.has(rule.after)): return path+".after expected earlier objective"
-		ids[rule.id]=true
-		if rule.when=="tick":
+		if not rule.get("optional",false) is bool: return path+".optional expected boolean"
+		if not rule.get("optional",false): required+=1
+		if rule.after!="" and ids[rule.after]: return path+".after cannot depend on optional goals"
+		ids[rule.id]=rule.get("optional",false)
+		if rule.when=="preserve":
+			if rule.after!="" or not rule.get("optional",false) or not rule.units is Array or rule.units.is_empty() or rule.units.size()>12:
+				return path+".units expected optional group of original IDs"
+			for id in rule.units:
+				if not number(id,1,d.seats[0].units.size()): return path+".units unknown starting unit"
+		elif rule.when in ["population","army"]:
+			if not number(rule.amount,1,100): return path+".amount expected 1..100"
+		elif rule.when=="tick":
 			if not number(rule.tick,1,d.deadline): return path+".tick outside deadline"
 		elif not rule.region is String or not d.regions.has(rule.region): return path+".region unknown"
 		if rule.when=="deliver" and not number(rule.amount,1,10000): return path+".amount expected 1..10000"
+		if rule.when=="raze":
+			if not number(rule.seat,1,d.seats.size()-1): return path+".seat unknown rival"
+			if not d.seats[int(rule.seat)].get("sites",{}).has(rule.region): return path+".region missing rival site"
+	if required==0: return "objectives need a required goal"
 	for i in d.waves.size():
 		var path:="waves[%d]"%i
 		var wave:Variant=d.waves[i]
-		error=shape(wave,["id","tick","seat","role","region","target"],path)
+		error=shape(wave,["id","tick","seat","region","target"],path,["role","party","source"])
 		if error: return error
 		if not identifier(wave.id) or ids.has(wave.id): return path+".id invalid or repeated"
 		ids[wave.id]=true
 		if not number(wave.seat,1,d.seats.size()-1): return path+".seat unknown rival"
 		if not number(wave.tick,1,d.deadline): return path+".tick outside deadline"
-		if not wave.role is String or not Roster.ROLES.has(wave.role): return path+".role unknown"
+		if wave.has("party"):
+			if wave.has("role") or not party(wave.party): return path+".party expected 1..12 roster roles instead of role"
+		elif not wave.get("role") is String or not Roster.ROLES.has(wave.role): return path+".role unknown"
+		if wave.has("source") and (not wave.source is String or not d.seats[int(wave.seat)].get("sites",{}).has(wave.source)):
+			return path+".source missing rival site"
 		for key in ["region","target"]:
 			if not wave[key] is String or not d.regions.has(wave[key]): return path+"."+key+" unknown"
 	return ""
@@ -105,18 +149,48 @@ static func prepare(s:RefCounted,input:Variant)->String:
 		var source:Vector2i=cells[rule.region]
 		if not s.map.nodes.has(source): return "regions."+rule.region+" missing deposit"
 		if rule.amount>s.map.nodes[source].amount: return "objectives."+rule.id+".amount exceeds deposit"
+	var occupied:={}
+	for side in s.sides():
+		var seat:Dictionary=d.seats[side.seat]
+		for field in ["sites","ruins"]:
+			for name in seat.get(field,{}):
+				var point:Vector2i=cells[name]
+				if s.map.blocked(point) or occupied.has(point): return "regions."+name+" occupied building cell"
+				occupied[point]=true
+				var kind:String=seat[field][name]
+				if field=="ruins":
+					side.fell[point]={"kind":kind,"level":1,"tick":0,"flip":false}
+					continue
+				side.structures[point]=kind
+				side.levels[point]=1
+				side.map.sites[point]=side.BUILD_TIME
+				side.map.block(point)
+				if kind=="Farm": side.map.farms[point]=0
+				side.cap+=Roster.BUILDINGS[kind].beds
 	for wave in d.waves:
 		if s.map.blocked(cells[wave.region]): return "regions."+wave.region+" blocked spawn"
 	for side in s.sides():
 		var seat:Dictionary=d.seats[side.seat]
 		side.faction=int(seat.realm)
 		if not side.heraldry: side.side_color=Color(side.realm().color)
-		side.health[side.home]=side.hall_hp()
+		for point in side.levels: side.health[point]=side.capacity(point)
 		side.bank=seat.bank.map(func(n:Variant)->int: return int(n))
 		side.units.clear()
 		side.next_id=1
 		for i in seat.units.size():
-			side.spawn(side.home+s.Valley.SPAWN[i]-s.Valley.HOME,seat.units[i])
+			var at:Vector2i=side.home+s.Valley.SPAWN[i]-s.Valley.HOME
+			if side.map.blocked(at): return "seats[%d].units[%d] blocked spawn"%[side.seat,i]
+			side.spawn(at,seat.units[i])
+		for name in seat.get("groups",{}):
+			for role in seat.groups[name]:
+				var at:Vector2i=side.spawn_cell(cells[name],false)
+				if at==side.NONE: return "regions."+name+" no free spawn"
+				side.spawn(at,role)
+		for name in seat.get("sentries",[]):
+			var point:Vector2i=cells[name]
+			side.garrison[point]=side.next_id
+			side.spawn(point,"Archer")
+			side.units[side.garrison[point]].job="Garrison"
 		side.vision_nodes.clear()
 		side.map.explored.clear()
 		side.refresh()
@@ -145,15 +219,30 @@ static func advance(s:RefCounted)->void:
 		if s.ticks<wave.tick or state.fired.has(wave.id): continue
 		state.fired[wave.id]=s.ticks
 		var side:RefCounted=s.sides()[int(wave.seat)]
-		if side.eliminated: continue
+		if side.eliminated or not supplied(state,side,wave): continue
 		var p:Vector2i=state.cells[wave.region]
 		if side.map.blocked(p): continue
-		side.spawn(p,wave.role)
+		var ids:=[]
+		for role in wave.get("party",[wave.get("role")]):
+			var at:Vector2i=p if ids.is_empty() else side.spawn_cell(p,false)
+			if at==side.NONE: break
+			ids.append(side.next_id)
+			side.spawn(at,role)
 		side.refresh()
-		s.War.march(side,[side.next_id-1],state.cells[wave.target])
+		s.War.march(side,ids,state.cells[wave.target])
+	var remaining:=0
 	for rule in d.objectives:
+		if rule.when=="preserve": continue
+		if not rule.get("optional",false) and not state.done.has(rule.id): remaining+=1
 		if state.done.has(rule.id) or (rule.after!="" and not state.done.has(rule.after)): continue
 		match rule.when:
+			"population":
+				if s.units.size()<rule.amount: continue
+			"army":
+				if soldiers(s)<rule.amount: continue
+			"raze":
+				var owner:RefCounted=s.sides()[int(rule.seat)]
+				if owner.structures.has(state.cells[rule.region]): continue
 			"tick":
 				if s.ticks<rule.tick: continue
 			"enter":
@@ -161,5 +250,23 @@ static func advance(s:RefCounted)->void:
 			"deliver":
 				if state.delivered.get(state.cells[rule.region],0)<rule.amount: continue
 		state.done[rule.id]=s.ticks
-	if state.done.size()==d.objectives.size(): state.outcome="complete"
+		if not rule.get("optional",false): remaining-=1
+	if remaining==0:
+		for rule in d.objectives:
+			if rule.when=="preserve" and preserved(s,rule): state.done[rule.id]=s.ticks
+		state.outcome="complete"
 	elif s.ticks>=d.deadline: state.outcome="failed"
+
+static func supplied(state:Dictionary,side:RefCounted,wave:Dictionary)->bool:
+	return not wave.has("source") or side.structures.has(state.cells[wave.source])
+
+static func soldiers(s:RefCounted)->int:
+	var count:=0
+	for u in s.units.values():
+		if u.role not in ["Steward","Explorer"]: count+=1
+	return count
+
+static func preserved(s:RefCounted,rule:Dictionary)->bool:
+	for id in rule.units:
+		if not s.units.has(int(id)): return false
+	return true

@@ -337,7 +337,7 @@ func title_screen()->void:
 	else:
 		icon(79,left,y+18,42,faction)
 		label("EMBERVALE",left+44,y+39,w-206,21,GOLD)
-		button("campaigns",Rect2(x+w-142,y+16,124,48),"Campaigns","Preview")
+		button("campaigns",Rect2(x+w-142,y+16,124,48),"Campaigns","The Exiles")
 		var saved:=can_continue
 		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Lessons & siege",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
@@ -565,7 +565,20 @@ func _draw()->void:
 		if urgent:
 			draw_rect(Rect2(pos+Vector2(36,34),Vector2((tile.size.x-45)*Sim.Crown.seconds(s.crown)/60.,2)),GOLD)
 		zones["beacon"]=tile
-	if goal_open and lesson and not game.placing:
+	if in_campaign() and lesson[2] is Array and not game.placing:
+		if portrait: gr.position.y+=46
+		var width:=minf(320.,w-2*pad)
+		var line:=Rect2(pad,gr.end.y+3,width,25)
+		frame(line,Color("45281d"))
+		label(lesson[1],pad+4,line.get_center().y,width-8,14,GOLD)
+		if goal_open:
+			var targets:Array=lesson[2]
+			var col:=(width-6)/2.
+			for i in mini(2,targets.size()):
+				var rule:Dictionary=targets[i]
+				var cleared:bool=s.scenario.done.has(rule.id)
+				button("locate:"+rule.region,Rect2(pad+i*(col+6),line.end.y+3,col,44),campaign.book.missions[campaign.selected].goals[rule.id],"Destroyed" if cleared else "Locate",cleared)
+	elif goal_open and lesson and not game.placing:
 		if portrait: gr.position.y+=46
 		var help_width:=minf(w-pad*2,362.)
 		var help_y:=gr.end.y+4
@@ -620,6 +633,20 @@ func _draw()->void:
 			Marks.disc(self,mark,10.,bearer.side_color)
 		Marks.disc(self,mark,8,Color("39163a"))
 		draw_texture_rect(World.CROWN,Rect2(mark-Vector2(8,6),Vector2(17,13)),false)
+	if in_campaign():
+		for rule in s.scenario.definition.objectives:
+			if rule.when!="raze" or s.scenario.done.has(rule.id): continue
+			var cell:Vector2i=s.scenario.cells[rule.region]
+			var pin:=origin+Vector2(cell)*f
+			Marks.disc(self,pin,5,Color("ffdb85"))
+			Marks.disc(self,pin,3,Color("b32015"))
+			if not s.map.explored.has(cell):
+				var center:=to_panel(game.screen*.5+(game.project(cell)-game.camera)*game.zoom)
+				if center.y>165 and center.y<h-bar-18 and center.x>145 and center.x<w-100:
+					frame(Rect2(center.x-78,center.y-74,156,48),Color("45281d"))
+					label(campaign.book.missions[campaign.selected].goals[rule.id],center.x-74,center.y-60,148,16,GOLD)
+					label("Unscouted",center.x-74,center.y-39,148,14)
+					draw_line(center-Vector2(0,26),center-Vector2(0,6),GOLD,2.0)
 	if s.hall_warning: warning_ring(origin+Vector2(s.home)*f)
 	if s.theft_warning and (not s.hall_warning or s.crown.pos!=s.home):
 		warning_ring(origin+Vector2(s.crown.pos)*f)
@@ -882,7 +909,8 @@ func _draw()->void:
 		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
 		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
 		if in_campaign():
-			label(campaign.book.missions[campaign.selected].title,x+15,y+146,side-30,20,GOLD)
+			label(campaign.bonus_status(),x+12,y+145,side-24,14,GOLD)
+			if timeout<=0: label("Destroy an outpost to stop its raids • %s left"%stamp(s.scenario.definition.deadline-s.ticks),x+12,y+61,side-24,14)
 			button("mission_retry",Rect2(x+15,y+173,side-30,50),"Restart mission")
 			button("mission_exit",Rect2(x+15,y+236,side-30,54),"Exit without saving" if campaign.discard_pending else "Leave replay" if campaign.replay else "Save & exit","Campaigns")
 			if timeout>0: label(toast,x+15,y+62,side-30,14,GOLD)
@@ -1215,14 +1243,14 @@ func campaign_panel(left:float,y:float,w:float)->void:
 	var locked:bool=c.selected>c.profile.wins.size()
 	var resumable:bool=c.profile.run and c.profile.run.entry.id==m.id
 	var status:="Complete" if done else "Locked" if locked else "In progress" if resumable else "Available"
-	label(c.book.title+"  •  Campaign preview",left,y+31,w,20,GOLD)
+	label(c.book.title,left,y+31,w,20,GOLD)
 	if c.selected>0: button("mission_prev",Rect2(left,y+53,46,50),"‹")
 	if c.selected<count-1: button("mission_next",Rect2(left+w-46,y+53,46,50),"›")
 	label(m.title,left+48,y+66,w-96,19)
-	label("%d / %d  •  %s"%[c.selected+1,count,status],left+48,y+91,w-96,14,GOLD)
+	label("Mission %d  •  %s"%[c.selected+1,status],left+48,y+91,w-96,14,GOLD)
 	label(m.intro,left,y+125,w,15)
 	label(m.objective,left,y+146,w,15)
-	var hint:String=m.reward.label if m.has("reward") else "No escort" if not c.incoming(c.selected) else "Escort earned • +1 guard"
+	var hint:String="Bonus • "+m.reward.label if m.has("reward") else ""
 	label(c.error if c.error else hint,left,y+172,w,14,GOLD)
 	var cell:=(w-8)/2
 	button("home_page",Rect2(left,y+246,cell,48),"Back")
@@ -1246,16 +1274,19 @@ func campaign_result(s:Sim)->void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.04,.06,.65))
 	frame(Rect2(x,y,w,276),Color("241e1b"))
 	label(m.title+"  •  "+Campaign.MODES[c.entry.mode],x+14,y+29,w-28,16,MUTED)
-	label("Preview complete" if final else s.result,x+14,y+69,w-28,26,GOLD)
-	label(m.victory if s.won else m.defeat,x+12,y+105,w-24,15)
+	label("Mission complete" if final else s.result,x+14,y+69,w-28,26,GOLD)
+	var summary:String=m.victory if s.won else m.defeat
+	if s.won and c.bonus_status(): summary=c.bonus_status()
+	label(summary,x+12,y+105,w-24,15)
 	var detail:="Time  "+stamp(s.ticks)
 	if c.replay: detail+="  •  Replay"
 	elif not c.committed: detail="Save failed • progress will be lost" if c.discard_pending else "Save failed • exit to retry saving"
 	elif final:
 		var total:=0
 		for win in c.profile.wins.values(): total+=win.ticks
-		detail+="  •  Total  "+stamp(total)
-	elif s.won and c.profile.wins[m.id].flags: detail+="  •  Escort earned"
+		if c.profile.wins.size()>1: detail+="  •  Total  "+stamp(total)
+		else: detail+="  •  %d trained  •  %d lost"%[s.trained,s.losses]
+	elif s.won and c.profile.wins[m.id].flags: detail+="  •  Bonus earned"
 	label(detail,x+14,y+141,w-28,16,GOLD)
 	if final: label(c.book.ending,x+12,y+173,w-24,15)
 	elif s.won and not c.replay and c.committed:

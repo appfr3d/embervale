@@ -1,6 +1,6 @@
 # Campaign handoff — The Fall of Embervale
 
-**Next session · M1 — Build The Exiles as a standalone story mission.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
+**Next session · M2 — Build Beyond the River with contested mining, capture and source-specific deliveries.** Check current main and the session log before starting. This is a design and implementation plan. No mission or playtime is certified by this document.
 
 ## Paste into a new session
 
@@ -26,8 +26,8 @@ The IDs below are local planning IDs. Each row can span sessions. Record partial
 | --- | --- | --- | --- | --- |
 | E1 | Shared scenario runner and two contrasting test scenarios | Current code audit | — | Complete · [rules](SCENARIOS.md) and fixtures verified |
 | E2 | Campaign menu, mission sequence, save and results | E1 | — | Complete · [Valley Trials preview](../scenarios/preview.json) |
-| M1 | The Exiles · expansion under pressure | E1 | 12–15 min | Ready next |
-| M2 | Beyond the River · contested resources | E1, capture and delivery rules | 15–20 min | Planned |
+| M1 | The Exiles · expansion under pressure | E1 | 12–15 min | Playable · human tuning pending |
+| M2 | Beyond the River · contested resources | E1, capture and delivery rules | 15–20 min | Ready next |
 | M3 | The Long Night · wave defence | E1, clock and waves | 12–15 min | Planned |
 | M4 | The Broken Kingdom · simultaneous control | M2 capture rules, hold timer | 15–20 min | Planned |
 | M5 | The Fallen Bastion · siege | E1, fortifications and reinforcements | 18–25 min | Planned |
@@ -60,9 +60,9 @@ The quoted text can serve as the opening. Numbers, reward amounts and edge-case 
 
 > The capital burns behind you. The northern valley could shelter the survivors, but enemy patrols already hold both roads.
 
-- **Map and start.** Forest valley, narrow passes, abandoned settlement and two enemy outposts. Partly built base, six stewards, four guards, two archers, one explorer and limited stores.
-- **Decision.** Rush an outpost with the starting army or expand while its defenders reinforce. Telegraph a southern reinforcement column around the midpoint. Leave a useful way to intercept it.
-- **Win.** Reach 25 living population and destroy both marked outpost structures. Remember reaching 25 even if later casualties reduce it. Exclude queued units.
+- **Map and start.** Forest valley, narrow passes, abandoned settlement and two enemy outposts. One farm, two cottages, a barracks, six stewards, two archers and one explorer. Start with no guards or food. Recruit the army through normal production.
+- **Decision.** Train a raiding party and strike east early, or expand first and weather raids from both roads. Telegraph a southern reinforcement column around the midpoint. Leave a useful way to intercept it.
+- **Win.** Reach 25 living population, field 12 soldiers and destroy both marked outpost structures within 30 active minutes. Remember both headcount milestones even after casualties. Exclude queued units.
 - **Optional.** Discover the abandoned settlement. Keep both original archers alive.
 - **Verify.** Test outposts first and population first. Recruited archers cannot replace the originals for the bonus. Check both openings are viable.
 - **Close.** The valley is secure, but the mines lie across the river.
@@ -129,7 +129,7 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 
 | Earned on victory | Next mission benefit |
 | --- | --- |
-| M1 · Discover the abandoned settlement | M2 · Extra starting stewards |
+| M1 · Discover the abandoned settlement and save both original archers | M2 · Extra starting stewards (settlers flag) |
 | M2 · Secure all crossings | M3 · Extra starting stone |
 | M3 · Destroy every den | M4 · Fewer nighttime threats |
 | M4 · Never lose a liberated village | M5 · One allied reinforcement group |
@@ -145,6 +145,15 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 4. Update the queue and next-session line. Link changed scenario/map revisions, reusable rules, tests and any relevant PR. For final QA run M1–M6 in sequence on a fresh profile, then reload and replay. Record combined time, progression integrity and outstanding balance work.
 
 ### Session log
+
+#### M1 · 2026-12-22 · [0d6da80](https://github.com/appfr3d/embervale/commit/0d6da8083b443f41474905f1e4c42dec7b854d06)
+
+- Player feedback changed the opening. The Crossing felt like another tutorial and The Last Watch could win unattended. Leave both as engine tests. Players want to build an army over time and make consequential decisions. Do not put passive timer wins or tiny fixtures back in the campaign.
+- Campaigns now opens [The Fall of Embervale](../scenarios/fall.json), with [The Exiles revision 1](../scenarios/exiles.json) on valley-73 revision 1. Only M1 is playable. Old preview saves stay separate. Normal starts with 110 timber, 20 stone, 15 gold. Story adds supplies. Both start at zero food.
+- [Reusable rules](SCENARIOS.md) include starting groups, sites, ruins, sentries, optional goals, living population and army milestones, marked destruction, original-unit survival and mixed raids tied to source buildings. Locate buttons and map markers show the objectives. Fog still hides troop positions. The south siege column departs at 5:45 if the stable stands.
+- [Automated Normal runs](../tests/exiles.gd) at 20 ticks/s, with orders every 5 game seconds and a save/reload at 2:35. No orders lost the Hall at 3:42.5. Early attack won at 6:40.5 with 45 trained, both buildings destroyed before reaching 25. Expanding first and withdrawing the two veterans won at 13:58.4 with 71 trained and the settlers flag. These are simulation times. No human 1× duration, enjoyment, physical touch or Safari claim. Assess whether the second approach demands too much replacement recruiting.
+- Godot 4.7.2 headless checks covered real gathering, building, recruitment, marches, source cancellation, save and resume, optional success and failure, and replay. Chromium touch emulation captured the first guard taking army size from 2 to 3, a raid at the barracks, public objective locations in fog, and portrait Save & exit. Desktop continued from the automated checkpoint to victory. Run `scripts/verify.py release campaign menu lesson scenario` for regression.
+- Next add a reusable settlement ownership rule, controlled drop-offs and multiple marked mine sources for M2. Preserve existing M1 wins and checkpoints when appending M2. Read the settlers flag once for extra stewards and verify the base opening without it. Keep the short ford lesson independent. Use actual orders to check both approaches before exposing another mission.
 
 #### E2 · 2026-12-22 · [40f3f38](https://github.com/appfr3d/embervale/commit/40f3f38a4dee9d0fb9c530a47b90e683a28c271b)
 
