@@ -1,6 +1,9 @@
 # Playable conquest build
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
+## Campaign engine (E1)
+The [scenario runner](SCENARIOS.md) drives the existing ford lesson and a headless Hall defence fixture. Both use bounded JSON rules at 20 Hz with saved objective ticks, wave history and delivery origins. The campaign menu and progression are next in the [campaign queue](CAMPAIGN_HANDOFF.md).
+
 ## The Embervale Chronicles (#50)
 Learn to Play tracks the furthest unlocked chapter in local preferences. Finish A New Home in this build to open Beyond the River. Scout the marked ford and bring gold back before the caravan leaves. The Long Night is a preview. Headless coverage includes physical delivery, save and resume, timeout, fresh start and a lower standalone target. Physical touch and Safari remain unverified.
 
