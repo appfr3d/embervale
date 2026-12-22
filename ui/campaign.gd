@@ -3,9 +3,9 @@ extends RefCounted
 # Only this local controller can grant progress. Scenarios never receive the profile.
 const Store=preload("res://sim/storage.gd")
 const Sim=Store.Sim
-const MANIFEST="res://scenarios/preview.json"
+const MANIFEST="res://scenarios/fall.json"
 const MODES=["Normal","Story"]
-var book:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+var book:Dictionary
 var path:String
 var profile:Dictionary
 var entry:Dictionary={}
@@ -17,7 +17,8 @@ var committed:=false
 var discard_pending:=false
 var error:=""
 
-func _init(prefix:String="user://campaign_")->void:
+func _init(prefix:String="user://campaign_",manifest:String=MANIFEST)->void:
+	book=JSON.parse_string(FileAccess.get_file_as_string(manifest))
 	path=prefix+book.id
 	# Progress is a completed prefix. Refuse inconsistent links or duplicate IDs.
 	var seen:={}
@@ -36,9 +37,11 @@ func _init(prefix:String="user://campaign_")->void:
 	selected=mini(profile.wins.size(),book.missions.size()-1)
 	if profile.run: difficulty=profile.run.entry.mode
 
-func rewards(m:Dictionary,ticks:int)->Dictionary:
+func rewards(m:Dictionary,ticks:int,done:Dictionary)->Dictionary:
 	var flags:={}
-	if m.has("reward") and ticks<=m.reward.by_tick: flags[m.reward.flag]=true
+	if not m.has("reward"): return flags
+	if ticks<=m.reward.get("by_tick",ticks) and done.has_all(m.reward.get("requires",[])):
+		flags[m.reward.flag]=true
 	return flags
 
 func valid(data:Dictionary)->bool:
@@ -48,7 +51,7 @@ func valid(data:Dictionary)->bool:
 	for i in data.wins.size():
 		var win:Variant=data.wins.get(book.missions[i].id)
 		if not win is Dictionary or not win.get("flags") is Dictionary or win.get("mode") not in [0,1] or not win.get("ticks") is int: return false
-		if win.ticks<1 or win.flags!=rewards(book.missions[i],win.ticks): return false
+		if not win.get("done",{}) is Dictionary or win.ticks<1 or win.flags!=rewards(book.missions[i],win.ticks,win.get("done",{})): return false
 	if not data.run: return true
 	if data.wins.size()==book.missions.size(): return false
 	var start:Variant=data.run.get("entry")
@@ -68,6 +71,7 @@ func definition(index:int,mode:int,flags:Dictionary)->Dictionary:
 	if d.id!=m.scenario or d.revision!=m.revision: return {}
 	if mode==1:
 		if m.story.has("deadline"): d.deadline=m.story.deadline
+		if m.story.has("bank"): d.seats[0].bank=m.story.bank.duplicate()
 		if m.story.has("unit"): d.seats[0].units.append(m.story.unit)
 	for key in m.get("incoming",{}):
 		if flags.get(key)==true: d.seats[0].units.append(m.incoming[key])
@@ -119,7 +123,7 @@ func save()->bool:
 	else:
 		next.run={}
 		if active.won and active.scenario.outcome=="complete":
-			next.wins[m.id]={"flags":rewards(m,active.ticks),"ticks":active.ticks,"mode":entry.mode}
+			next.wins[m.id]={"flags":rewards(m,active.ticks,active.scenario.done),"done":active.scenario.done.duplicate(),"ticks":active.ticks,"mode":entry.mode}
 	if not Store.commit(path,next,valid): return false
 	profile=next
 	committed=active.result!=""
@@ -130,6 +134,20 @@ func goal()->Array:
 	var state:=active.scenario
 	var d:Dictionary=state.definition
 	var text:String=m.title
+	var counts:=[]
+	var targets:=[]
+	for rule in d.objectives:
+		if rule.when in ["army","population"]:
+			var current:int=active.units.size() if rule.when=="population" else Sim.Scenario.soldiers(active)
+			var value:="done" if state.done.has(rule.id) else "%d/%d"%[current,rule.amount]
+			counts.append(m.goals[rule.id]+" "+value)
+		if rule.when=="raze": targets.append(rule)
+	if targets:
+		var remaining:=0
+		for rule in targets:
+			if not state.done.has(rule.id): remaining+=1
+		counts.append("Posts %d/%d"%[targets.size()-remaining,targets.size()])
+		return ["  •  ".join(counts),raid_notice(),targets]
 	for rule in d.objectives:
 		if state.done.has(rule.id): continue
 		text=m.goals.get(rule.id,m.title)
@@ -137,3 +155,30 @@ func goal()->Array:
 		text+=" • %ds"%ceili((rule.get("tick",d.deadline)-active.ticks)/20.)
 		break
 	return [text,m.intro,m.objective]
+
+func raid_notice()->String:
+	var state:=active.scenario
+	var m:Dictionary=book.missions[selected]
+	var soon:Dictionary={}
+	for wave in state.definition.waves:
+		if not wave.has("source") or not Sim.Scenario.supplied(state,active.sides()[int(wave.seat)],wave): continue
+		if active.ticks-wave.tick>=400: continue
+		if not soon or wave.tick<soon.tick: soon=wave
+	if not soon:
+		var remaining:=ceili((state.definition.deadline-active.ticks)/20.)
+		return "Time left • %02d:%02d"%[remaining/60,remaining%60]
+	var seconds:=ceili((soon.tick-active.ticks)/20.)
+	var origin:String=m.goals.get(soon.source,soon.source)
+	var force:String="Siege column" if "Ram" in soon.get("party",[]) else "Raid"
+	return "%s from %s • %s"%[force,origin,"incoming" if seconds<=0 else "%ds"%seconds]
+
+func bonus_status()->String:
+	var m:Dictionary=book.missions[selected]
+	var details:=[]
+	for rule in active.scenario.definition.objectives:
+		if not rule.get("optional",false): continue
+		var status:String=m.goals[rule.id]
+		if active.scenario.done.has(rule.id): status=m.get("completed",{}).get(rule.id,"Complete")
+		elif rule.when=="preserve" and not Sim.Scenario.preserved(active,rule): status="Veteran lost"
+		details.append(status)
+	return "  •  ".join(details)

@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
         if not touch:
-            seed_save(page, url, Path("build/campaign.save").read_bytes(), "campaign_valley_trials")
+            seed_save(page, url, Path("build/exiles.save").read_bytes(), "campaign_fall_of_embervale")
         page.goto(url, timeout=90000)
         page.wait_for_selector("#status", state="hidden", timeout=90000)
         page.wait_for_timeout(2000)
@@ -33,13 +33,21 @@ with sync_playwright() as pw:
         press(686,78)
         capture("start" if touch else "resume")
         if touch:
-            press(725,115)
-            capture("locked")
-            press(455,115)
             press(680,308)
             press(590,250)
-            capture("ford")
-            assert any("Campaign launch crossing Story" in m for m in messages), messages[-5:]
+            capture("exiles")
+            assert any("Campaign launch exiles Story" in m for m in messages), messages[-5:]
+            # Four harvests fund the first guard. Queue it at the barracks.
+            press(760,28)
+            press(760,28)
+            press(568,229)
+            page.wait_for_timeout(11000)
+            capture("barracks")
+            press(440,348)
+            page.wait_for_timeout(4800)
+            capture("recruit")
+            press(95,146)
+            capture("outpost")
             press(28,28)
             capture("pause")
             press(420,300)
@@ -49,11 +57,11 @@ with sync_playwright() as pw:
             capture("portrait")
         else:
             press(510,250)
-            capture("defence")
-            assert any("Campaign launch stand Story" in m for m in messages), messages[-5:]
+            capture("return")
+            assert any("Campaign launch exiles Normal" in m for m in messages), messages[-5:]
             for _ in range(90):
                 page.wait_for_timeout(1000)
-                if any("Campaign result stand Victory" in m for m in messages):
+                if any("Campaign result exiles Victory" in m for m in messages):
                     break
             else:
                 raise AssertionError(messages[-5:])

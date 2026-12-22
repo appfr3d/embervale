@@ -599,11 +599,17 @@ func _draw()->void:
 	if sim.scenario and not sim.guided and sim.result=="":
 		for rule in sim.scenario.definition.objectives:
 			if sim.scenario.done.has(rule.id): continue
-			if rule.has("region"):
-				var point:Vector2i=sim.scenario.cells[rule.region]
-				if rule.when=="enter" or world.visible.has(point):
-					ellipse(project(point),26,INK,6)
-					ellipse(project(point),26,Color("86ffcb"),3)
+			if rule.when=="raze":
+				var target:Vector2i=sim.scenario.cells[rule.region]
+				ellipse(project(target),34,INK,6)
+				ellipse(project(target),34,Color("ffaf52"),3)
+				continue
+			if rule.get("optional",false): continue
+			if not rule.has("region"): continue
+			var point:Vector2i=sim.scenario.cells[rule.region]
+			if rule.when=="enter" or world.visible.has(point):
+				ellipse(project(point),26,INK,6)
+				ellipse(project(point),26,Color("86ffcb"),3)
 			break
 	if sim.guided and sim.river and sim.river.outcome=="":
 		var waypoint:Vector2i=sim.river.rules.ford

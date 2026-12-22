@@ -606,6 +606,10 @@ func campaign_command(key:String)->bool:
 			"mission_begin","mission_continue": state=c.launch(key=="mission_continue")
 			_: return false
 	elif hud.in_campaign():
+		if key.begins_with("locate:") and not sim.result:
+			camera=project(sim.scenario.cells[key.get_slice(":",1)])
+			hud.goal_open=false
+			return true
 		match key:
 			"mission_retry": state=c.retry()
 			"mission_exit","mission_next":

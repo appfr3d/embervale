@@ -788,7 +788,7 @@ func step()->void:
 			last_hall=side.home
 			side.eliminated=true
 			note("Hall fell",side.seat)
-			if (side!=self or human_seats) and teams.size()>2:
+			if (side!=self or human_seats) and (teams.size()>2 or not scenario.is_empty()):
 				event=side.banner()+" has fallen"
 				for p in side.structures.keys():
 					War.bring_down(side,p)
@@ -933,7 +933,7 @@ func economy()->void:
 		won=true
 		event="Valley settled!"
 
-func spawn_cell(at:Vector2i)->Vector2i:
+func spawn_cell(at:Vector2i,allow_fallback:=true)->Vector2i:
 	var busy:={}
 	for u in units.values(): busy[cell(u)]=true
 	for radius in [1,2,3,4]:
@@ -941,4 +941,4 @@ func spawn_cell(at:Vector2i)->Vector2i:
 			for x in range(-radius,radius+1):
 				var p:=at+Vector2i(x,y)
 				if map.bounds.has_point(p) and not map.grid.is_point_solid(p) and not busy.has(p): return p
-	return home+Vector2i(2,0)
+	return home+Vector2i(2,0) if allow_fallback else NONE

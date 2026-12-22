@@ -1,0 +1,18 @@
+{
+  "id":"fall_of_embervale", "revision":1, "title":"The Fall of Embervale",
+  "ending":"The valley is secure. The mines lie across the river.",
+  "missions":[
+    {
+      "id":"exiles", "title":"The Exiles", "scenario":"exiles", "revision":1,
+      "intro":"The capital burns. Two outposts control the valley.",
+      "objective":"Reach 25 people, field 12 soldiers and raze both.",
+      "goals":{"people":"People","force":"Army","east":"East barracks","south":"South stable","refuge":"Find the northern ruins","veterans":"Keep both original archers"},
+      "completed":{"refuge":"Ruins found","veterans":"Archers survived"},
+      "victory":"Your people have a home again.",
+      "defeat":"The valley is lost. Rally the survivors.",
+      "reward":{"flag":"settlers","requires":["refuge","veterans"],"label":"Scout north and save both archers"},
+      "story":{"bank":[190,35,45,0],"label":"Extra supplies"},
+      "next":""
+    }
+  ]
+}
