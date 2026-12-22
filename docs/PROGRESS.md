@@ -1,8 +1,8 @@
 # Playable conquest build
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
-## Campaign preview (E2)
-Campaigns opens Valley Trials, a [two-fixture preview](SCENARIOS.md#campaign-preview-and-development-runs) with Normal and Story modes, independent local saves, first-victory unlocks, an optional escort and replay. The six story missions are still planned. Next is M1 in the [campaign queue](CAMPAIGN_HANDOFF.md).
+## The Fall of Embervale · The Exiles
+Campaigns opens a settlement under pressure from two outposts. Expand to 25 living people, field 12 soldiers and raze both posts. Each stops sending raiders when destroyed. The old preview is retained for tests only. Learn to Play remains separate. See [campaign saves](SCENARIOS.md#campaign-preview-and-development-runs) and the [campaign queue](CAMPAIGN_HANDOFF.md) for M2 and remaining human balance checks.
 
 ## Campaign engine (E1)
 The [scenario runner](SCENARIOS.md) drives the existing ford lesson and a headless Hall defence fixture. Both use bounded JSON rules at 20 Hz with saved objective ticks, wave history and delivery origins.

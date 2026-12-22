@@ -1,6 +1,6 @@
 # Embervale session handoff
 
-For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. E2 is complete. Start M1, The Exiles. Keep the [preview fixtures](SCENARIOS.md) isolated from story progress.
+For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. The Exiles is playable. Next build M2, Beyond the River. Keep [engine fixtures](SCENARIOS.md) in tests and preserve M1 progress.
 
 ## Steward controls
 

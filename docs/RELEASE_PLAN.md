@@ -252,7 +252,7 @@ The people carry embers from a lost capital. Each mission teaches them one more 
 | The Last Kingdom | Hold reserves to survive attacks from four rivals. |
 | King of Embervale | Defend the Hall throughout coronation. |
 
-The prototype uses the existing River Valley ford and a scenario dictionary for scouting, supplies and timeout. Learn to Play progress stays in local preferences. The separate Campaigns preview uses an [independent profile and mission manifest](SCENARIOS.md#campaign-preview-and-development-runs). A changed delivery target earns no story unlock. Player authoring and standalone launch UI remain optional work under #91 and #93.
+The prototype uses the existing River Valley ford and a scenario dictionary for scouting, supplies and timeout. Learn to Play progress stays in local preferences. The separate story campaign uses an [independent profile and mission manifest](SCENARIOS.md#campaign-preview-and-development-runs). A changed delivery target earns no story unlock. Player authoring and standalone launch UI remain optional work under #91 and #93.
 
 ### [51](https://github.com/appfr3d/embervale/issues/51) · Veterans
 
