@@ -189,6 +189,8 @@ func note(action:String,actor:int=-1,held:int=0)->void:
 	milestones.append([ticks,actor,action,held])
 
 var trained:=0
+const Chronicles=preload("res://sim/chronicles.gd")
+var river:={}
 var guided:=false
 var razed:=0
 var tactics:={}
@@ -752,6 +754,7 @@ func step()->void:
 	if result!="": return
 	if not rival:
 		economy()
+		if guided and river: Chronicles.advance(self)
 		return
 	var teams:=sides()
 	Night.advance(self,teams)

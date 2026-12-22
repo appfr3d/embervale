@@ -318,10 +318,11 @@ func title_screen()->void:
 	elif home_page=="career":
 		history_panel(left,y,cell)
 	elif home_page=="learn":
-		label("A New Home",x,y+35,w,23,GOLD)
-		label("Build a Farm to start producing food.",x+14,y+82,w-28,16)
-		label("Send another steward to chop timber.",x+14,y+116,w-28,16)
-		label("Build a Cottage for four more beds.",x+14,y+150,w-28,16)
+		var chapter:int=game.call("chapter")
+		label("The Embervale Chronicles",x,y+35,w,22,GOLD)
+		label("Carry the embers of the lost capital.",x+14,y+72,w-28,16)
+		button("river",Rect2(left,y+86,w-36,50),"Beyond the River","Scout the ford" if chapter>=2 else "Finish A New Home first",chapter==2)
+		label("The Long Night • "+("Unlocked, coming soon" if chapter>=3 else "Locked"),x,y+158,w,15)
 		button("siege_lesson",Rect2(left,y+183,w-36,50),"First Siege","Crown practice")
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
 		button("practice",Rect2(right,y+243,cell,50),"Begin","A New Home",true)
@@ -329,7 +330,7 @@ func title_screen()->void:
 		icon(79,left,y+14,54,faction)
 		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
 		var saved:=can_continue
-		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Two guided lessons",true)
+		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Campaign & siege",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")

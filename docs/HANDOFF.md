@@ -10,9 +10,8 @@ The idle button shows free/total stewards. Gather assigns a resource type, while
 
 ## Current checkpoint
 
-- Menu fixes combine finished-match filtering, Skirmish-style room choices and a raised Local history editor. Include name entry with the software keyboard in the next physical-device pass.
-- #5 R5 (#45 and #48) adds Credits & data, lobby disclosures and export checks. The Crown review set stays private. Recreate it from docs/CINEMA.md. See docs/BALANCE.md for the two R4 timeouts.
-- Next is #5 R6 (#41 and #42) with physical devices and real players. Check evidence and dependencies, then R7 (#44) if newcomers are available. Keep R8 blocked until its gates pass. Review #4 completion separately.
+- #5 F1 (#50) adds Beyond the River under Learn to Play after A New Home. The Long Night unlocks as an outline only. Test chapter progression on a real phone. The editor proposals remain optional.
+- Next is #5 F6 (#55). Recheck live dependencies, then repeat affected qualification checks. R6 still needs devices and players, R7 newcomers. Keep R8 gated. See docs/BALANCE.md for R4 timeouts.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
 
