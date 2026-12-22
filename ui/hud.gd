@@ -12,6 +12,12 @@ const EDGE:=Color("b59355")
 const NAVY:=Color("272527")
 const BUTTON:=Color("523422")
 var game:World
+const Campaign=preload("res://ui/campaign.gd")
+var campaign:Campaign
+
+func in_campaign()->bool:
+	return campaign!=null and campaign.active!=null and campaign.active==game.sim
+
 var zones:Dictionary={}
 var choices:Array=[]
 var choice_page:=0
@@ -301,7 +307,9 @@ func title_screen()->void:
 	var cell:=(w-44.)*.5
 	var left:=x+18
 	var right:=left+cell+8
-	if home_page=="settings":
+	if home_page=="campaigns":
+		campaign_panel(left,y,w-36)
+	elif home_page=="settings":
 		if OS.has_feature("web"):
 			label("Settings",left,y+36,cell,23,GOLD)
 			button("credits",Rect2(right,y+15,cell,43),"Credits & data")
@@ -327,10 +335,11 @@ func title_screen()->void:
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
 		button("practice",Rect2(right,y+243,cell,50),"Begin","A New Home",true)
 	else:
-		icon(79,left,y+14,54,faction)
-		label("EMBERVALE",left+56,y+39,w-98,29,GOLD)
+		icon(79,left,y+18,42,faction)
+		label("EMBERVALE",left+44,y+39,w-206,21,GOLD)
+		button("campaigns",Rect2(x+w-142,y+16,124,48),"Campaigns","Preview")
 		var saved:=can_continue
-		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Campaign & siege",true)
+		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Lessons & siege",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
@@ -439,6 +448,9 @@ func _draw()->void:
 	var tight:=w<780 or h<490
 	var watching:bool=game.get("demo")!=null
 	if s.result!="":
+		if in_campaign():
+			campaign_result(s)
+			return
 		if not inspect_result:
 			dialog(s)
 			return
@@ -527,6 +539,7 @@ func _draw()->void:
 		if s.eliminated: goal="Your Hall fell • awaiting the final battle"
 		if s.result!="": goal=s.result+"  •  Results"
 	var lesson:Array=Lesson.lesson(s) if s.guided else []
+	if in_campaign(): lesson=campaign.goal()
 	if lesson: goal=lesson[0]
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
 	if s.hall_warning:
@@ -560,7 +573,7 @@ func _draw()->void:
 		frame(zones["detail"])
 		label(lesson[1],pad+6,help_y+15,help_width-12,14)
 		label(lesson[2],pad+6,help_y+35,help_width-12,14)
-		label("Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
+		label("Tap goal to hide • Menu for campaigns" if in_campaign() else "Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
 	elif goal_open and not s.hall_warning and not lesson:
 		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
@@ -868,6 +881,12 @@ func _draw()->void:
 		if not OS.has_feature("web") or game.get("testing") or game.get("online"): label("%s %d  •  Seed %d  •  %d%% explored"%[V.LANDS[s.map.layout],s.map.extent,s.map.seed_value,100*s.map.explored.size()/(s.map.extent*s.map.extent)],x,y+63,side,14,MUTED)
 		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
 		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
+		if in_campaign():
+			label(campaign.book.missions[campaign.selected].title,x+15,y+146,side-30,20,GOLD)
+			button("mission_retry",Rect2(x+15,y+173,side-30,50),"Restart mission")
+			button("mission_exit",Rect2(x+15,y+236,side-30,54),"Exit without saving" if campaign.discard_pending else "Leave replay" if campaign.replay else "Save & exit","Campaigns")
+			if timeout>0: label(toast,x+15,y+62,side-30,14,GOLD)
+			return
 		if game.get("testing"):
 			label("Conquest playtest",x+15,y+154,side-30,22,GOLD)
 			label("Your draft and regular saves are untouched.",x+15,y+185,side-30,14)
@@ -1187,3 +1206,64 @@ func history_panel(left:float,y:float,cell:float)->void:
 	button("history_back",Rect2(left,y+246,third,48),"Back")
 	if history_index>0: button("older",Rect2(left+third+6,y+246,third,48),"Older")
 	if history_index+1<matches.size(): button("newer",Rect2(left+2*third+12,y+246,third,48),"Newer")
+
+func campaign_panel(left:float,y:float,w:float)->void:
+	var c:=campaign
+	var m:Dictionary=c.book.missions[c.selected]
+	var count:int=c.book.missions.size()
+	var done:bool=c.profile.wins.has(m.id)
+	var locked:bool=c.selected>c.profile.wins.size()
+	var resumable:bool=c.profile.run and c.profile.run.entry.id==m.id
+	var status:="Complete" if done else "Locked" if locked else "In progress" if resumable else "Available"
+	label(c.book.title+"  •  Campaign preview",left,y+31,w,20,GOLD)
+	if c.selected>0: button("mission_prev",Rect2(left,y+53,46,50),"‹")
+	if c.selected<count-1: button("mission_next",Rect2(left+w-46,y+53,46,50),"›")
+	label(m.title,left+48,y+66,w-96,19)
+	label("%d / %d  •  %s"%[c.selected+1,count,status],left+48,y+91,w-96,14,GOLD)
+	label(m.intro,left,y+125,w,15)
+	label(m.objective,left,y+146,w,15)
+	var hint:String=m.reward.label if m.has("reward") else "No escort" if not c.incoming(c.selected) else "Escort earned • +1 guard"
+	label(c.error if c.error else hint,left,y+172,w,14,GOLD)
+	var cell:=(w-8)/2
+	button("home_page",Rect2(left,y+246,cell,48),"Back")
+	button("mission_mode",Rect2(left+cell+8,y+246,cell,48),Campaign.MODES[c.difficulty],m.story.label if c.difficulty else "Standard rules")
+	if locked:
+		label("Finish "+c.book.missions[c.selected-1].title+" first",left,y+214,w,16,MUTED)
+	elif not c.error:
+		if resumable:
+			button("mission_continue",Rect2(left,y+191,cell,47),"Continue",Campaign.MODES[c.profile.run.entry.mode],true)
+			button("mission_begin",Rect2(left+cell+8,y+191,cell,47),"Restart")
+		else:
+			button("mission_begin",Rect2(left,y+191,w,47),"Replay" if done else "Begin mission","",true)
+
+func campaign_result(s:Sim)->void:
+	var c:=campaign
+	var m:Dictionary=c.book.missions[c.selected]
+	var final:bool=s.won and m.next==""
+	var w:=minf(size.x-24,410.)
+	var x:=(size.x-w)/2
+	var y:=(size.y-276)/2
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.04,.06,.65))
+	frame(Rect2(x,y,w,276),Color("241e1b"))
+	label(m.title+"  •  "+Campaign.MODES[c.entry.mode],x+14,y+29,w-28,16,MUTED)
+	label("Preview complete" if final else s.result,x+14,y+69,w-28,26,GOLD)
+	label(m.victory if s.won else m.defeat,x+12,y+105,w-24,15)
+	var detail:="Time  "+stamp(s.ticks)
+	if c.replay: detail+="  •  Replay"
+	elif not c.committed: detail="Save failed • progress will be lost" if c.discard_pending else "Save failed • exit to retry saving"
+	elif final:
+		var total:=0
+		for win in c.profile.wins.values(): total+=win.ticks
+		detail+="  •  Total  "+stamp(total)
+	elif s.won and c.profile.wins[m.id].flags: detail+="  •  Escort earned"
+	label(detail,x+14,y+141,w-28,16,GOLD)
+	if final: label(c.book.ending,x+12,y+173,w-24,15)
+	elif s.won and not c.replay and c.committed:
+		label("Unlocked • "+c.book.missions[c.selected+1].title,x+12,y+173,w-24,15)
+	var cell:=(w-42)/2
+	var single:bool=s.won and not c.replay and (final or not c.committed)
+	button("mission_exit",Rect2(x+17,y+202,w-34 if single else cell,52),"Discard & exit" if c.discard_pending else "Campaigns")
+	if s.won and not final and not c.replay and c.committed:
+		button("mission_next",Rect2(x+25+cell,y+202,cell,52),"Next mission","",true)
+	elif not s.won or c.replay:
+		button("mission_retry",Rect2(x+25+cell,y+202,cell,52),"Retry" if not s.won else "Replay","",true)

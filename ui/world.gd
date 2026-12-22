@@ -596,6 +596,15 @@ func _draw()->void:
 			var known:int=22 if sim.memory[p]=="Hall" else Sim.BUILDINGS[sim.memory[p]].sprite
 			sprite(frame_id(known,owner.faction),project(p)+Vector2(0,12),WIDTHS[known],height(known,owner.faction),Color(.42,.34,.32,.65))
 	if sim.crown: crown_marker(time)
+	if sim.scenario and not sim.guided and sim.result=="":
+		for rule in sim.scenario.definition.objectives:
+			if sim.scenario.done.has(rule.id): continue
+			if rule.has("region"):
+				var point:Vector2i=sim.scenario.cells[rule.region]
+				if rule.when=="enter" or world.visible.has(point):
+					ellipse(project(point),26,INK,6)
+					ellipse(project(point),26,Color("86ffcb"),3)
+			break
 	if sim.guided and sim.river and sim.river.outcome=="":
 		var waypoint:Vector2i=sim.river.rules.ford
 		if sim.river.scouted and world.visible.has(sim.river.rules.cache): waypoint=sim.river.rules.cache
