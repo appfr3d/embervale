@@ -360,6 +360,7 @@ func _process(delta:float)->void:
 				else:
 					var before:=Time.get_ticks_usec() if profiler else 0
 					sim.step()
+					if sim.guided: check_chapter()
 					if profiler and profiler.sample(sim,before): profiler=null
 				if sim.won and not previously_won: print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
@@ -510,9 +511,21 @@ func use_group(n:int,mode:String)->void:
 				for id in selected: centre+=project(sim.units[id].pos)
 				camera=centre/selected.size()
 
-func start_lesson()->void:
+func chapter()->int:
+	return settings.get_value("campaign","chapter",1)
+
+func check_chapter()->void:
+	var next:=Sim.Chronicles.unlocked(sim)
+	if next>chapter():
+		settings.set_value("campaign","chapter",next)
+		settings.save("user://preferences.cfg")
+		hud.goal_open=true
+		hud.say("Beyond the River unlocked • Learn to Play" if next==2 else "The Long Night unlocked • coming soon")
+
+func start_lesson(river:=false)->void:
 	var home:=Sim.new(73)
 	home.guided=true
+	if river: Sim.Chronicles.prepare(home)
 	home.faction=hud.faction
 	home.side_color=Color(home.realm().color)
 	home.health[home.home]=home.hall_hp()
@@ -603,7 +616,7 @@ func command(key:String)->void:
 		hud.say("Free Settlement • keep building")
 		return
 	if sim.guided and key=="restart_lesson":
-		if restart_lesson: start_lesson()
+		if restart_lesson: start_lesson(not sim.river.is_empty())
 		else: restart_lesson=true
 		return
 	restart_lesson=false
@@ -699,6 +712,10 @@ func command(key:String)->void:
 		hud.queue_redraw()
 		return
 	chime(493)
+	if hud.setup and key=="river":
+		if chapter()>=2: start_lesson(true)
+		else: hud.say("Complete A New Home to unlock")
+		return
 	if hud.setup and hud.career_command(key): return
 	if hud.setup and key in ["learn","settings","home_page","skirmish","practice"]:
 		hud.timeout=0.

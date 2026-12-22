@@ -240,7 +240,19 @@ Tie the device matrix, room results, balance findings, rights review and open de
 
 The people carry embers from a lost capital. Each mission teaches them one more way to protect a new home. After **A New Home**, build **Beyond the River** first. Have the player scout a ford, protect a distant supply route and return with materials. Test restart, completion and unlocking the next mission.
 
-The later arc moves from surviving moonwolves in **The Long Night** and defending **The Broken Gate** to taking a fortress in **Enemy Territory**. **The Three Realms** introduces rival armies. **The Fallen Bastion**, **The Lost Crown**, **The Last Kingdom** and **King of Embervale** turn breach, escort, survival against four rivals and coronation into successive challenges.
+| Chapter | Lesson |
+| --- | --- |
+| Beyond the River | Scout the ford and keep a route open for 30 gold to reach the Hall before the caravan leaves in five minutes. |
+| The Long Night | Use watchtower vision to intercept moonwolves after dusk. |
+| The Broken Gate | Rotate defenders while stewards repair a breached entrance. |
+| Enemy Territory | Establish a forward base to sustain a fortress assault. |
+| The Three Realms | Scout two independent rivals before choosing whom to engage. |
+| The Fallen Bastion | Screen a ram while it opens a breach for the army. |
+| The Lost Crown | Escort a vulnerable Crown bearer home. |
+| The Last Kingdom | Hold reserves to survive attacks from four rivals. |
+| King of Embervale | Defend the Hall throughout coronation. |
+
+The prototype uses the existing River Valley ford and a scenario dictionary for scouting, supplies and timeout. Campaign progress stays in local preferences. A changed delivery target earns no story unlock. Player authoring and standalone launch UI remain optional work under #91 and #93.
 
 ### [51](https://github.com/appfr3d/embervale/issues/51) · Veterans
 
