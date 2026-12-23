@@ -146,6 +146,12 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 
 ### Session log
 
+#### M1 feedback · Mission notifications and raid warnings · 2026-12-23
+
+- Keep objectives and the mission timer inside the checklist during play. The player wants the adjacent field reserved for threats. New runs show [an exclamation mark](screenshots/mission-button.png), then [a count](screenshots/mission-updates.png) of newly completed required and optional goals. Opening Mission clears it. Checkpoints remember the read state and older saves remain compatible.
+- Use short `fronts` directions in future [manifests](SCENARIOS.md#campaign-preview-and-development-runs). Show both directions for simultaneous attacks. Hide the field when the last threat is gone. Hall alarms remain actionable.
+- [Mission tests](../tests/mission.gd) cover read state, retry, resume, legacy records and raid timing. [Chromium checks](../scripts/campaign_web.py) exercise the badge with emulated touch and mouse. Physical Safari remains unverified. M2 remains next. Preserve M1 checkpoints when extending the manifest.
+
 #### M1 feedback · Mission checklist · 2026-12-23
 
 - The player liked discovering and repairing abandoned buildings and facing raids from two directions. Preserve opportunities like these in M2. The top-line text was easy to miss.

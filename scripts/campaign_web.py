@@ -46,7 +46,7 @@ with sync_playwright() as pw:
             press(440,348)
             page.wait_for_timeout(4800)
             capture("recruit")
-            press(75,83)
+            press(135,58)  # Tap the badge just above the button frame.
             capture("objectives")
             page.set_viewport_size({"width":390,"height":844})
             page.wait_for_timeout(1200)
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
             press(510,250)
             capture("return")
             assert any("Campaign launch exiles Normal" in m for m in messages), messages[-5:]
-            press(75,83)
+            press(145,67)  # Click the unread count outside the right edge.
             capture("objectives-late")
             # The fixture is 5.5 simulation seconds from victory.
             page.wait_for_timeout(6500)

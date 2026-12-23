@@ -2,7 +2,9 @@
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
 ## The Fall of Embervale · The Exiles
-The blue [Mission button](screenshots/mission-button.png) with the sealed scroll opens a [checklist](screenshots/mission-progress.png) during play. The battle pauses until you close the panel or use Locate to center an outpost. Keyboard players can use M to toggle the panel and Escape to close it. Completed objectives stay checked after casualties. Optional goals have their own section and never block victory.
+The [Mission button](screenshots/mission-button.png) shows **!** at the start of a run. Its [numbered badge](screenshots/mission-updates.png) counts objectives completed since you last opened the checklist, including optional goals. Tap the button or badge to clear it. The adjacent warning shows where raids are coming from and when. A Hall attack takes priority. The field disappears when there are no threats to report.
+
+Open the [checklist](screenshots/mission-progress.png) for objective progress and time remaining. The battle pauses until you close the panel or use Locate to center an outpost. Keyboard players can use M to toggle the panel and Escape to close it. Completed objectives stay checked after casualties. Optional goals have their own section and never block victory.
 
 Campaigns opens a settlement under pressure from two outposts. Expand to 25 living people, field 12 soldiers and raze both posts. Each stops sending raiders when destroyed. The old preview is retained for tests only. Learn to Play remains separate. See [campaign saves](SCENARIOS.md#campaign-preview-and-development-runs) and the [campaign queue](CAMPAIGN_HANDOFF.md) for M2 and remaining human balance checks.
 

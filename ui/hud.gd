@@ -903,8 +903,7 @@ func _draw()->void:
 		button("resume",Rect2(x+15,y+76,side-155,43),"Resume", "",true)
 		button("hud_scale",Rect2(x+side-135,y+76,120,43),"Interface",["Compact","Standard","Large"][scale_index])
 		if in_campaign():
-			label(campaign.bonus_status(),x+12,y+145,side-24,14,GOLD)
-			if timeout<=0: label("Destroy an outpost to stop its raids • %s left"%stamp(s.scenario.definition.deadline-s.ticks),x+12,y+61,side-24,14)
+			label(campaign.book.missions[campaign.selected].title+"  •  "+Campaign.MODES[campaign.entry.mode],x+12,y+145,side-24,16,GOLD)
 			button("mission_retry",Rect2(x+15,y+173,side-30,50),"Restart mission")
 			button("mission_exit",Rect2(x+15,y+236,side-30,54),"Exit without saving" if campaign.discard_pending else "Leave replay" if campaign.replay else "Save & exit","Campaigns")
 			if timeout>0: label(toast,x+15,y+62,side-30,14,GOLD)
@@ -1294,7 +1293,6 @@ func campaign_result(s:Sim)->void:
 		button("mission_retry",Rect2(x+25+cell,y+202,cell,52),"Retry" if not s.won else "Replay","",true)
 
 func mission_button(slot:Rect2,portrait:bool)->void:
-	var summary:=campaign.goal()
 	var alert:=game.sim.hall_warning
 	var r:=Rect2(slot.position,Vector2(slot.size.x if portrait else 136.,48))
 	zones["mission"]=r
@@ -1303,13 +1301,21 @@ func mission_button(slot:Rect2,portrait:bool)->void:
 	var y:=r.get_center().y
 	draw_texture_rect(Marks.scroll(),Rect2(x-60,y-19,38,38),false)
 	label("Mission",x-20,y,78,18,TEXT)
-	var notice:=Rect2(r.end.x+6,r.position.y,264,48)
+	var badge:=campaign.mission_badge()
+	if badge:
+		zones["mission"]=r.grow_individual(0,6,5,0)
+		var center:=Vector2(r.end.x-8,r.position.y+7)
+		Marks.disc(self,center,13,World.INK)
+		Marks.disc(self,center,11.5,GOLD)
+		Marks.disc(self,center,10,Color("b52b26"))
+		label(badge,center.x-9,center.y,18,16,TEXT)
+	var warning:="Hall under attack" if alert else campaign.raid_notice()
+	if not warning: return
+	var notice:=Rect2(r.end.x+8,r.position.y,264,48)
 	if portrait: notice=Rect2(r.position.x-55,r.end.y+49,slot.size.x+61,32)
 	frame(notice,Color("80271e") if alert else Color("20242b"))
-	if not portrait:
-		label(summary[0],notice.position.x+7,y-9,notice.size.x-14,14,TEXT)
-	label("Hall under attack" if alert else summary[1],notice.position.x+6,notice.get_center().y+(0 if portrait else 9),notice.size.x-12,14,GOLD)
-	zones["hall_alarm" if alert else "mission_summary"]=notice
+	label(warning,notice.position.x+8,notice.get_center().y,notice.size.x-16,16,GOLD)
+	zones["hall_alarm" if alert else "raid_notice"]=notice
 
 func mission_sheet()->void:
 	var s:=game.sim

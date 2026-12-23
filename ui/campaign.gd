@@ -16,6 +16,8 @@ var replay:=false
 var committed:=false
 var discard_pending:=false
 var error:=""
+# Completed objectives only accumulate within a run. -1 means no briefing read yet.
+var seen_completed:=-1
 
 func _init(prefix:String="user://campaign_",manifest:String=MANIFEST)->void:
 	book=JSON.parse_string(FileAccess.get_file_as_string(manifest))
@@ -62,8 +64,11 @@ func valid(data:Dictionary)->bool:
 	if data.wins:
 		expected=data.wins[book.missions[data.wins.size()-1].id].flags
 	if start.flags!=expected: return false
+	var seen:Variant=data.run.get("seen_completed",-1)
 	var state:Variant=save.player.get("scenario")
-	return state is Dictionary and state.get("outcome")=="" and save.player.result=="" and state.get("definition")==definition(data.wins.size(),start.mode,start.flags)
+	if not state is Dictionary or not state.get("done") is Dictionary: return false
+	if not seen is int or seen< -1 or seen>state.done.size(): return false
+	return state.get("outcome")=="" and save.player.result=="" and state.get("definition")==definition(data.wins.size(),start.mode,start.flags)
 
 func definition(index:int,mode:int,flags:Dictionary)->Dictionary:
 	var m:Dictionary=book.missions[index]
@@ -97,15 +102,18 @@ func launch(resuming:=false)->Sim:
 	discard_pending=false
 	if resuming:
 		if not profile.run or profile.run.entry.id!=m.id: return null
+		seen_completed=profile.run.get("seen_completed",-1)
 		entry=profile.run.entry.duplicate(true)
 		difficulty=entry.mode
 		active=Store.from_snapshot(profile.run.save.duplicate(true))
 	else:
+		seen_completed=-1
 		entry={"id":m.id,"mode":difficulty,"flags":incoming(selected)}
 		active=standalone(entry.id,entry.flags,entry.mode)
 	return active
 
 func retry()->Sim:
+	seen_completed=-1
 	committed=false
 	discard_pending=false
 	active=standalone(entry.id,entry.flags,entry.mode)
@@ -119,7 +127,7 @@ func save()->bool:
 	var next:=profile.duplicate()
 	next.wins=profile.wins.duplicate()
 	if active.result=="":
-		next.run={"entry":entry.duplicate(true),"save":Store.snapshot(active).duplicate(true)}
+		next.run={"seen_completed":seen_completed,"entry":entry.duplicate(true),"save":Store.snapshot(active).duplicate(true)}
 	else:
 		next.run={}
 		if active.won and active.scenario.outcome=="complete":
@@ -129,48 +137,39 @@ func save()->bool:
 	committed=active.result!=""
 	return true
 
-func goal()->Array:
-	var m:Dictionary=book.missions[selected]
-	var state:=active.scenario
-	var d:Dictionary=state.definition
-	var text:String=m.title
-	var counts:=[]
-	var targets:=0
-	var destroyed:=0
-	for rule in d.objectives:
-		if rule.when in ["army","population"]:
-			var current:int=active.units.size() if rule.when=="population" else Sim.Scenario.soldiers(active)
-			var value:="done" if state.done.has(rule.id) else "%d/%d"%[current,rule.amount]
-			counts.append(m.goals[rule.id]+" "+value)
-		if rule.when=="raze":
-			targets+=1
-			if state.done.has(rule.id): destroyed+=1
-	if targets:
-		counts.append("Posts %d/%d"%[destroyed,targets])
-		return ["  •  ".join(counts),raid_notice()]
-	for rule in d.objectives:
-		if state.done.has(rule.id): continue
-		text=m.goals.get(rule.id,m.title)
-		if rule.when=="deliver": text+=" • %d/%d"%[state.delivered.get(state.cells[rule.region],0),rule.amount]
-		text+=" • %ds"%ceili((rule.get("tick",d.deadline)-active.ticks)/20.)
-		break
-	return [text,m.intro]
+func mark_read()->void:
+	seen_completed=active.scenario.done.size()
+
+func mission_badge()->String:
+	var unread:int=active.scenario.done.size()-maxi(0,seen_completed)
+	if unread>0: return str(unread)
+	return "!" if seen_completed<0 else ""
 
 func raid_notice()->String:
 	var state:=active.scenario
 	var m:Dictionary=book.missions[selected]
-	var soon:Dictionary={}
+	var next_tick:=-1
+	var directions:Dictionary=m.get("fronts",{})
+	var fronts:Array[String]=[]
+	var siege:=false
 	for wave in state.definition.waves:
-		if not wave.has("source") or not Sim.Scenario.supplied(state,active.sides()[int(wave.seat)],wave): continue
-		if active.ticks-wave.tick>=400: continue
-		if not soon or wave.tick<soon.tick: soon=wave
-	if not soon:
-		var remaining:=ceili((state.definition.deadline-active.ticks)/20.)
-		return "Time left • %02d:%02d"%[remaining/60,remaining%60]
-	var seconds:=ceili((soon.tick-active.ticks)/20.)
-	var origin:String=m.goals.get(soon.source,soon.source)
-	var force:String="Siege column" if "Ram" in soon.get("party",[]) else "Raid"
-	return "%s from %s • %s"%[force,origin,"incoming" if seconds<=0 else "%ds"%seconds]
+		if not wave.has("source") or active.ticks-wave.tick>=400: continue
+		if not Sim.Scenario.supplied(state,active.sides()[int(wave.seat)],wave): continue
+		if next_tick<0 or wave.tick<next_tick:
+			next_tick=int(wave.tick)
+			fronts.clear()
+			siege=false
+		if wave.tick!=next_tick: continue
+		var front:String=directions.get(wave.source,m.goals.get(wave.source,wave.source))
+		if front not in fronts: fronts.append(front)
+		if "Ram" in wave.get("party",[]): siege=true
+	if fronts.is_empty(): return ""
+	var origin:="from the "+fronts[0]
+	if fronts.size()>1: origin="• "+" + ".join(fronts)
+	var seconds:=ceili((next_tick-active.ticks)/20.)
+	var force:="siege" if siege else "raid"
+	if seconds<=0: return "Incoming %s %s"%[force,origin]
+	return "%s %s in %ds"%[force.capitalize(),origin,seconds]
 
 func bonus_status()->String:
 	var m:Dictionary=book.missions[selected]

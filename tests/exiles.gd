@@ -29,7 +29,7 @@ func play(early:bool)->void:
 	var c:=Campaign.new(slot)
 	var s:=c.launch()
 	assert(s and not c.replay and not s.guided)
-	assert(c.goal()[1].contains("East barracks"))
+	assert(c.raid_notice()=="Raid from the east in 75s")
 	# One builder expands food production, housing and military capacity.
 	var projects:=[["Farm",Vector2i(18,22)],["Farm",Vector2i(16,24)],["Farm",Vector2i(13,17)],["Cottage",Vector2i(23,20)],["Range",Vector2i(20,23)],["Cottage",Vector2i(14,23)],["Cottage",Vector2i(23,15)],["Cottage",Vector2i(17,14)]]
 
