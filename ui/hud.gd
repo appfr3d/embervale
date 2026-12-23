@@ -722,36 +722,35 @@ func _draw()->void:
 		if u.load: status+="  •  %d/%d %s"%[u.load,s.carry_limit(),V.NAMES[u.kind]]
 		elif u.job=="Idle": status+="  •  Tap a resource"
 		elif u.job=="Gather" and s.map.nodes.has(u.goal): status+="  •  %d left"%s.map.nodes[u.goal].amount
-		cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")],["idle","Idle",str(idle)+" free"],["hall","Hall","Train"]]
-		if u.job!="Idle": cmds[2]=["stop","Stop","Orders"]
-		if u.load and u.job=="Idle": cmds[2]=["deliver","Return","Cargo"]
-		if s.conquest:
-			if u.role=="Steward":
-				cmds=[["build","Build","Structures"],["idle","Idle",str(idle)+" free"],["stop","Stop","Orders"],["hall","Hall","Train"]]
-				if u.job=="Idle": cmds[2]=["all","Workers","Select all"]
-				if u.job=="Idle" or u.hp<u.max_hp: status="%d/%d HP  •  "%[u.hp,u.max_hp]+u.job
-			else:
-				face=Sim.ROLES[u.role].art
-				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
-				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
-				if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
-				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
-				if u.role=="Thornbow" and s.canopy(s.cell(u)): status="Canopy • +30% speed"
-				if u.role=="Warden":
-					title="Iron Warden" if game.selected.size()==1 else title
-					cmds[1]=["hold","Hold","Brace wall"]
-					if s.Keystone.post(s,u)!=Sim.NONE: status="Keystone • −30% wall damage"
-				if s.crown and u.role!="Explorer":
-					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
-					cmds[3]=["crown_order",action,"Crown"]
-					if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
+		if u.role=="Steward":
+			if u.job=="Idle" or u.hp<u.max_hp: status="%d/%d HP  •  "%[u.hp,u.max_hp]+u.job
+		else:
+			face=Sim.ROLES[u.role].art
+			title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
+			status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
+			if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
+			cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+			if u.role=="Thornbow" and s.canopy(s.cell(u)): status="Canopy • +30% speed"
+			if u.role=="Warden":
+				title="Iron Warden" if game.selected.size()==1 else title
+				cmds[1]=["hold","Hold","Brace wall"]
+				if s.Keystone.post(s,u)!=Sim.NONE: status="Keystone • −30% wall damage"
+			if s.crown and u.role!="Explorer":
+				var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
+				cmds[3]=["crown_order",action,"Crown"]
+				if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
 		if u.role=="Steward":
 			var resource: String=V.NAMES[u.auto_kind] if u.job=="Gather" and u.has("auto_kind") else ""
-			cmds[1 if s.conquest else 3]=["gather_menu","Gather",resource if resource!="" else "Auto"]
+			var gather:=["gather_menu","Gather",resource if resource!="" else "Auto"]
+			if s.conquest:
+				cmds=[["build","Build","Structures"],gather,["all","Workers","Select all"]]
+			else:
+				cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")]]
+				if u.job=="Idle": cmds.append(["deliver","Return","Cargo"] if u.load else ["idle","Idle",str(idle)+" free"])
+				cmds.append(gather)
 			if resource!="": status="Auto • "+resource+(" • Returning" if u.returning else "")
 			elif u.job=="Gather" and s.map.nodes.has(u.goal):
 				status=V.NAMES[s.map.nodes[u.goal].kind]+" • "+status
-			cmds=cmds.filter(func(c:Array)->bool:return c[0] not in ["stop","hall"])
 			if game.get("gathering"):
 				title="Auto gather"
 				cmds=[]
@@ -820,7 +819,9 @@ func _draw()->void:
 			cmds.append(["demolish","Demolish",""])
 	if portrait and status=="Tap land to set rally": status="Tap to rally"
 	if portrait and cmds.size()>3 and cmds[1][0]!="mend": cmds.remove_at(2)
-	var button_width:=minf(116.,bw*(.68 if portrait else .61)/cmds.size())
+	# Keep Build and Gather anchored across idle and working states.
+	var wide_commands:bool=not portrait and game.selected and not game.placing and cmds.size()==3 and (cmds[0][0]=="build" or cmds[0][0]=="gather:0")
+	var button_width:=minf(156. if wide_commands else 116.,bw*(.68 if portrait else .61)/cmds.size())
 	var split:=left+bw-button_width*cmds.size()-6
 	var fs:=bar-16
 	if not portrait:
