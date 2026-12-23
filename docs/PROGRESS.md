@@ -3,6 +3,8 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 
 ## Mobile controls
 
+Order queues live on units and advance on simulation ticks. Tests cover wall lines, delivery, expired targets, movement, combat, capacity, saves and multiplayer checksum agreement. The idle browser check exercises the toggle and replacement on a paused landscape layout. Physical phone and live peer playtests remain open.
+
 Resource taps cycle assigned stewards and a hold selects all. The steward panel omits Stop and Hall, and Gather opens just the three resources. Army controls are unchanged.
 
 The resource bar tracks current assignments for timber, stone and gold. Focused idle and interface checks cover the counts and HUD. Physical device checks remain open.

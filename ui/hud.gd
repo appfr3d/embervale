@@ -846,11 +846,24 @@ func _draw()->void:
 			costs(c[2],rect.get_center()+Vector2(0,11),rect.size.x-6,19.)
 		else: button(c[0],rect,c[1],c[2],i==0 and not c[0].begins_with("gather:"))
 	zones["panel"]=Rect2(left,y,bw,bar)
+	var show_queue:bool=game.selected.size()>0 and not game.placing and not game.get("gathering") and game.formation=="" and game.get("tactic")=="" and not game.get("drill") and not s.eliminated
+	if show_queue:
+		var pending:=0
+		for id in game.selected:
+			pending=maxi(pending,s.units[id].get("pending",[]).size())
+		var enabled:bool=game.get("queue_orders")==true
+		button("queue_orders",Rect2(left+bw-111,y-50,105,44),"Queue "+("ON" if enabled else "off"),str(pending)+" waiting" if pending else "",enabled)
 	if timeout>0 or paused:
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"
 		var length:=minf(w-16,maxf(140,font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+40))
-		frame(Rect2((w-length)/2,y-51,length,38))
-		label(msg,(w-length)/2,y-32,length,16,GOLD)
+		var center:=w/2
+		if show_queue:
+			var l:=chart.end.x+4
+			var r:=left+bw-116
+			center=(l+r)/2
+			length=minf(length,r-l)
+		frame(Rect2(center-length/2,y-51,length,38))
+		label(msg,center-length/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):

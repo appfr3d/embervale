@@ -51,5 +51,22 @@ with sync_playwright() as pw:
     page.mouse.click(195,30)
     assert selection("cycle")==one, "tap returns to one"
     assert not errors,errors[:4]
+    # While paused, append two waypoints and then replace them.
+    def queue_state(name):
+        selection(name)
+        with Image.open(f"build/resource-{name}.png") as image:
+            return image.crop((733,267,828,307)).tobytes()
+    off=queue_state("off")
+    page.touchscreen.tap(775,286)
+    on=queue_state("on")
+    page.touchscreen.tap(530,245)
+    first=queue_state("first")
+    page.touchscreen.tap(600,220)
+    second=queue_state("second")
+    assert len({off,on,first,second})==4, "queue toggle and counts"
+    page.touchscreen.tap(775,286)
+    page.touchscreen.tap(530,245)
+    assert queue_state("replace")==off, "replace queued orders"
+    assert not errors,errors[:4]
     browser.close()
     print("Touch and mouse return to the same paused army view")
