@@ -615,7 +615,9 @@ func campaign_command(key:String)->bool:
 			redraw_needed=true
 			hud.queue_redraw()
 			return true
-		if key in ["mission","goods","mission_summary"] and not sim.result:
+		if key=="raid_notice": return true
+		if key in ["mission","goods"] and not sim.result:
+			c.mark_read()
 			hud.mission_open=true
 			hud.queue_redraw()
 			return true
