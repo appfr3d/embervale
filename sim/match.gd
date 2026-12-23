@@ -620,28 +620,27 @@ func auto_gather(ids:Array,kind:int)->String:
 		if not units.has(id): continue
 		var u:Dictionary=units[id]
 		if u.role!="Steward" or u.job=="Garrison": continue
-		var target:=nearest_resource(u,kind)
-		if target!=NONE and order([id],"Gather",target):
-			u.auto_kind=kind
+		var target:=nearest_resource(cell(u),kind)
+		if target!=NONE and order([id],"Field",target):
 			assigned=true
 	return "" if assigned else "No visible "+Valley.NAMES[kind]+" within reach"
 
-func nearest_resource(u:Dictionary,kind:int)->Vector2i:
-	var origin:=cell(u)
+func nearest_resource(origin:Vector2i,kind:int,from_hall:=false)->Vector2i:
+	var reference:=home if from_hall else origin
 	var options:Array[Vector2i]=[]
 	for p in map.nodes:
 		if map.visible.has(p) and map.nodes[p].kind==kind: options.append(p)
 	options.sort_custom(func(a:Vector2i,b:Vector2i)->bool:
-		var da:=origin.distance_squared_to(a)
-		var db:=origin.distance_squared_to(b)
+		var da:=reference.distance_squared_to(a)
+		var db:=reference.distance_squared_to(b)
 		return a<b if da==db else da<db)
 	for p in options:
 		if not map.route(origin,p,1).is_empty(): return p
 	return NONE
 
 func order(ids:Array,job:String,p:Vector2i)->bool:
-	var single_field:=job=="Field"
-	if single_field: job="Gather"
+	var chosen_field:=job=="Field"
+	if chosen_field: job="Gather"
 	var success:=false
 	var spots:Array=War.arrivals(self,ids,p) if job=="Move" else []
 	for id in ids:
@@ -657,8 +656,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 		if job=="Build" and not map.sites.has(p): continue
 		u.erase("tactic")
 		u.erase("auto_kind")
-		u.erase("single_field")
-		if single_field: u.single_field=true
+		if chosen_field: u.auto_kind=map.nodes[p].kind
 		u.goal=spots.pop_front() if not spots.is_empty() and u.role!="Steward" else p
 		u.job=job
 		u.clock=0
@@ -669,7 +667,6 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 
 func idle(u:Dictionary)->void:
 	u.erase("auto_kind")
-	u.erase("single_field")
 	u.job="Idle"
 	u.route=[]
 	u.returning=false
@@ -698,11 +695,8 @@ func plan(u:Dictionary)->bool:
 	return true
 
 func retarget(u:Dictionary)->void:
-	if u.has("single_field"):
-		idle(u)
-		return
 	if u.has("auto_kind"):
-		u.goal=nearest_resource(u,u.auto_kind)
+		u.goal=nearest_resource(cell(u),u.auto_kind)
 		if u.goal==NONE: idle(u)
 		else:
 			u.kind=u.auto_kind
@@ -723,11 +717,16 @@ func retarget(u:Dictionary)->void:
 func carry_limit()->int:
 	return CAPACITY+(2 if Research.PACKS in studies.done else 0)
 
+func return_cargo(u:Dictionary)->void:
+	# Use current sight and rank the next trip by distance from the Hall.
+	if not map.nodes.has(u.goal) and u.has("auto_kind"):
+		u.goal=nearest_resource(cell(u),u.auto_kind,true)
+	u.returning=true
+	plan(u)
+
 func gather(u:Dictionary)->void:
 	if not map.nodes.has(u.goal):
-		if u.load>0:
-			u.returning=true
-			plan(u)
+		if u.load>0: return_cargo(u)
 		else: retarget(u)
 		return
 	u.clock+=1
@@ -748,8 +747,7 @@ func gather(u:Dictionary)->void:
 		sight_version+=1
 		map.block(u.goal,false)
 	if u.load>=carry_limit() or node.amount==0:
-		u.returning=true
-		plan(u)
+		return_cargo(u)
 
 func battle_ticks()->int:
 	# An eliminated guest stops running its economy while watching.

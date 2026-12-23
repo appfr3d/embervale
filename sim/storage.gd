@@ -96,6 +96,10 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 	s.gate_motion=data.get("gate_motion",{})
 	for key in FIELDS: s.set(key,data[key])
 	for key in MAP_FIELDS: s.map.set(key,data[key])
+	# Direct field orders in older saves stopped at depletion.
+	for u in s.units.values():
+		if u.erase("single_field"):
+			u.auto_kind=s.map.nodes[u.goal].kind if s.map.nodes.has(u.goal) else u.kind
 	if s.home==Sim.Valley.HOME and not s.heraldry: s.side_color=Color(s.realm().color)
 	# Older saves used 65 HP archers and unmodified Slate defenses.
 	# Preserve the fraction of health remaining on both sides.
