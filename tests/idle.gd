@@ -2,7 +2,46 @@ extends SceneTree
 const Game=preload("res://ui/game.gd")
 const Sim=Game.Sim
 
+func check_visibility()->void:
+	var s:=Sim.new()
+	s.units.clear()
+	s.map.nodes.clear()
+	var start:=s.home+Vector2i(12,0)
+	for x in range(2,24): s.map.block(s.home+Vector2i(x,0),false)
+	var worker:=s.next_id
+	s.spawn(start)
+	var u:Dictionary=s.units[worker]
+	var first:=start+Vector2i.DOWN
+	var second:=start+Vector2i(3,0)
+	var hidden:=start+Vector2i(10,0)
+	for field in [first,second,hidden]:
+		s.map.add_node(field,2,40)
+		s.map.nodes[field].amount=1
+	s.map.add_node(start+Vector2i.UP,1,40)
+	s.refresh()
+	s.map.explored[hidden]=true
+	assert(s.map.visible.has(second) and not s.map.visible.has(hidden))
+	assert(s.auto_gather([worker],2)=="")
+	assert(u.goal==first)
+	const Save=preload("res://sim/storage.gd")
+	var old:=Save.snapshot(s).duplicate(true)
+	old.player.units[worker].erase("auto_kind")
+	old.player.units[worker].single_field=true
+	var restored:=Save.from_snapshot(old)
+	assert(restored.units[worker].auto_kind==2)
+	assert(not restored.units[worker].has("single_field"))
+	var delivered:=false
+	for tick in 800:
+		s.economy()
+		if s.earned[2]==1 and not delivered:
+			delivered=true
+			assert(u.goal==second and not s.map.visible.has(second))
+		if u.job=="Idle": break
+	assert(delivered and s.earned[2]==2 and u.job=="Idle")
+	assert(s.map.nodes[hidden].amount==1 and s.earned[1]==0)
+
 func _init()->void:
+	check_visibility()
 	var g:=Game.new()
 	g.hud.game=g
 	g.mixer.muted=true
@@ -74,15 +113,15 @@ func _init()->void:
 	assert(u.auto_kind==0 and not g.gathering)
 	for tick in 180:
 		s.economy()
-		if u.goal==next: break
+		if u.goal==next and not u.returning: break
 	assert(u.goal==next and u.job=="Gather" and u.auto_kind==0)
 	s.map.add_node(node,0,40)
 	s.map.nodes[node].amount=1
-	assert(s.order([worker],"Field",node) and not u.has("auto_kind"))
+	assert(s.order([worker],"Field",node) and u.goal==node and u.auto_kind==0)
 	for tick in 180:
 		s.economy()
-		if u.job=="Idle": break
-	assert(u.job=="Idle" and s.map.nodes.has(next))
+		if u.goal==next and not u.returning: break
+	assert(u.job=="Gather" and u.goal==next and not u.returning)
 	g.choose([guard])
 	s.eliminated=true
 	g.command("idle_cycle")
