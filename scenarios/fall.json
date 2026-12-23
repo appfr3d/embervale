@@ -7,6 +7,14 @@
       "intro":"The capital burns. Two outposts control the valley.",
       "objective":"Reach 25 people, field 12 soldiers and raze both.",
       "goals":{"people":"People","force":"Army","east":"East barracks","south":"South stable","refuge":"Find the northern ruins","veterans":"Keep both original archers"},
+      "tasks":{
+        "people":"Grow the settlement to 25 people",
+        "force":"Field 12 soldiers",
+        "east":"Destroy the eastern barracks",
+        "south":"Destroy the southern stable",
+        "refuge":"Discover the northern ruins",
+        "veterans":"Keep both original archers alive"
+      },
       "completed":{"refuge":"Ruins found","veterans":"Archers survived"},
       "victory":"Your people have a home again.",
       "defeat":"The valley is lost. Rally the survivors.",

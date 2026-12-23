@@ -46,7 +46,17 @@ with sync_playwright() as pw:
             press(440,348)
             page.wait_for_timeout(4800)
             capture("recruit")
-            press(95,146)
+            press(75,83)
+            capture("objectives")
+            page.set_viewport_size({"width":390,"height":844})
+            page.wait_for_timeout(1200)
+            capture("objectives-portrait")
+            press(326,238)
+            capture("hud-portrait")
+            page.set_viewport_size({"width":844,"height":390})
+            page.wait_for_timeout(850)
+            press(75,83)
+            press(600,199)
             capture("outpost")
             press(28,28)
             capture("pause")
@@ -59,6 +69,12 @@ with sync_playwright() as pw:
             press(510,250)
             capture("return")
             assert any("Campaign launch exiles Normal" in m for m in messages), messages[-5:]
+            press(75,83)
+            capture("objectives-late")
+            # The fixture is 5.5 simulation seconds from victory.
+            page.wait_for_timeout(6500)
+            assert not any("Campaign result" in m for m in messages)
+            page.keyboard.press("Escape")
             for _ in range(90):
                 page.wait_for_timeout(1000)
                 if any("Campaign result exiles Victory" in m for m in messages):

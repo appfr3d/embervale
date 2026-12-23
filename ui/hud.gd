@@ -61,6 +61,7 @@ var box:=Rect2()
 var box_mode:=false
 var hover:=""
 var goal_open:=false
+var mission_open:=false
 
 func say(s:String)->void:
 	toast=s
@@ -281,6 +282,7 @@ func action(p:Vector2)->String:
 	p=to_panel(p)
 	for key in zones:
 		if zones[key].has_point(p): return "menu" if key=="menu_online" else key
+	if mission_open: return "mission_close"
 	if group_mode: return "close_groups"
 	if choices: return "dismiss_pick"
 	return "block" if (game.editing and game.get("editor").panel) or menu or setup or palette or demolition or (game.sim.result!="" and not inspect_result) else ""
@@ -439,6 +441,9 @@ func _draw()->void:
 	if game.get("drill"):
 		draw_drill(game.get("drill"))
 		return
+	if mission_open:
+		mission_sheet()
+		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))
 		draw_rect(box,GOLD,false,2)
@@ -539,10 +544,12 @@ func _draw()->void:
 		if s.eliminated: goal="Your Hall fell • awaiting the final battle"
 		if s.result!="": goal=s.result+"  •  Results"
 	var lesson:Array=Lesson.lesson(s) if s.guided else []
-	if in_campaign(): lesson=campaign.goal()
+
 	if lesson: goal=lesson[0]
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
-	if s.hall_warning:
+	if in_campaign():
+		mission_button(gr,portrait)
+	elif s.hall_warning:
 		frame(gr,Color("80271e"),GOLD)
 		label("!  Hall under attack",gx+5,gr.get_center().y,gw-10,16,TEXT)
 		zones["hall_alarm"]=gr
@@ -565,20 +572,7 @@ func _draw()->void:
 		if urgent:
 			draw_rect(Rect2(pos+Vector2(36,34),Vector2((tile.size.x-45)*Sim.Crown.seconds(s.crown)/60.,2)),GOLD)
 		zones["beacon"]=tile
-	if in_campaign() and lesson[2] is Array and not game.placing:
-		if portrait: gr.position.y+=46
-		var width:=minf(320.,w-2*pad)
-		var line:=Rect2(pad,gr.end.y+3,width,25)
-		frame(line,Color("45281d"))
-		label(lesson[1],pad+4,line.get_center().y,width-8,14,GOLD)
-		if goal_open:
-			var targets:Array=lesson[2]
-			var col:=(width-6)/2.
-			for i in mini(2,targets.size()):
-				var rule:Dictionary=targets[i]
-				var cleared:bool=s.scenario.done.has(rule.id)
-				button("locate:"+rule.region,Rect2(pad+i*(col+6),line.end.y+3,col,44),campaign.book.missions[campaign.selected].goals[rule.id],"Destroyed" if cleared else "Locate",cleared)
-	elif goal_open and lesson and not game.placing:
+	if goal_open and lesson and not game.placing:
 		if portrait: gr.position.y+=46
 		var help_width:=minf(w-pad*2,362.)
 		var help_y:=gr.end.y+4
@@ -586,8 +580,8 @@ func _draw()->void:
 		frame(zones["detail"])
 		label(lesson[1],pad+6,help_y+15,help_width-12,14)
 		label(lesson[2],pad+6,help_y+35,help_width-12,14)
-		label("Tap goal to hide • Menu for campaigns" if in_campaign() else "Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
-	elif goal_open and not s.hall_warning and not lesson:
+		label("Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
+	elif goal_open and not s.hall_warning and not lesson and not in_campaign():
 		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
 		frame(zones["detail"])
@@ -1298,3 +1292,87 @@ func campaign_result(s:Sim)->void:
 		button("mission_next",Rect2(x+25+cell,y+202,cell,52),"Next mission","",true)
 	elif not s.won or c.replay:
 		button("mission_retry",Rect2(x+25+cell,y+202,cell,52),"Retry" if not s.won else "Replay","",true)
+
+func mission_button(slot:Rect2,portrait:bool)->void:
+	var summary:=campaign.goal()
+	var alert:=game.sim.hall_warning
+	var r:=Rect2(slot.position,Vector2(slot.size.x if portrait else 136.,48))
+	zones["mission"]=r
+	frame(r,Color("336884") if hover=="mission" else Color("204e6a"),GOLD)
+	var x:=r.get_center().x
+	var y:=r.get_center().y
+	draw_texture_rect(Marks.scroll(),Rect2(x-60,y-19,38,38),false)
+	label("Mission",x-20,y,78,18,TEXT)
+	var notice:=Rect2(r.end.x+6,r.position.y,264,48)
+	if portrait: notice=Rect2(r.position.x-55,r.end.y+49,slot.size.x+61,32)
+	frame(notice,Color("80271e") if alert else Color("20242b"))
+	if not portrait:
+		label(summary[0],notice.position.x+7,y-9,notice.size.x-14,14,TEXT)
+	label("Hall under attack" if alert else summary[1],notice.position.x+6,notice.get_center().y+(0 if portrait else 9),notice.size.x-12,14,GOLD)
+	zones["hall_alarm" if alert else "mission_summary"]=notice
+
+func mission_sheet()->void:
+	var s:=game.sim
+	var mission:Dictionary=campaign.book.missions[campaign.selected]
+	var rows:=campaign.checklist()
+	var total:=0
+	var complete:=0
+	for row in rows:
+		if not row.optional:
+			total+=1
+			if row.done: complete+=1
+	var w:=minf(476.,size.x-20)
+	var h:=minf(size.y-16,136.+rows.size()*50.)
+	var x:=roundf((size.x-w)/2)
+	var y:=roundf((size.y-h)/2)
+	# Keep the outpost rows easy to tap even in short landscape viewports.
+	var links:=0
+	for row in rows:
+		if row.region: links+=1
+	var height:=floorf((h-124)/rows.size())
+	var link_height:=maxf(48.,height)
+	if links>0 and links<rows.size():
+		height=floorf((h-124-links*link_height)/(rows.size()-links))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.015,.035,.07,.72))
+	var panel:=Rect2(x,y,w,h)
+	frame(panel,Color("211d1d"))
+	draw_rect(Rect2(x+6,y+7,w-12,55),Color("193446"))
+	draw_texture_rect(Marks.scroll(),Rect2(x+13,y+11,46,46),false)
+	label(mission.title,x+65,y+24,w-163,21,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+	label("Paused  •  %s left"%stamp(s.scenario.definition.deadline-s.ticks),x+65,y+47,w-163,14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+	button("mission_close",Rect2(x+w-89,y+11,76,46),"Close")
+	var top:=y+62
+	for optional in [false,true]:
+		var heading:="Optional" if optional else "Objectives  •  %d / %d"%[complete,total]
+		label(heading,x+18,top+14,w-36,16,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+		if not optional: label("Protect your Hall",x+w-164,top+14,146,14,MUTED,HORIZONTAL_ALIGNMENT_RIGHT)
+		top+=27
+		for row in rows:
+			if row.optional!=optional: continue
+			var row_height:=link_height if row.region else height
+			mission_row(row,Rect2(x+12,top,w-24,row_height))
+			top+=row_height
+	zones["block"]=panel
+
+func mission_row(row:Dictionary,r:Rect2)->void:
+	var at:=r.position
+	var y:=r.get_center().y
+	var ink:=Color("8de8b8") if row.done else Color("ff9580") if row.failed else MUTED
+	draw_rect(r.grow(-1),Color("24382e") if row.done else Color("332b27"))
+	var mark:=Vector2(at.x+17,y)
+	draw_rect(Rect2(mark-Vector2(8,8),Vector2(16,16)),ink,false,1.5)
+	if row.done:
+		draw_line(mark+Vector2(-5,0),mark+Vector2(-1,4),ink,2.5)
+		draw_line(mark+Vector2(-1,4),mark+Vector2(6,-5),ink,2.5)
+	elif row.failed:
+		for dx in [-4,4]: draw_line(mark+Vector2(dx,-4),mark+Vector2(-dx,4),ink,2.)
+	label(row.title,at.x+33,y,r.size.x-120,16 if r.size.x>375 else 14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+	if row.region:
+		var key:String="locate:"+row.region
+		zones[key]=r
+		var chip:=Rect2(r.end.x-79,y-14,72,28)
+		draw_rect(chip,Color("396b83") if hover==key else Color("234c61"))
+		draw_rect(chip,EDGE,false,1)
+		label(row.status,chip.position.x,y,chip.size.x,15,GOLD)
+	else:
+		label(row.status,r.end.x-85,y,75,14,ink,HORIZONTAL_ALIGNMENT_RIGHT)
