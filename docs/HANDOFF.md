@@ -4,7 +4,7 @@ For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its d
 
 ## Steward controls
 
-Timber, stone and gold show assigned steward counts, including return trips and temporary defense. Verify on physical phones after the Chromium pass.
+Tap to cycle or hold to select the assigned stewards. Timber, stone and gold show assigned steward counts, including return trips and temporary defense. Verify on physical phones after the Chromium pass.
 
 The idle button shows free/total stewards. Gather assigns a resource type, while tapping a field picks the first source. Both continue to visible, reachable fields of the same type. See docs/screenshots/steward-*.png for Chromium captures of this build.
 

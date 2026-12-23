@@ -492,6 +492,7 @@ func _draw()->void:
 		icon(12+i if i<4 else 1,a+width*.07,pad+(top-art)/2-3,art)
 		var amount:=str(s.bank[i]) if i<4 else "%d/%d"%[s.units.size(),s.cap]
 		if i<3:
+			zones["workers:"+str(i)]=Rect2(a,pad,width,top)
 			var room:=width-art-width*.10
 			var number_x:=a+art+width*.06
 			label(amount,number_x,pad+top*.32,room,17,TEXT)
@@ -750,12 +751,12 @@ func _draw()->void:
 			if resource!="": status="Auto • "+resource+(" • Returning" if u.returning else "")
 			elif u.job=="Gather" and s.map.nodes.has(u.goal):
 				status=V.NAMES[s.map.nodes[u.goal].kind]+" • "+status
+			cmds=cmds.filter(func(c:Array)->bool:return c[0] not in ["stop","hall"])
 			if game.get("gathering"):
 				title="Auto gather"
 				cmds=[]
 				for kind in 3:
 					cmds.append(["gather:"+str(kind),V.NAMES[kind],"Active" if resource==V.NAMES[kind] else "Nearest"])
-				cmds.append(["gather_back","Back","Orders"])
 	else:
 		if s.map.nodes.has(point) and s.map.visible.has(point):
 			var n:Dictionary=s.map.nodes[point]

@@ -826,7 +826,19 @@ func command(key:String)->void:
 				if not sim.map.sites.has(focus): choose([])
 		return
 	gathering=key=="gather_menu"
-	if gathering or key=="gather_back": return
+	if gathering: return
+	if key.begins_with("workers:"):
+		if demo or sim.eliminated or sim.result!="": return
+		var kind:=int(key.get_slice(":",1))
+		var ids:Array=sim.resource_workers()[kind]
+		if ids.is_empty():
+			hud.say("No stewards assigned to "+Sim.Valley.NAMES[kind])
+			return
+		var index:=ids.find(selected[0]) if selected.size()==1 else -1
+		choose(ids if key.ends_with(":all") else [ids[(index+1)%ids.size()]])
+		hud.box_mode=false
+		hud.queue_redraw()
+		return
 	if key.begins_with("gather:"):
 		var kind:=int(key.substr(7))
 		if online: submit("auto_gather",Sim.NONE,"",kind)
@@ -1422,7 +1434,9 @@ func finish(point:Vector2,right:=false)->void:
 					hud.queue_redraw()
 					return
 			tap(point,right)
-		elif hud.action(point)==zone: command(zone)
+		elif hud.action(point)==zone:
+			var all_workers:=zone.begins_with("workers:") and (right or Time.get_ticks_msec()-press_started>=420)
+			command(zone+":all" if all_workers else zone)
 
 func can_zoom()->bool:
 	return not drill and not hud.setup and not hud.menu and not hud.mission_open and not hud.palette and not hud.demolition and not (editing and editor.panel)

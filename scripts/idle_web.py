@@ -34,5 +34,22 @@ with sync_playwright() as pw:
         assert shots[0]==shots[3], "army and original camera must return"
         assert shots[0][0]!=shots[1][0], "worker selection"
         assert shots[1][1]!=shots[2][1], "worker cycle"
+    # The fixture has two lumberjacks. Compare the selected unit title only.
+    def selection(name):
+        page.wait_for_timeout(650)
+        path=f"build/resource-{name}.png"
+        page.screenshot(path=path)
+        with Image.open(path) as image:
+            return image.crop((175,325,295,346)).tobytes()
+    page.touchscreen.tap(195,30)
+    one=selection("one")
+    page.mouse.move(195,30)
+    page.mouse.down()
+    page.wait_for_timeout(580)
+    page.mouse.up()
+    assert selection("all")!=one, "hold selects both"
+    page.mouse.click(195,30)
+    assert selection("cycle")==one, "tap returns to one"
+    assert not errors,errors[:4]
     browser.close()
     print("Touch and mouse return to the same paused army view")
