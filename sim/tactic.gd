@@ -27,6 +27,7 @@ static func issue(s:RefCounted,ids:Array,p:Vector2i,mode:String,aux:Variant=0)->
 			if point==p: continue
 			posts[point]=posts.get(point,0)+1
 		s.targets.erase(id)
+		u.erase("pending")
 		s.idle(u)
 		u.tactic={"mode":mode,"point":point,"post":guarding_gate,"next":0}
 		if mode=="Patrol":

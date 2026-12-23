@@ -2,6 +2,10 @@
 
 For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. The Exiles is playable. Next build M2, Beyond the River. Keep [engine fixtures](SCENARIOS.md) in tests and preserve M1 progress.
 
+## Sequential orders
+
+Use Queue above the selection panel for movement, Advance, attacks, construction, walls and harvesting. Test with scripts/verify.py focus orders idle online and scripts/verify.py release idle opening. Check the control on physical phones too.
+
 ## Steward controls
 
 Tap to cycle or hold to select the assigned stewards. Timber, stone and gold show assigned steward counts, including return trips and temporary defense. Verify on physical phones after the Chromium pass.

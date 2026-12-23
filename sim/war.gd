@@ -53,6 +53,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		if s.units[id].role=="Explorer": continue
+		s.units[id].erase("pending")
 		s.units[id].erase("tactic")
 		s.units[id].erase("defense")
 		s.idle(s.units[id])
@@ -110,6 +111,7 @@ static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 		if path.is_empty(): path=s.map.route(s.cell(u),goal,2)
 		if path.is_empty(): path=s.map.partial(s.cell(u),goal)
 		if path.is_empty(): continue
+		u.erase("pending")
 		u.job="March"
 		u.goal=goal
 		u.route=path

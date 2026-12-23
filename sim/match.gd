@@ -152,12 +152,13 @@ func wall_errors(start:Vector2i,cells:Array)->Dictionary:
 	map.connected=connected
 	return errors
 
-func fortify(ids:Array,path:Array)->String:
+func fortify(ids:Array,path:Array,append_order:=false)->String:
 	if path.is_empty() or ids.is_empty(): return "Choose a wall line"
 	if path.size()>WALL_LIMIT: return "Limit %d wall tiles"%WALL_LIMIT
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
 	var cells:=new_walls(path)
 	if cells.is_empty(): return "No new walls"
+	if append_order and ids.any(func(id:int)->bool:return units[id].get("pending",[]).size()>=ORDER_LIMIT): return "Order queue full"
 	var total:int=BUILDINGS.Wall.timber*cells.size()
 	if bank[0]<total: return "Need %d timber"%total
 	var errors:=wall_errors(cell(units[ids[0]]),cells)
@@ -172,6 +173,10 @@ func fortify(ids:Array,path:Array)->String:
 	for i in ids.size():
 		var sequence:=cells.duplicate()
 		if i%2: sequence.reverse()
+		if append_order:
+			var u:Dictionary=units[ids[i]]
+			append_task(u,["Wall",sequence.front(),sequence])
+			continue
 		order([ids[i]],"Build",sequence.pop_front())
 		lines[ids[i]]=sequence
 	return "Wall started"
@@ -272,7 +277,7 @@ func free_workers()->Array[int]:
 	for u in units.values():
 		if u.role!="Steward" or u.job!="Idle" or u.returning or u.load>0: continue
 		if u.has("defense") or targets.has(u.id) or not u.route.is_empty(): continue
-		if lines.has(u.id) and not lines[u.id].is_empty(): continue
+		if u.has("pending") or (lines.has(u.id) and not lines[u.id].is_empty()): continue
 		ids.append(u.id)
 	return ids
 
@@ -587,11 +592,12 @@ func repair(p:Vector2i)->String:
 	if builder<0: return "Need an available steward"
 	return build([builder],p,fell[p].kind,true)
 
-func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false)->String:
+func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false,append_order:=false)->String:
 	if repairing and (not fell.has(p) or fell[p].kind!=kind): return "Cannot repair"
 	var cost:=repair_price(p) if repairing else [BUILDINGS[kind].timber,BUILDINGS[kind].get("stone",0),0]
 	var price:int=cost[0]
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
+	if append_order and ids.any(func(id:int)->bool:return units[id].get("pending",[]).size()>=ORDER_LIMIT): return "Order queue full"
 	if not unlocked(kind): return "Upgrade the hall to level 2"
 	if not valid(p,kind) or ids.is_empty(): return "Choose open, visible ground"
 	if bank[0]<price: return "Need %d timber"%price
@@ -622,8 +628,68 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false)->String:
 		if p in u.route:
 			if targets.has(u.id): u.route=[]
 			else: plan(u)
-	order(ids,"Build",p)
+	if append_order: enqueue(ids,"Build",p)
+	else: order(ids,"Build",p)
 	return "Foundation placed"
+
+const ORDER_LIMIT:=16
+
+# Stored on units so save games, replay checksums and casualties share one lifecycle.
+func enqueue(ids:Array,job:String,p:Vector2i,extra:Variant=0)->String:
+	if job not in ["Move","March","Build","Field","Auto","Attack"]: return "Unsupported order"
+	if job!="Auto" and not map.bounds.has_point(p): return "Outside map"
+	if job=="Auto" and (not extra is int or extra<0 or extra>2): return "Unknown resource"
+	if job=="Field" and (not map.visible.has(p) or not map.nodes.has(p)): return "Choose a visible field"
+	if job=="Build" and map.sites.get(p,BUILD_TIME)>=BUILD_TIME: return "Choose an unfinished site"
+	if job=="Attack":
+		var enemy:=opponent(extra[0])
+		if not enemy or enemy.eliminated: return "No target"
+		if extra[1]:
+			if not enemy.units.has(extra[1]) or not map.visible.has(enemy.cell(enemy.units[extra[1]])): return "No visible target"
+		elif not enemy.health.has(p) or (not map.visible.has(p) and not memory.has(p)): return "No target"
+	var eligible:Array=[]
+	for id in ids:
+		if not units.has(id) or units[id].job=="Garrison" or id in eligible: continue
+		if job in ["Field","Auto","Build"] and units[id].role!="Steward": continue
+		if job=="Attack" and units[id].role=="Explorer": continue
+		if units[id].get("pending",[]).size()>=ORDER_LIMIT: return "Order queue full"
+		eligible.append(id)
+	if not eligible: return "No eligible units"
+	var spots:Array=War.arrivals(self,eligible,p) if job in ["Move","March"] else []
+	for id in eligible:
+		var u:Dictionary=units[id]
+		var dest:Vector2i=spots.pop_front() if u.role!="Steward" and spots else p
+		append_task(u,[job,dest,extra])
+	return "Order queued"
+
+func append_task(u:Dictionary,item:Array)->void:
+	if not u.has("pending"): u.pending=[]
+	u.pending.append(item)
+	if u.job=="Hold" or u.has("tactic"):
+		u.erase("tactic")
+		targets.erase(u.id)
+		idle(u)
+
+func next_order(u:Dictionary)->void:
+	var item:Array=u.pending.pop_front()
+	var rest:Array=u.pending
+	u.erase("pending")
+	var job:String=item[0]
+	var p:Vector2i=item[1]
+	var ids:=[u.id]
+	match job:
+		"Wall": lines[u.id]=item[2]
+		"March": War.march(self,ids,p)
+		"Attack":
+			var enemy:=opponent(item[2][0])
+			var target:int=item[2][1]
+			if enemy and not enemy.eliminated and (enemy.units.has(target) if target else enemy.health.has(p)):
+				War.attack(self,enemy,ids,target if target else p)
+		"Auto": auto_gather(ids,item[2])
+		"Build":
+			if map.sites.get(p,BUILD_TIME)<BUILD_TIME: order(ids,job,p)
+		_: order(ids,job,p)
+	if rest: u.pending=rest
 
 func auto_gather(ids:Array,kind:int)->String:
 	if kind<0 or kind>2: return ""
@@ -666,6 +732,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 		if job=="Deliver" and u.load==0: continue
 		if job=="Gather" and (not map.nodes.has(p) or not map.visible.has(p)): continue
 		if job=="Build" and not map.sites.has(p): continue
+		u.erase("pending")
 		u.erase("tactic")
 		u.erase("auto_kind")
 		if chosen_field: u.auto_kind=map.nodes[p].kind
@@ -875,6 +942,8 @@ func economy()->void:
 					u.goal=next
 					plan(u)
 					break
+		if u.has("pending") and u.job=="Idle" and not targets.has(u.id) and not u.has("defense") and not lines.get(u.id,[]):
+			next_order(u)
 		if u.job in ["Idle","Hold","Garrison"] or (u.has("defense") and u.route.is_empty()): continue
 		if not u.route.is_empty():
 			var before:=cell(u)
@@ -906,7 +975,7 @@ func economy()->void:
 			event="+%d %s" % [u.load,Valley.NAMES[u.kind]]
 			u.load=0
 			u.returning=false
-			if u.job!="Gather": idle(u)
+			if u.job!="Gather" or (u.has("pending") and u.kind==u.get("auto_kind",u.kind)): idle(u)
 			elif map.nodes.has(u.goal):
 				u.kind=map.nodes[u.goal].kind
 				plan(u)

@@ -93,14 +93,22 @@ func execute(seat:int,packet:Variant)->String:
 		"clear":
 			if s.fell.erase(p): return "Debris cleared"
 		"upgrade": return s.upgrade(p)
-		"wall":
+		"wall","queue_wall":
 			if p==Sim.NONE or not aux is Array or aux.is_empty() or aux.size()>=Sim.WALL_POINTS: return ""
 			var points:=[p]
 			var width:=s.map.extent
 			for index in aux:
 				if not number(index,0,width*width-1): return ""
 				points.append(Vector2i(int(index)%width,int(index)/width))
-			return s.fortify(ids,s.wall_path(points))
+			return s.fortify(ids,s.wall_path(points),packet[0]=="queue_wall")
+		"enqueue":
+			if arg=="Auto" and number(aux,0,2): return s.enqueue(ids,arg,p,int(aux))
+			if p==Sim.NONE: return ""
+			if arg in ["Field","Build","Move","March"]: return s.enqueue(ids,arg,p)
+			if arg=="Attack" and aux is Array and aux.size()==2 and number(aux[0],0,teams.size()-1) and number(aux[1],0,999999):
+				return s.enqueue(ids,arg,p,[int(aux[0]),int(aux[1])])
+		"queue_build":
+			if p!=Sim.NONE and Sim.BUILDINGS.has(arg) and arg!="Wall": return s.build(ids,p,arg,false,true)
 		"build":
 			if p!=Sim.NONE and Sim.BUILDINGS.has(arg) and arg!="Wall": return s.build(ids,p,arg)
 		"attack":

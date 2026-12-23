@@ -722,36 +722,35 @@ func _draw()->void:
 		if u.load: status+="  •  %d/%d %s"%[u.load,s.carry_limit(),V.NAMES[u.kind]]
 		elif u.job=="Idle": status+="  •  Tap a resource"
 		elif u.job=="Gather" and s.map.nodes.has(u.goal): status+="  •  %d left"%s.map.nodes[u.goal].amount
-		cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")],["idle","Idle",str(idle)+" free"],["hall","Hall","Train"]]
-		if u.job!="Idle": cmds[2]=["stop","Stop","Orders"]
-		if u.load and u.job=="Idle": cmds[2]=["deliver","Return","Cargo"]
-		if s.conquest:
-			if u.role=="Steward":
-				cmds=[["build","Build","Structures"],["idle","Idle",str(idle)+" free"],["stop","Stop","Orders"],["hall","Hall","Train"]]
-				if u.job=="Idle": cmds[2]=["all","Workers","Select all"]
-				if u.job=="Idle" or u.hp<u.max_hp: status="%d/%d HP  •  "%[u.hp,u.max_hp]+u.job
-			else:
-				face=Sim.ROLES[u.role].art
-				title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
-				status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
-				if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
-				cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
-				if u.role=="Thornbow" and s.canopy(s.cell(u)): status="Canopy • +30% speed"
-				if u.role=="Warden":
-					title="Iron Warden" if game.selected.size()==1 else title
-					cmds[1]=["hold","Hold","Brace wall"]
-					if s.Keystone.post(s,u)!=Sim.NONE: status="Keystone • −30% wall damage"
-				if s.crown and u.role!="Explorer":
-					var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
-					cmds[3]=["crown_order",action,"Crown"]
-					if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
+		if u.role=="Steward":
+			if u.job=="Idle" or u.hp<u.max_hp: status="%d/%d HP  •  "%[u.hp,u.max_hp]+u.job
+		else:
+			face=Sim.ROLES[u.role].art
+			title=u.role if game.selected.size()==1 else "%d selected"%game.selected.size()
+			status="%d/%d HP  •  %s"%[u.hp,u.max_hp,"Fighting" if s.targets.has(u.id) else u.job]
+			if u.has("tactic"): status=u.tactic.mode+" • "+str(u.hp)+" HP"
+			cmds=[["march","Advance","Tap target"],["hold","Hold","Position"],["stop","Stop","Orders"],["hall","Hall","Train"]]
+			if u.role=="Thornbow" and s.canopy(s.cell(u)): status="Canopy • +30% speed"
+			if u.role=="Warden":
+				title="Iron Warden" if game.selected.size()==1 else title
+				cmds[1]=["hold","Hold","Brace wall"]
+				if s.Keystone.post(s,u)!=Sim.NONE: status="Keystone • −30% wall damage"
+			if s.crown and u.role!="Explorer":
+				var action:="Siege" if s.crown.hp else ("Escort" if s.crown.owner==s.seat else "Recover" if s.crown.owner<0 else "Hunt")
+				cmds[3]=["crown_order",action,"Crown"]
+				if Sim.Crown.carrying(s,u.id): status="Crown bearer • return home"
 		if u.role=="Steward":
 			var resource: String=V.NAMES[u.auto_kind] if u.job=="Gather" and u.has("auto_kind") else ""
-			cmds[1 if s.conquest else 3]=["gather_menu","Gather",resource if resource!="" else "Auto"]
+			var gather:=["gather_menu","Gather",resource if resource!="" else "Auto"]
+			if s.conquest:
+				cmds=[["build","Build","Structures"],gather,["all","Workers","Select all"]]
+			else:
+				cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")]]
+				if u.job=="Idle": cmds.append(["deliver","Return","Cargo"] if u.load else ["idle","Idle",str(idle)+" free"])
+				cmds.append(gather)
 			if resource!="": status="Auto • "+resource+(" • Returning" if u.returning else "")
 			elif u.job=="Gather" and s.map.nodes.has(u.goal):
 				status=V.NAMES[s.map.nodes[u.goal].kind]+" • "+status
-			cmds=cmds.filter(func(c:Array)->bool:return c[0] not in ["stop","hall"])
 			if game.get("gathering"):
 				title="Auto gather"
 				cmds=[]
@@ -820,7 +819,9 @@ func _draw()->void:
 			cmds.append(["demolish","Demolish",""])
 	if portrait and status=="Tap land to set rally": status="Tap to rally"
 	if portrait and cmds.size()>3 and cmds[1][0]!="mend": cmds.remove_at(2)
-	var button_width:=minf(116.,bw*(.68 if portrait else .61)/cmds.size())
+	# Keep Build and Gather anchored across idle and working states.
+	var wide_commands:bool=not portrait and game.selected and not game.placing and cmds.size()==3 and (cmds[0][0]=="build" or cmds[0][0]=="gather:0")
+	var button_width:=minf(156. if wide_commands else 116.,bw*(.68 if portrait else .61)/cmds.size())
 	var split:=left+bw-button_width*cmds.size()-6
 	var fs:=bar-16
 	if not portrait:
@@ -846,11 +847,24 @@ func _draw()->void:
 			costs(c[2],rect.get_center()+Vector2(0,11),rect.size.x-6,19.)
 		else: button(c[0],rect,c[1],c[2],i==0 and not c[0].begins_with("gather:"))
 	zones["panel"]=Rect2(left,y,bw,bar)
+	var show_queue:bool=game.selected.size()>0 and not game.placing and not game.get("gathering") and game.formation=="" and game.get("tactic")=="" and not game.get("drill") and not s.eliminated
+	if show_queue:
+		var pending:=0
+		for id in game.selected:
+			pending=maxi(pending,s.units[id].get("pending",[]).size())
+		var enabled:bool=game.get("queue_orders")==true
+		button("queue_orders",Rect2(left+bw-111,y-50,105,44),"Queue "+("ON" if enabled else "off"),str(pending)+" waiting" if pending else "",enabled)
 	if timeout>0 or paused:
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"
 		var length:=minf(w-16,maxf(140,font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+40))
-		frame(Rect2((w-length)/2,y-51,length,38))
-		label(msg,(w-length)/2,y-32,length,16,GOLD)
+		var center:=w/2
+		if show_queue:
+			var l:=chart.end.x+4
+			var r:=left+bw-116
+			center=(l+r)/2
+			length=minf(length,r-l)
+		frame(Rect2(center-length/2,y-51,length,38))
+		label(msg,center-length/2,y-32,length,16,GOLD)
 	if game.debug:
 		label("%d fps   tick %d   %d units   %d%% explored"%[Engine.get_frames_per_second(),s.ticks,s.units.size(),100*s.map.explored.size()/(s.map.extent*s.map.extent)],0,h/2,w)
 	if not watching and not s.eliminated and game.selected.is_empty() and not game.placing and s.queues.has(point):

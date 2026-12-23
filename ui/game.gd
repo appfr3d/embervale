@@ -20,6 +20,7 @@ var held:Dictionary={}
 
 var dragged:=false
 var gathering:=false
+var queue_orders:=false
 var attack_move:=false
 var tactic:=""
 var patrol_start:=Sim.NONE
@@ -188,8 +189,8 @@ func online_command(key:String)->bool:
 					var bends:=[]
 					for p:Vector2i in wall_points.slice(1 if wall_points.size()>1 else 0):
 						bends.append(p.y*sim.map.extent+p.x)
-					submit("wall",wall_points.front(),"",bends)
-			else: submit("build",candidate,blueprint)
+					submit("queue_wall" if queue_orders else "wall",wall_points.front(),"",bends)
+			else: submit("queue_build" if queue_orders else "build",candidate,blueprint)
 		_: return false
 	return true
 
@@ -445,7 +446,15 @@ func preview_slots()->void:
 	if formation_goal!=Sim.NONE:
 		places=Sim.Formation.slots(sim,selected,formation_goal,formation,facing,true)
 
+func append_command(job:String,p:Vector2i,extra:Variant=0)->void:
+	if online: submit("enqueue",p,job,extra)
+	else: hud.say(sim.enqueue(selected,job,p,extra))
+	if p!=Sim.NONE:
+		cursor=p
+		marker=1.
+
 func choose(ids:Array,point:=Sim.NONE)->void:
+	queue_orders=false
 	gathering=false
 	clear_formation()
 	previous_army=[]
@@ -462,6 +471,7 @@ func navigate(p:Vector2)->void:
 	camera=project(((p-hud.chart.position-Vector2(4,4))/(hud.chart.size.x-8)*sim.map.extent-Vector2(.5,.5)))
 
 func reset(s:Sim)->void:
+	queue_orders=false
 	last_worker=0
 	previous_army=[]
 	hud.choices=[]
@@ -827,6 +837,10 @@ func command(key:String)->void:
 		return
 	gathering=key=="gather_menu"
 	if gathering: return
+	if key=="queue_orders":
+		queue_orders=not queue_orders
+		hud.say("Queue on • append orders" if queue_orders else "Queue off • replace orders")
+		return
 	if key.begins_with("workers:"):
 		if demo or sim.eliminated or sim.result!="": return
 		var kind:=int(key.get_slice(":",1))
@@ -841,7 +855,8 @@ func command(key:String)->void:
 		return
 	if key.begins_with("gather:"):
 		var kind:=int(key.substr(7))
-		if online: submit("auto_gather",Sim.NONE,"",kind)
+		if queue_orders: append_command("Auto",Sim.NONE,kind)
+		elif online: submit("auto_gather",Sim.NONE,"",kind)
 		else:
 			var notice:=sim.auto_gather(selected,kind)
 			if notice!="": hud.say(notice)
@@ -979,7 +994,9 @@ func command(key:String)->void:
 			var crew:=selected.filter(func(id:int)->bool:return sim.units[id].role=="Steward")
 			if crew.is_empty(): hud.say("Select a steward to build")
 			else:
+				var keep_queue:=queue_orders
 				choose(crew)
+				queue_orders=keep_queue
 				hud.lock_notice=""
 				hud.palette=true
 		"army":
@@ -1057,7 +1074,7 @@ func command(key:String)->void:
 			placing=true
 			candidate=Sim.NONE
 		"confirm":
-			var result:=sim.fortify(selected,wall_line) if blueprint=="Wall" else sim.build(selected,candidate,blueprint)
+			var result:=sim.fortify(selected,wall_line,queue_orders) if blueprint=="Wall" else sim.build(selected,candidate,blueprint,false,queue_orders)
 			hud.say(result)
 			if result in ["Foundation placed","Wall started"]: placing=false
 			elif blueprint=="Wall": preview_wall(wall_points)
@@ -1307,6 +1324,9 @@ func tap(point:Vector2,right:=false)->void:
 				if selected.all(func(id:int)->bool:return sim.units[id].role=="Explorer"):
 					hud.say("Explorers scout. Send your army to attack.")
 					return
+				if queue_orders:
+					append_command("Attack",p,[enemy.seat,-hit[2]])
+					return
 				if online: submit("attack",p,str(-hit[2]) if hit[2] else "",enemy.seat)
 				else: Sim.War.attack(sim,enemy,selected,-hit[2] if hit[2] else p)
 				hud.say("Attacking "+(enemy.kind_at(p) if not hit[2] else "enemy"))
@@ -1327,7 +1347,8 @@ func tap(point:Vector2,right:=false)->void:
 	if not sim.map.bounds.has_point(p): return
 	var job:="Move"
 	if attack_move and selected.size():
-		if online: submit("march",p)
+		if queue_orders: append_command("March",p)
+		elif online: submit("march",p)
 		else: Sim.War.march(sim,selected,p)
 		attack_move=false
 		cursor=p
@@ -1362,6 +1383,9 @@ func tap(point:Vector2,right:=false)->void:
 		else: choose([],p)
 		return
 	gathering=false
+	if queue_orders and job!="Deliver":
+		append_command(job,p)
+		return
 	if online: submit("order",p,job)
 	if online or sim.order(selected,job,p):
 		cursor=p
