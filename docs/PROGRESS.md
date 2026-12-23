@@ -1,6 +1,10 @@
 # Playable conquest build
 This file describes the current build. The [release plan](RELEASE_PLAN.md) maps GitHub issues to proposed player experiences and playtests. The [engineering roadmap](ROADMAP.md) tracks technical milestones.
 
+## Mobile controls
+
+The resource bar tracks current assignments for timber, stone and gold. Focused idle and interface checks cover the counts and HUD. Physical device checks remain open.
+
 ## The Fall of Embervale · The Exiles
 The [Mission button](screenshots/mission-button.png) shows **!** at the start of a run. Its [numbered badge](screenshots/mission-updates.png) counts objectives completed since you last opened the checklist, including optional goals. Tap the button or badge to clear it. The adjacent warning shows where raids are coming from and when. A Hall attack takes priority. The field disappears when there are no threats to report.
 

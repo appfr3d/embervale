@@ -235,6 +235,18 @@ func troops(include_scouts:bool=true)->Array:
 		if units[id].job!="Garrison" and units[id].role!="Steward" and (include_scouts or units[id].role!="Explorer"): ids.append(id)
 	return ids
 
+# Index current assignments, including delivery trips and temporary self-defense.
+func resource_workers()->Array:
+	var groups:=[[],[],[]]
+	if eliminated: return groups
+	for u:Dictionary in units.values():
+		if u.role!="Steward": continue
+		var task:Dictionary=u.get("defense",u)
+		if task.job!="Gather": continue
+		var kind:int=u.get("auto_kind",map.nodes.get(task.goal,{}).get("kind",u.kind))
+		if kind>=0 and kind<groups.size(): groups[kind].append(u.id)
+	return groups
+
 func workers()->Array:
 	return units.keys().filter(func(id:int)->bool:return units[id].role=="Steward")
 

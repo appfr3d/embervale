@@ -483,6 +483,7 @@ func _draw()->void:
 	var span:=minf(w-2*pad-(0 if portrait else 226),565)
 	var x:float=(w-span)/2 if not portrait else pad
 	frame(Rect2(x,pad,span,top))
+	var assigned:=s.resource_workers()
 	for i in 5:
 		var width:=span/5
 		var a:float=x+i*width
@@ -490,6 +491,15 @@ func _draw()->void:
 		if i: draw_line(Vector2(a,pad+10),Vector2(a,pad+top-10),Color("53606a"))
 		icon(12+i if i<4 else 1,a+width*.07,pad+(top-art)/2-3,art)
 		var amount:=str(s.bank[i]) if i<4 else "%d/%d"%[s.units.size(),s.cap]
+		if i<3:
+			var room:=width-art-width*.10
+			var number_x:=a+art+width*.06
+			label(amount,number_x,pad+top*.32,room,17,TEXT)
+			var badge:=minf(18,room*.48)
+			var start_x:=number_x+maxf(0,(room-badge-19)/2)
+			icon(8,start_x,pad+top*.69-badge/2,badge)
+			label(str(assigned[i].size()),start_x+badge,pad+top*.69,minf(20,room-badge),14,GOLD)
+			continue
 		if i==4 and s.queued:
 			if width<100. or s.units.size()>=100 or s.queued>=100:
 				# Keep the capacity visible on narrow phones. Put reservations below.
