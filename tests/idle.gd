@@ -2,6 +2,22 @@ extends SceneTree
 const Game=preload("res://ui/game.gd")
 const Sim=Game.Sim
 
+func check_assignments()->void:
+	var s:=Sim.new(73)
+	assert(s.resource_workers()==[[],[],[]])
+	assert(s.order([1,2],"Field",Sim.Valley.START[0]))
+	assert(s.order([3],"Gather",Sim.Valley.START[1]))
+	assert(s.resource_workers()==[[1,2],[3],[]])
+	var u:Dictionary=s.units[1]
+	u.load=5
+	assert(s.order([1],"Field",Sim.Valley.START[2]))
+	assert(u.returning and s.resource_workers()==[[2],[3],[1]])
+	u.defense={"job":u.job,"goal":u.goal}
+	u.job="Defending"
+	s.idle(s.units[2])
+	s.units.erase(3)
+	assert(s.resource_workers()==[[],[],[1]])
+
 func check_visibility()->void:
 	var s:=Sim.new()
 	s.units.clear()
@@ -41,6 +57,7 @@ func check_visibility()->void:
 	assert(s.map.nodes[hidden].amount==1 and s.earned[1]==0)
 
 func _init()->void:
+	check_assignments()
 	check_visibility()
 	var g:=Game.new()
 	g.hud.game=g
