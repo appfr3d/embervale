@@ -50,3 +50,42 @@ static func badge(canvas:CanvasItem,at:Vector2,seat:int,r:float,tint:Color)->voi
 			4:
 				canvas.draw_line(at-x,at+x,c,a*.75)
 				canvas.draw_line(at-y,at+y,c,a*.75)
+
+# Original pixel-art parchment with gold rollers and a wax seal.
+const SCROLL:=[
+	"    ##############  ",
+	"   #hwwwwwwwwwwwwh# ",
+	"   #ybbyyyyyyyyybby#",
+	"   #bhhbbbbbbbbbybb#",
+	"    #ywwwwwwwwwh### ",
+	"    #yhbbbbbbbhh#   ",
+	"    #yhhhhhhhhhh#   ",
+	"    #yhbbbbbhhhh#   ",
+	"    #yhhhhhhhhhh#   ",
+	"    #yhbbbbbbhhh#   ",
+	"    #yhhhhhhh###h#  ",
+	"    #yhhhyyh#rrr#h# ",
+	"  ##########rppdr## ",
+	" #hwwwwwwwyrpprrdr# ",
+	" #yhhhhhhhhrprrrdr# ",
+	" #byyyyyyyy#rdddr#  ",
+	"  #bbbbbbbbb#rrr#   ",
+	"   ########dr##rd#  ",
+	"          #r#  #r#  ",
+	"          ##    ##  "
+]
+static var scroll_texture:ImageTexture
+
+static func scroll()->ImageTexture:
+	if not scroll_texture:
+		var palette:={"#":Color("261a20"),"h":Color("ffdb88"),"w":Color("fff9cb"),
+			"y":Color("d99642"),"b":Color("875024"),"r":Color("e23930"),
+			"p":Color("ff9a66"),"d":Color("941e28")}
+		var image:=Image.create(20,20,false,Image.FORMAT_RGBA8)
+		for y in SCROLL.size():
+			for x in SCROLL[y].length():
+				var ink:String=SCROLL[y][x]
+				if ink!=" ": image.set_pixel(x,y,palette[ink])
+		image.resize(80,80,Image.INTERPOLATE_NEAREST)
+		scroll_texture=ImageTexture.create_from_image(image)
+	return scroll_texture

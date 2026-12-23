@@ -135,26 +135,26 @@ func goal()->Array:
 	var d:Dictionary=state.definition
 	var text:String=m.title
 	var counts:=[]
-	var targets:=[]
+	var targets:=0
+	var destroyed:=0
 	for rule in d.objectives:
 		if rule.when in ["army","population"]:
 			var current:int=active.units.size() if rule.when=="population" else Sim.Scenario.soldiers(active)
 			var value:="done" if state.done.has(rule.id) else "%d/%d"%[current,rule.amount]
 			counts.append(m.goals[rule.id]+" "+value)
-		if rule.when=="raze": targets.append(rule)
+		if rule.when=="raze":
+			targets+=1
+			if state.done.has(rule.id): destroyed+=1
 	if targets:
-		var remaining:=0
-		for rule in targets:
-			if not state.done.has(rule.id): remaining+=1
-		counts.append("Posts %d/%d"%[targets.size()-remaining,targets.size()])
-		return ["  •  ".join(counts),raid_notice(),targets]
+		counts.append("Posts %d/%d"%[destroyed,targets])
+		return ["  •  ".join(counts),raid_notice()]
 	for rule in d.objectives:
 		if state.done.has(rule.id): continue
 		text=m.goals.get(rule.id,m.title)
 		if rule.when=="deliver": text+=" • %d/%d"%[state.delivered.get(state.cells[rule.region],0),rule.amount]
 		text+=" • %ds"%ceili((rule.get("tick",d.deadline)-active.ticks)/20.)
 		break
-	return [text,m.intro,m.objective]
+	return [text,m.intro]
 
 func raid_notice()->String:
 	var state:=active.scenario
@@ -182,3 +182,28 @@ func bonus_status()->String:
 		elif rule.when=="preserve" and not Sim.Scenario.preserved(active,rule): status="Veteran lost"
 		details.append(status)
 	return "  •  ".join(details)
+
+# The simulation latches headcount milestones even if the army later takes losses.
+func checklist()->Array[Dictionary]:
+	var m:Dictionary=book.missions[selected]
+	var state:=active.scenario
+	var rows:Array[Dictionary]=[]
+	for rule in state.definition.objectives:
+		var done:bool=state.done.has(rule.id)
+		var row:={"title":m.get("tasks",{}).get(rule.id,m.goals.get(rule.id,rule.id)),
+			"optional":rule.get("optional",false),"done":done,"failed":false,
+			"status":"Complete" if done else "Pending","region":""}
+		if not done:
+			match rule.when:
+				"population": row.status="%d / %d"%[active.units.size(),rule.amount]
+				"army": row.status="%d / %d"%[Sim.Scenario.soldiers(active),rule.amount]
+				"deliver": row.status="%d / %d"%[state.delivered.get(state.cells[rule.region],0),rule.amount]
+				"raze":
+					row.region=rule.region
+					row.status="Locate"
+				"preserve":
+					row.failed=not Sim.Scenario.preserved(active,rule)
+					row.status="Lost" if row.failed else "Alive"
+				"tick": row.status="%ds left"%ceili((rule.tick-active.ticks)/20.)
+		rows.append(row)
+	return rows

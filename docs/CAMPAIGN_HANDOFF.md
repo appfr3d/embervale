@@ -146,6 +146,12 @@ Use one boolean per achievement, read only by the next mission. No army transfer
 
 ### Session log
 
+#### M1 feedback · Mission checklist · 2026-12-23
+
+- The player liked discovering and repairing abandoned buildings and facing raids from two directions. Preserve opportunities like these in M2. The top-line text was easy to miss.
+- Added a sealed-scroll Mission button, paused checklist and outpost Locate actions. The checklist reads existing objective state and original unit IDs. No simulation, save or balance changes. Add `tasks` labels to new missions. Keep the optional section separate. Recheck the layout when introducing missions with more than six objectives.
+- [HUD tests](../tests/mission.gd) cover pausing, resuming, camera focus, completed headcounts and loss of original units. [Chromium checks](../scripts/campaign_web.py) cover landscape, portrait, mouse and emulated touch. Physical Safari remains unverified. M2 is still next.
+
 #### M1 · 2026-12-22 · [0d6da80](https://github.com/appfr3d/embervale/commit/0d6da8083b443f41474905f1e4c42dec7b854d06)
 
 - Player feedback changed the opening. The Crossing felt like another tutorial and The Last Watch could win unattended. Leave both as engine tests. Players want to build an army over time and make consequential decisions. Do not put passive timer wins or tiny fixtures back in the campaign.

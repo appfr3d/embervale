@@ -333,7 +333,7 @@ func _process(delta:float)->void:
 	var moving:=not held.is_empty() or boxing or Input.get_vector("ui_left","ui_right","ui_up","ui_down")!=Vector2.ZERO
 	var changed:=redraw_needed or screen!=get_viewport_rect().size
 	if touch_screen:
-		var stopped:=hud.ceremony<=0 and (hud.setup or (not online and (hud.palette or hud.menu or hud.paused)) or sim.result!="")
+		var stopped:=hud.ceremony<=0 and (hud.setup or (not online and (hud.palette or hud.menu or hud.mission_open or hud.paused)) or sim.result!="")
 		if stopped and not changed and not moving and hud.timeout<=0 and marker<=0:
 			pending_delta=0.
 			frame_budget=0.
@@ -354,7 +354,7 @@ func _process(delta:float)->void:
 		hud.ceremony=maxf(0.,hud.ceremony-delta)
 		refresh_hud=true
 	if online: network_step(delta)
-	if not hud.menu and not hud.setup and not hud.palette:
+	if not hud.menu and not hud.mission_open and not hud.setup and not hud.palette:
 		if not drill: camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
 		if not online and not hud.paused and sim.result=="":
 			elapsed+=minf(delta,.25)*(Drill.SPEED if drill else 12 if demo else hud.speed)
@@ -481,6 +481,7 @@ func reset(s:Sim)->void:
 	hud.atlas_open=false
 	hud.crown_open=false
 	hud.goal_open=s.guided
+	hud.mission_open=false
 	hud.palette=false
 	hud.ceremony=0.
 	hud.timeline_page=-1
@@ -606,9 +607,17 @@ func campaign_command(key:String)->bool:
 			"mission_begin","mission_continue": state=c.launch(key=="mission_continue")
 			_: return false
 	elif hud.in_campaign():
-		if key.begins_with("locate:") and not sim.result:
-			camera=project(sim.scenario.cells[key.get_slice(":",1)])
-			hud.goal_open=false
+		if hud.mission_open:
+			if key.begins_with("locate:"):
+				camera=project(sim.scenario.cells[key.get_slice(":",1)])
+			elif key not in ["mission_close","mission"]: return true
+			hud.mission_open=false
+			redraw_needed=true
+			hud.queue_redraw()
+			return true
+		if key in ["mission","goods","mission_summary"] and not sim.result:
+			hud.mission_open=true
+			hud.queue_redraw()
 			return true
 		match key:
 			"mission_retry": state=c.retry()
@@ -634,7 +643,6 @@ func campaign_command(key:String)->bool:
 		reset(state)
 		hud.speed=1
 		hud.timeout=0.
-		hud.goal_open=true
 		if not c.save(): hud.say(SAVE_FAILED)
 		else: print("Campaign launch ",c.entry.id," ",c.MODES[c.entry.mode])
 	hud.queue_redraw()
@@ -1415,7 +1423,7 @@ func finish(point:Vector2,right:=false)->void:
 		elif hud.action(point)==zone: command(zone)
 
 func can_zoom()->bool:
-	return not drill and not hud.setup and not hud.menu and not hud.palette and not hud.demolition and not (editing and editor.panel)
+	return not drill and not hud.setup and not hud.menu and not hud.mission_open and not hud.palette and not hud.demolition and not (editing and editor.panel)
 
 func _input(e:InputEvent)->void:
 	if not score.unlocked and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
@@ -1463,6 +1471,9 @@ func _input(e:InputEvent)->void:
 			hud.hover=hud.action(e.position)
 			if e.button_mask: drag(e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if hud.mission_open:
+			if e.keycode in [KEY_ESCAPE,KEY_M]: command("mission_close")
+			return
 		if drill:
 			if e.keycode==KEY_ESCAPE: command("again")
 			return
@@ -1508,8 +1519,10 @@ func _input(e:InputEvent)->void:
 			if formation!="" or tactic!="": clear_formation()
 			elif placing: placing=false
 			else: command("menu")
-		elif not hud.menu and not hud.setup and not hud.palette:
+		elif not hud.menu and not hud.mission_open and not hud.setup and not hud.palette:
 			match e.keycode:
+				KEY_M:
+					if hud.in_campaign(): command("mission")
 				KEY_SPACE: command("pause")
 				KEY_H: command("hall")
 				KEY_I: command("idle")
