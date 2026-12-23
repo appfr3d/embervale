@@ -3,6 +3,8 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 
 ## Mobile controls
 
+Resource taps cycle assigned stewards and a hold selects all. The steward panel omits Stop and Hall, and Gather opens just the three resources. Army controls are unchanged.
+
 The resource bar tracks current assignments for timber, stone and gold. Focused idle and interface checks cover the counts and HUD. Physical device checks remain open.
 
 ## The Fall of Embervale · The Exiles
