@@ -159,7 +159,7 @@ with sync_playwright() as pw:
         shot(h,"realm0")
         shot(g,"realm1")
         if "wall" in sys.argv[2:]:
-            for x,y in [(440,350),(240,210),(317,225),(370,254),(343,269),(370,284)]:
+            for x,y in [(440,350),(600,95),(240,210),(317,225),(370,254),(343,269),(370,284)]:
                 g.touchscreen.tap(x,y)
                 g.wait_for_timeout(600)
             shot(g,"wall")

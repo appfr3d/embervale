@@ -288,7 +288,35 @@ func crown_marker(time:float)->void:
 	draw_line(at+Vector2(-5,15),at+Vector2(0,20),GOLD,3.)
 	draw_line(at+Vector2(0,20),at+Vector2(5,15),GOLD,3.)
 
+# Height is visual only. Interpolate at each actor's fractional map position
+# so feet, shadows, selection rings and hit boxes climb the same ramp.
+var deck_heights:={}
+
+static func joint_height(joint:int,length:int)->float:
+	if length==1: return 5.
+	return 3. if joint==0 or joint==length else 11.
+
+static func deck_height(i:int,length:int)->float:
+	return (joint_height(i-1,length)+joint_height(i,length))*.5
+
+func actor_position(pos:Vector2)->Vector2:
+	var at:=project(pos)
+	if deck_heights.is_empty(): return at
+	var tile:=Vector2i(pos.floor())
+	var offset:=pos-pos.floor()
+	var top:=lerpf(deck_heights.get(tile,0.),deck_heights.get(tile+Vector2i.RIGHT,0.),offset.x)
+	var bottom:=lerpf(deck_heights.get(tile+Vector2i.DOWN,0.),deck_heights.get(tile+Vector2i.ONE,0.),offset.x)
+	return at-Vector2(0,lerpf(top,bottom,offset.y))
+
 func _draw()->void:
+	deck_heights.clear()
+	for owner_side in sim.sides():
+		if not owner_side: continue
+		for anchor in owner_side.bridges:
+			if owner_side.map.sites.has(anchor): continue
+			var path:Array=owner_side.bridges[anchor]
+			for i in range(1,path.size()-1):
+				deck_heights[path[i]]=deck_height(i,path.size()-2)
 	picks.clear()
 	var things:Array=[]
 	var time:=float(sim.ticks)+blend
@@ -297,7 +325,7 @@ func _draw()->void:
 	var selected_positions:=PackedVector2Array()
 	for id in selected:
 		if sim.units.has(id):
-			selected_positions.append(project(sim.units[id].pos))
+			selected_positions.append(actor_position(sim.units[id].pos))
 			if sim.units[id].job=="Build": work_sites.append(project(sim.units[id].goal))
 	var meters:Array=[]
 	for u in sim.units.values():
@@ -354,7 +382,7 @@ func _draw()->void:
 			things.append([pos.y,pos,building,p,0,true,hostile,side])
 		for u in side.units.values():
 			if u.job=="Garrison" or (hostile and not visible_at(side.cell(u))): continue
-			var pos:=project(u.prev.lerp(u.pos,blend))
+			var pos:=actor_position(u.prev.lerp(u.pos,blend))
 			if not view.has_point(pos): continue
 			var frame:int=Motion.attack_pose(u,Sim.ROLES[u.role].delay)
 			if frame<0:
@@ -375,7 +403,7 @@ func _draw()->void:
 			if sim.crown.hp: things.append([at.y,at,-1,sim.crown.fort,0,true])
 			else: sprite(ruin_id("Hall",0),at+Vector2(0,25),166,91,Color(.8,.72,.94))
 	for wolf in sim.wolves:
-		var at:=project(wolf.prev.lerp(wolf.pos,blend))
+		var at:=actor_position(wolf.prev.lerp(wolf.pos,blend))
 		if view.has_point(at) and visible_at(Vector2i(wolf.pos.round())):
 			things.append([at.y,at,-2,wolf,0,true])
 	things.sort_custom(func(a:Array,b:Array)->bool:return a[0]<b[0])
@@ -671,62 +699,87 @@ func _draw()->void:
 func draw_bridge(side:RefCounted,anchor:Vector2i,view:Rect2)->void:
 	var path:Array=side.bridges[anchor]
 	var axis:=project(anchor-path[0])
-	var cross:=Vector2(-axis.x,axis.y)*.43
 	var progress:float=side.map.sites.get(anchor,Sim.BUILD_TIME)/float(Sim.BUILD_TIME)
-	var realm:int=side.faction
-	var deck:Color=[Color("91a2ac"),Color("bf844c"),Color("e5af62")][realm]
-	var trim:Color=[Color("526680"),Color("426235"),Color("ab482e")][realm]
 	for i in range(1,path.size()-1):
 		var p:Vector2i=path[i]
 		var center:=project(p)
 		if not view.has_point(center) or (side!=sim and not visible_at(p)): continue
-		var a:=center-axis*.5
-		var b:=center+axis*.5
-		var shadow:=Vector2(3,7)
-		Marks.convex(self,PackedVector2Array([a-cross+shadow,b-cross+shadow,b+cross+shadow,a+cross+shadow]),Color("13233899"))
-		for edge in [-cross,cross]:
-			draw_line(a+edge,b+edge,INK,6.)
-			draw_line(a+edge,b+edge,deck.darkened(.45),3.)
-		var boards:=3 if realm==0 else 5
-		for j in boards:
-			if i-1+float(j)/boards>=progress*(path.size()-2): break
-			var u:=a.lerp(b,float(j)/boards)
-			var v:=a.lerp(b,float(j+1)/boards)
-			Marks.convex(self,PackedVector2Array([u-cross,v-cross,v+cross,u+cross]),deck.darkened(.09*((j+i)%2)))
-			draw_line(u-cross,u+cross,deck.darkened(.53),1.5)
-			draw_line(u-cross+axis*.035,u+cross+axis*.035,deck.lightened(.4),1.)
-		for edge in [-cross,cross]:
-			var up:=Vector2(0,9 if realm!=1 else 6)
-			draw_line(a+edge-up,b+edge-up,INK,5.)
-			draw_line(a+edge-up,b+edge-up,trim.lightened(.25),3.)
-			if realm==1:
-				draw_line(a+edge,b+edge-up,trim,2.)
-				draw_line(b+edge,a+edge-up,trim,2.)
-			for end in [a,b]:
-				var base:Vector2=end+edge
-				var tip:=base-up-Vector2(0,4)
-				draw_line(base+Vector2(0,4),tip,INK,8. if realm==0 else 6.)
-				draw_line(base,tip,trim,5. if realm==0 else 3.)
-				ellipse(tip,4.,GOLD if realm==2 else deck.lightened(.45))
-				if edge.y<0 and ((end==a and i==1) or (end==b and i==path.size()-2)):
-					bridge_flag(tip,side.side_color,realm)
+		bridge_section(self,side,center,axis,i,path.size()-2,progress)
 		if progress<1.:
-			picks.append([Rect2(center-Vector2(23,13),Vector2(46,26)),anchor,0,side!=sim,side])
+			picks.append([Rect2(center-Vector2(23,13+deck_height(i,path.size()-2)),Vector2(46,31)),anchor,0,side!=sim,side])
 	if progress<1. and (side==sim or visible_at(anchor)):
-		var start:=project(anchor)-Vector2(22,62)
+		var start:=project(anchor)-Vector2(22,71)
 		draw_rect(Rect2(start,Vector2(44,7)),INK)
 		draw_rect(Rect2(start+Vector2.ONE,Vector2(42*progress,5)),GOLD)
 
-func bridge_flag(base:Vector2,color:Color,realm:int)->void:
-	var top:=base-Vector2(0,23)
-	draw_line(base,top,INK,4.)
-	draw_line(base,top,GOLD,2.)
-	var tail:Vector2=[Vector2(14,11),Vector2(18,5),Vector2(12,15)][realm]
-	var flag:=PackedVector2Array([top,top+Vector2(12,1),top+tail,top+Vector2(0,10)])
-	Marks.convex(self,flag,color)
-	flag.append(top)
-	Marks.outline(self,flag,INK,1.5)
-	ellipse(top+Vector2(6,5),2.5,Color.WHITE)
+# Reuse the palisade's wood grain, iron straps, stone sills and heraldry.
+# Only beams and boards shear along the tile axes. Keep the posts upright.
+static func bridge_section(canvas:CanvasItem,side:RefCounted,center:Vector2,axis:Vector2,i:int,length:int,progress:float,base:=Transform2D.IDENTITY)->void:
+	var cross:=Vector2(-axis.x,axis.y)*.46
+	var realm:int=side.faction
+	var a:=center-axis*.5
+	var b:=center+axis*.5
+	var shadow:=Vector2(4,8)
+	canvas.draw_set_transform_matrix(base)
+	Marks.convex(canvas,PackedVector2Array([a-cross+shadow,b-cross+shadow,b+cross+shadow,a+cross+shadow]),Color("132338a8"))
+	# Stone piers finish at the waterline while the rail follows the deck.
+	for joint in [i-1,i]:
+		if joint==i and i<length: continue
+		var point:=a if joint==i-1 else b
+		for edge in [-cross,cross]:
+			var foot:Vector2=point+edge
+			var pier:=joint_height(joint,length)+5.
+			Marks.disc(canvas,foot+Vector2(1,4),9.,Color("1026389c"),.38)
+			canvas.draw_texture_rect_region(PALISADE,Rect2(foot-Vector2(6,pier-4),Vector2(12,pier)),Rect2(6,161,36,27),Color("c9bbbd"))
+			canvas.draw_line(foot+Vector2(-7,4),foot+Vector2(-2,4),Color("a7e7dd"),1.)
+	a.y-=joint_height(i-1,length)
+	b.y-=joint_height(i,length)
+	axis=b-a
+	center=(a+b)*.5
+	var beam:=Transform2D(Vector2(1,axis.y/axis.x),Vector2.DOWN,center)
+	var rail:=Rect2(2+96*realm,28,84,14)
+	for edge in [-cross,cross]:
+		beam.origin=center+edge
+		canvas.draw_set_transform_matrix(base*beam)
+		canvas.draw_texture_rect_region(PALISADE,Rect2(-16.5,-2,33,8),rail,Color("b4a09b"))
+	# Each plank has a bevel, a dark joint and two recessed nail heads.
+	var boards:=5
+	var grain:Color=[Color("ffe2bd"),Color("eec99a"),Color("ffb961")][realm]
+	for j in boards:
+		if i-1+float(j)/boards>=progress*length: break
+		var start:=a+axis*(float(j)/boards)-cross
+		var board:=Transform2D(axis/(boards*12.),cross/17.,start)
+		canvas.draw_set_transform_matrix(base*board)
+		canvas.draw_rect(Rect2(0,0,13,34),Color("482416"))
+		canvas.draw_texture_rect_region(PALISADE,Rect2(1,0,10.5,34),Rect2(8+6*((i+j)%3),138,8,24),grain)
+		canvas.draw_rect(Rect2(1,0,1.5,34),Color("ffdb89"))
+		for y in [4,28]: canvas.draw_rect(Rect2(5,y,2.5,2),Color("402322"))
+	for edge in [-cross,cross]:
+		beam.origin=center+edge
+		canvas.draw_set_transform_matrix(base*beam)
+		if realm==1:
+			canvas.draw_texture_rect_region(PALISADE,Rect2(-16,-10,32,11),Rect2(99,36,81,36))
+		canvas.draw_texture_rect_region(PALISADE,Rect2(-16.5,-12,33,6),rail)
+		canvas.draw_set_transform_matrix(base)
+		for end in [a,b]:
+			var landing:bool=(end==a and i==1) or (end==b and i==length)
+			var foot:Vector2=end+edge+Vector2(0,6)
+			var post:=6+realm if landing else (5 if realm==2 else 3)
+			var size:=Vector2(12,35) if landing else Vector2(11,22)
+			if landing and edge.y<0: bridge_flag(canvas,foot-Vector2(0,30),side.side_color)
+			canvas.draw_texture_rect_region(PALISADE,Rect2(foot-Vector2(size.x*.5,size.y),size),timber_region(post))
+	canvas.draw_set_transform(Vector2.ZERO)
+
+static func bridge_flag(canvas:CanvasItem,base:Vector2,color:Color)->void:
+	var peak:=base-Vector2(0,18)
+	canvas.draw_line(base,peak,INK,3.)
+	canvas.draw_line(base,peak,GOLD,1.)
+	var fold:=peak+Vector2(10,2)
+	var tip:=peak+Vector2(18,1)
+	Marks.convex(canvas,PackedVector2Array([peak,fold,fold+Vector2(0,9),peak+Vector2(0,9)]),color)
+	Marks.convex(canvas,PackedVector2Array([fold,tip,tip+Vector2(0,8),fold+Vector2(0,9)]),color.darkened(.3))
+	canvas.draw_polyline(PackedVector2Array([peak,fold,tip]),GOLD,1.)
+	Marks.disc(canvas,peak,2.,GOLD)
 
 func wall_shadow(side:RefCounted,p:Vector2i,hostile:bool)->void:
 	var at:=project(p)+Vector2(6,3)
