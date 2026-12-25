@@ -141,7 +141,7 @@ func network_step(delta:float)->void:
 					hud.say(feedback)
 					if move[1][0]=="demolish" and focus==Vector2i(int(move[1][2]),int(move[1][3])) and not sim.map.sites.has(focus):
 						choose([])
-					if feedback in ["Foundation placed","Wall started","Debris cleared"]:
+					if feedback in ["Foundation placed","Wall started","Bridge started","Debris cleared"]:
 						placing=false
 						rubble_focus=false
 						if feedback=="Debris cleared": choose([])
@@ -183,13 +183,14 @@ func online_command(key:String)->bool:
 		"release": submit("station",focus)
 		"upgrade","repair","clear","mend": submit(key,focus)
 		"confirm":
-			if blueprint=="Wall":
-				if wall_points.is_empty(): hud.say("Choose a wall line")
+			if blueprint in ["Wall","Bridge"]:
+				if blueprint=="Bridge" and wall_points.size()!=2: hud.say("Choose two banks")
+				elif wall_points.is_empty(): hud.say("Choose a wall line")
 				else:
 					var bends:=[]
 					for p:Vector2i in wall_points.slice(1 if wall_points.size()>1 else 0):
 						bends.append(p.y*sim.map.extent+p.x)
-					submit("queue_wall" if queue_orders else "wall",wall_points.front(),"",bends)
+					submit(("queue_" if queue_orders else "")+blueprint.to_lower(),wall_points.front(),"",bends)
 			else: submit("queue_build" if queue_orders else "build",candidate,blueprint)
 		_: return false
 	return true
@@ -288,7 +289,7 @@ func _notification(what:int)->void:
 			suspended=true
 			pending_delta=0.
 			held.clear()
-			if placing and blueprint=="Wall": preview_wall(wall_points)
+			if placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
 			if editing: editor.end_stroke()
 			boxing=false
 			if not editing and not drill and not testing and not online and not demo and not hud.setup and sim.result=="" and sim.ticks>0:
@@ -914,9 +915,10 @@ func command(key:String)->void:
 		candidate=Sim.NONE
 		wall_points=[]
 		wall_line=[]
-		if blueprint=="Wall":
+		wall_errors.clear()
+		if blueprint in ["Wall","Bridge"]:
 			hud.box_mode=false
-			hud.say("Tap corners or drag • Blue joins • Red blocked")
+			hud.say("Drag straight from bank to bank" if blueprint=="Bridge" else "Tap corners or drag • Blue joins • Red blocked")
 		placing=true
 		return
 	if key.begins_with("hire:"):
@@ -1074,10 +1076,13 @@ func command(key:String)->void:
 			placing=true
 			candidate=Sim.NONE
 		"confirm":
-			var result:=sim.fortify(selected,wall_line,queue_orders) if blueprint=="Wall" else sim.build(selected,candidate,blueprint,false,queue_orders)
+			var result:String
+			if blueprint=="Bridge": result=sim.bridge(selected,wall_points,queue_orders)
+			elif blueprint=="Wall": result=sim.fortify(selected,wall_line,queue_orders)
+			else: result=sim.build(selected,candidate,blueprint,false,queue_orders)
 			hud.say(result)
-			if result in ["Foundation placed","Wall started"]: placing=false
-			elif blueprint=="Wall": preview_wall(wall_points)
+			if result in ["Foundation placed","Wall started","Bridge started"]: placing=false
+			elif blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
 		"undo_wall":
 			wall_points.pop_back()
 			preview_wall(wall_points)
@@ -1234,12 +1239,17 @@ func pick_at(local:Vector2,right:=false)->Variant:
 func preview_wall(points:Array)->void:
 	wall_line=sim.wall_path(points)
 	wall_errors.clear()
+	if blueprint=="Bridge":
+		var error:=sim.bridge_error(wall_line)
+		if error: wall_errors[0]=error
+		return
 	if wall_line.size()<=Sim.WALL_LIMIT and selected and sim.units.has(selected[0]):
 		wall_errors=sim.wall_errors(sim.cell(sim.units[selected[0]]),sim.new_walls(wall_line))
 
 func extend_wall(p:Vector2i,commit:bool)->void:
 	if not commit and tile(last)==p and last!=origin: return
 	var points:=wall_points.duplicate()
+	if blueprint=="Bridge" and (dragged or points.size()==2): points.clear()
 	if points.is_empty() and dragged: points.append(tile(origin))
 	if points.is_empty() or points.back()!=p: points.append(p)
 	if points.size()>Sim.WALL_POINTS:
@@ -1280,7 +1290,7 @@ func tap(point:Vector2,right:=false)->void:
 			preview_slots()
 		return
 	if placing:
-		if blueprint=="Wall": extend_wall(p,true)
+		if blueprint in ["Wall","Bridge"]: extend_wall(p,true)
 		elif blueprint=="Gate" and sim.structures.get(p)!="Wall":
 			var at:=(point-screen/2)/zoom+camera
 			var best:=25.
@@ -1418,7 +1428,7 @@ func drag(point:Vector2)->void:
 		if editing and zone=="" and editor.tool:
 			if editor.anchor==Sim.NONE: editor.paint(origin)
 			editor.paint(point)
-		elif zone=="" and placing and blueprint=="Wall":
+		elif zone=="" and placing and blueprint in ["Wall","Bridge"]:
 			extend_wall(tile(point),false)
 		elif zone=="": camera-=(point-last)/zoom
 		elif zone=="map": navigate(point)
@@ -1434,7 +1444,7 @@ func finish(point:Vector2,right:=false)->void:
 		editor.end_stroke()
 		if not dragged and zone and hud.action(point)==zone: command(zone)
 		return
-	if zone=="" and dragged and not boxing and placing and blueprint=="Wall":
+	if zone=="" and dragged and not boxing and placing and blueprint in ["Wall","Bridge"]:
 		extend_wall(tile(point),true)
 		return
 	if boxing and dragged:
@@ -1479,13 +1489,13 @@ func _input(e:InputEvent)->void:
 			else:
 				if editing:
 					editor.end_stroke()
-				if placing and blueprint=="Wall": preview_wall(wall_points)
+				if placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
 				zone="pinch"
 				dragged=true
 				boxing=false
 		else:
 			held.erase(e.index)
-			if e.canceled and placing and blueprint=="Wall": preview_wall(wall_points)
+			if e.canceled and placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
 			if held.is_empty() and not e.canceled and zone!="pinch": finish(e.position)
 			elif editing and e.canceled: editor.end_stroke()
 	elif e is InputEventScreenDrag and held.has(e.index):

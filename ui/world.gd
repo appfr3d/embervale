@@ -326,6 +326,8 @@ func _draw()->void:
 	for side in sim.sides():
 		if side==null: continue
 		var hostile:bool=side!=sim
+		for anchor in side.bridges:
+			draw_bridge(side,anchor,view)
 		for p in side.fell:
 			if (hostile and not visible_at(p)) or not view.has_point(project(p)): continue
 			var at:=project(p)
@@ -347,6 +349,7 @@ func _draw()->void:
 			var pos:=project(p)
 			if not view.has_point(pos): continue
 			var kind:String=side.kind_at(p)
+			if kind=="Bridge": continue
 			var building:int=side.art_at(p) if side.levels.has(p) else Sim.BUILDINGS[kind].get("site",11)
 			things.append([pos.y,pos,building,p,0,true,hostile,side])
 		for u in side.units.values():
@@ -590,6 +593,7 @@ func _draw()->void:
 			if visible_at(p) or not view.has_point(project(p)): continue
 			var owner:=sim.opponent(sim.memory_owner.get(p,1))
 			if not owner: continue
+			if sim.memory[p]=="Bridge": continue
 			if sim.memory[p]=="Wall":
 				wall_piece(owner.faction,project(p)+Vector2(0,5),32.,35.,.5625,Color(.45,.4,.4,.62))
 				continue
@@ -635,7 +639,11 @@ func _draw()->void:
 		draw_line(center,tip,INK,6.)
 		draw_line(center,tip,GOLD,3.)
 		Marks.convex(self,PackedVector2Array([tip+dir*6,tip+dir.orthogonal()*6,tip-dir.orthogonal()*6]),GOLD)
-	if placing and blueprint=="Wall":
+	if placing and blueprint=="Bridge":
+		var tint:=Color("98ffaf") if wall_errors.is_empty() else Color("ff6955")
+		for p in wall_line: diamond(p,tint)
+		if wall_line.size()>1: draw_line(project(wall_line.front()),project(wall_line.back()),tint,3.)
+	elif placing and blueprint=="Wall":
 		var footprint:={}
 		for p in wall_line: footprint[p]=true
 		for p:Vector2i in wall_line:
@@ -658,6 +666,67 @@ func _draw()->void:
 		var building:int=Sim.BUILDINGS[blueprint].sprite
 		if blueprint=="Gate": draw_gate(project(candidate),sim.gate_flipped(candidate),Color(tint,.65),sim.faction)
 		else: sprite(frame_id(building,sim.faction),project(candidate)+Vector2(0,26 if blueprint=="Farm" else 18),WIDTHS[building],height(building,sim.faction),Color(tint,.65))
+
+# Draw below moving units. The two projected tile axes define the deck.
+func draw_bridge(side:RefCounted,anchor:Vector2i,view:Rect2)->void:
+	var path:Array=side.bridges[anchor]
+	var axis:=project(anchor-path[0])
+	var cross:=Vector2(-axis.x,axis.y)*.43
+	var progress:float=side.map.sites.get(anchor,Sim.BUILD_TIME)/float(Sim.BUILD_TIME)
+	var realm:int=side.faction
+	var deck:Color=[Color("91a2ac"),Color("bf844c"),Color("e5af62")][realm]
+	var trim:Color=[Color("526680"),Color("426235"),Color("ab482e")][realm]
+	for i in range(1,path.size()-1):
+		var p:Vector2i=path[i]
+		var center:=project(p)
+		if not view.has_point(center) or (side!=sim and not visible_at(p)): continue
+		var a:=center-axis*.5
+		var b:=center+axis*.5
+		var shadow:=Vector2(3,7)
+		Marks.convex(self,PackedVector2Array([a-cross+shadow,b-cross+shadow,b+cross+shadow,a+cross+shadow]),Color("13233899"))
+		for edge in [-cross,cross]:
+			draw_line(a+edge,b+edge,INK,6.)
+			draw_line(a+edge,b+edge,deck.darkened(.45),3.)
+		var boards:=3 if realm==0 else 5
+		for j in boards:
+			if i-1+float(j)/boards>=progress*(path.size()-2): break
+			var u:=a.lerp(b,float(j)/boards)
+			var v:=a.lerp(b,float(j+1)/boards)
+			Marks.convex(self,PackedVector2Array([u-cross,v-cross,v+cross,u+cross]),deck.darkened(.09*((j+i)%2)))
+			draw_line(u-cross,u+cross,deck.darkened(.53),1.5)
+			draw_line(u-cross+axis*.035,u+cross+axis*.035,deck.lightened(.4),1.)
+		for edge in [-cross,cross]:
+			var up:=Vector2(0,9 if realm!=1 else 6)
+			draw_line(a+edge-up,b+edge-up,INK,5.)
+			draw_line(a+edge-up,b+edge-up,trim.lightened(.25),3.)
+			if realm==1:
+				draw_line(a+edge,b+edge-up,trim,2.)
+				draw_line(b+edge,a+edge-up,trim,2.)
+			for end in [a,b]:
+				var base:Vector2=end+edge
+				var tip:=base-up-Vector2(0,4)
+				draw_line(base+Vector2(0,4),tip,INK,8. if realm==0 else 6.)
+				draw_line(base,tip,trim,5. if realm==0 else 3.)
+				ellipse(tip,4.,GOLD if realm==2 else deck.lightened(.45))
+				if edge.y<0 and ((end==a and i==1) or (end==b and i==path.size()-2)):
+					bridge_flag(tip,side.side_color,realm)
+		if progress<1.:
+			picks.append([Rect2(center-Vector2(23,13),Vector2(46,26)),anchor,0,side!=sim,side])
+	if progress<1. and (side==sim or visible_at(anchor)):
+		var start:=project(anchor)-Vector2(22,62)
+		draw_rect(Rect2(start,Vector2(44,7)),INK)
+		draw_rect(Rect2(start+Vector2.ONE,Vector2(42*progress,5)),GOLD)
+
+func bridge_flag(base:Vector2,color:Color,realm:int)->void:
+	var top:=base-Vector2(0,23)
+	draw_line(base,top,INK,4.)
+	draw_line(base,top,GOLD,2.)
+	var tail:Vector2=[Vector2(14,11),Vector2(18,5),Vector2(12,15)][realm]
+	var flag:=PackedVector2Array([top,top+Vector2(12,1),top+tail,top+Vector2(0,10)])
+	Marks.convex(self,flag,color)
+	flag.append(top)
+	Marks.outline(self,flag,INK,1.5)
+	ellipse(top+Vector2(6,5),2.5,Color.WHITE)
 
 func wall_shadow(side:RefCounted,p:Vector2i,hostile:bool)->void:
 	var at:=project(p)+Vector2(6,3)

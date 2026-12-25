@@ -695,6 +695,11 @@ func _draw()->void:
 		if game.blueprint=="Gate": status="Tap a wall or clear site"
 		face=Sim.BUILDINGS[game.blueprint].sprite
 		cmds=[["confirm","Build",building_price(game.blueprint)],["cancel","Cancel",""]]
+		if game.blueprint=="Bridge":
+			var length:=maxi(0,game.wall_line.size()-2)
+			status=game.wall_errors.get(0,"Drag bank to bank" if not length else "%d water tiles"%length)
+			cmds[0][2]=building_price("Bridge",length)
+			cmds.insert(1,["undo_wall","Undo","Last bank"])
 		if game.blueprint=="Wall":
 			var count:=s.new_walls(game.wall_line).size()
 			title="%d / %d tiles"%[game.wall_line.size(),Sim.WALL_LIMIT]
@@ -1021,7 +1026,8 @@ func dialog(s:Sim)->void:
 	frame(Rect2(x,y,w,h),Color("241e1b"))
 	frame(Rect2(x+7,y+7,w-14,h-14),Color("22242a"))
 	if palette:
-		label(lock_notice if lock_notice else "Construction",x+18,y+36*unit,w-119,23,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+		label(lock_notice if lock_notice else "Construction",x+18,y+36*unit,w-220,18,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+		button("plan:Bridge",Rect2(x+w-198,y+13*unit,96,43*unit),"Bridge","12 wood/tile")
 		button("cancel",Rect2(x+w-96,y+13*unit,80,43*unit),"Back")
 		var list:=["Cottage","Farm","Barracks","Wall","Gate","Watchtower","Range","Stable","Forge"]
 		var cell:=(w-28)/3.

@@ -130,6 +130,47 @@ func wall_path(points:Array)->Array:
 		for p in wall_cells(points[maxi(0,i-1)],points[i]): seen[p]=true
 	return seen.keys()
 
+# The first water tile is a normal construction target. Completed spans
+# become permanent shared terrain, with the builder retained for heraldry.
+var bridges:={}
+
+func bridge_error(path:Array)->String:
+	if path.size()<3: return "Choose two banks"
+	var a:Vector2i=path.front()
+	var b:Vector2i=path.back()
+	if a.x!=b.x and a.y!=b.y: return "Drag straight"
+	for p in path:
+		if not map.visible.has(p): return "Need full vision"
+	if map.water(a) or map.water(b) or map.blocked(a) or map.blocked(b): return "Need open banks"
+	for p in path.slice(1,-1):
+		if not map.water(p): return "Water only between banks"
+		if not map.blocked(p): return "Already bridged"
+		for side in sides():
+			for span in side.bridges.values():
+				if p in span: return "Already bridged"
+	return ""
+
+func bridge(ids:Array,points:Array,queued:=false)->String:
+	if points.size()!=2: return "Choose two banks"
+	if ids.is_empty() or ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
+	if queued and ids.any(func(id:int)->bool:return units[id].get("pending",[]).size()>=ORDER_LIMIT): return "Order queue full"
+	var path:=wall_cells(points[0],points[1])
+	var error:=bridge_error(path)
+	if error: return error
+	var cost:int=(path.size()-2)*BUILDINGS.Bridge.timber
+	if bank[0]<cost: return "Need %d timber"%cost
+	var p:Vector2i=path[1]
+	if map.route(cell(units[ids[0]]),p,1).is_empty(): return "Start on accessible bank"
+	bank[0]-=cost
+	bridges[p]=path
+	structures[p]="Bridge"
+	health[p]=capacity(p)
+	map.sites[p]=0.
+	if queued:
+		for id in ids: append_task(units[id],["Build",p,0])
+	else: order(ids,"Build",p)
+	return "Bridge started"
+
 func new_walls(path:Array)->Array:
 	return path.filter(func(p:Vector2i)->bool:return structures.get(p) not in ["Gate","Wall"])
 
@@ -489,6 +530,7 @@ func gate_flipped(p:Vector2i)->bool:
 	return weight>0
 
 func valid(p:Vector2i,kind:String="Cottage")->bool:
+	if kind=="Bridge" or map.water(p): return false
 	if crown and ((crown.hp and p.distance_to(crown.fort)<4) or (crown.owner==-1 and p==crown.pos)): return false
 	if not map.visible.has(p) or p.distance_to(home)<3 or not unlocked(kind): return false
 	if kind=="Gate" and structures.get(p)=="Wall" and not upgrades.has(p): return true
@@ -993,9 +1035,18 @@ func economy()->void:
 			mend_step(u)
 		elif u.job=="Build" and map.sites.has(u.goal) and map.sites[u.goal]<BUILD_TIME:
 			crews[u.goal]=crews.get(u.goal,0)+1
-			map.sites[u.goal]+=(3.0 if kind_at(u.goal)=="Wall" else 1.0)/sqrt(crews[u.goal])
+			var rate:=3.0 if kind_at(u.goal)=="Wall" else 1.0
+			if bridges.has(u.goal): rate=2.0/(bridges[u.goal].size()-2)
+			map.sites[u.goal]+=rate/sqrt(crews[u.goal])
 			if map.sites[u.goal]>=BUILD_TIME:
 				var kind:=kind_at(u.goal)
+				if kind=="Bridge":
+					for tile in bridges[u.goal].slice(1,-1): map.block(tile,false)
+					for table in [map.sites,health,structures]: table.erase(u.goal)
+					event="Bridge complete"
+					dirty=true
+					idle(u)
+					continue
 				levels[u.goal]=restoring.get(u.goal,1)
 				if restoring.erase(u.goal): health[u.goal]=capacity(u.goal)
 				if kind=="Gate": map.open_gate(u.goal)

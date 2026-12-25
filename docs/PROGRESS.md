@@ -220,3 +220,8 @@ Settings → Credits & data links the exported notices. Host and Join explain lo
 Home checks the validated autosave or its recovery copy against completed match IDs on entry. Manual loading stays available. Room choices cycle with a tap or arrow keys and reuse Skirmish crest cells 79, 1079 and 2079 from the existing project atlases. Local history keeps the name, crest and Save row near the top before keyboard focus.
 
 All 38 Godot suites and both cinema checks passed. The web export and touch-emulated Chromium checks covered completing a saved match, returning to Learn to Play, persisting a name change and reviewing portrait and landscape layouts. Verify the software keyboard on physical phones and Safari separately.
+
+## Shore-to-shore bridges
+Stewards can drag or tap two open banks with uninterrupted visible water between them. Straight spans cost 12 timber per water cell. A steward works from the first end, and the world grid opens for all seats on completion. Finished crossings are permanent. Bots can cross but do not plan new bridges. The first version supports player construction only, without scenario pre-placement or demolition of completed crossings.
+
+tests/bridges.gd covers fog, invalid geometry, overlap, cancellation, payment, save and reload during and after work, routes for both seats, queued online orders and matching checksums. scripts/bridges_web.py captured the construction menu, preview, payment and completion on seed 73 in Chromium at 844×390 with touch taps and a mouse drag. A 24-timber crossing left 46 from 70. The local rooms loopback also ran with two browser clients. Native rendering checks used a virtual display. Physical touch dragging, mobile Safari performance and live remote peer play remain unverified.

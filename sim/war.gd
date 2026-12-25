@@ -171,7 +171,7 @@ static func hit(s:RefCounted,e:RefCounted,from:Vector2,key:Variant,dmg:int,role:
 
 static func bring_down(e:RefCounted,key:Vector2i,leave_ruin:=true)->void:
 	e.end_mending(key)
-	if leave_ruin:
+	if leave_ruin and not e.bridges.has(key):
 		e.fell[key]={"kind":e.kind_at(key),"level":e.restoring.get(key,e.levels.get(key,1)),"tick":e.ticks,"flip":e.gate_flipped(key)}
 		if not e.levels.has(key): e.fell[key].site=true
 	e.restoring.erase(key)
@@ -187,7 +187,7 @@ static func destroy(e:RefCounted,p:Vector2i)->void:
 	for table in [e.levels,e.upgrades,e.health,e.structures,e.map.farms,e.map.sites]: table.erase(p)
 	e.map.gates.erase(p)
 	e.gate_motion.erase(p)
-	e.map.block(p,false)
+	if not e.bridges.erase(p): e.map.block(p,false)
 	e.refresh()
 
 # Reserve melee positions on the accessible rim of a hall. Each participant
