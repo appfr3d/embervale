@@ -25,6 +25,7 @@ func build(s:Sim,kind:String)->void:
 
 func buildings()->void:
 	for kind in Sim.BUILDINGS:
+		if kind=="Bridge": continue # Permanent terrain. Construction and demolition are covered in bridges.gd.
 		var s:=town()
 		build(s,kind)
 		if kind=="Watchtower":

@@ -59,4 +59,44 @@ func run()->void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://build/"+type+".png")
+	s.map.handmade=true
+	for x in range(20,28):
+		for y in range(13,23):
+			var p:=Vector2i(x,y)
+			s.map.nodes.erase(p)
+			s.vision_nodes.erase(p)
+			s.map.flowers.erase(p)
+	for x in range(21,25):
+		for y in range(10,28):
+			var tile:=Vector2i(x,y)
+			s.map.water_cells[tile]=true
+			s.map.nodes.erase(tile)
+			s.vision_nodes.erase(tile)
+	g.configure_map()
+	s.units[4].pos=Vector2(23,16)
+	s.units[4].prev=s.units[4].pos
+	g.selected=[4]
+	s.refresh()
+	s.structures.clear()
+	s.map.sites.clear()
+	s.health={s.home:500}
+	s.units[3].pos=Vector2(20,18)
+	s.units[3].prev=s.units[3].pos
+	for realm in 3:
+		s.faction=realm
+		s.side_color=Color(s.realm().color)
+		s.bridges.clear()
+		for y in [16,20]:
+			var anchor:=Vector2i(21,y)
+			s.bridges[anchor]=s.wall_cells(Vector2i(20,y),Vector2i(25,y))
+			if y==20:
+				s.map.sites[anchor]=s.BUILD_TIME*[.5,.1,.9][realm]
+				s.structures[anchor]="Bridge"
+				s.health[anchor]=180
+		g.camera=g.project(Vector2(21,18))
+		g.zoom=1.5
+		g.update_view(0)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/Bridge%d.png"%realm)
 	quit()

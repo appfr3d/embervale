@@ -60,6 +60,7 @@ func rebuild()->void:
 	check(s.levels.get(SITE)==3 and s.health[SITE]==s.capacity(SITE) and s.cap==13,"level and beds restored after reload")
 	check(s.levels.get(WALL)==1 and s.restoring.is_empty(),"wall finished")
 	for kind in Sim.BUILDINGS:
+		if kind=="Bridge": continue # Permanent terrain. Construction and demolition are covered in bridges.gd.
 		var t:=Sim.new()
 		t.start_war(0,2)
 		t.levels[t.home]=2

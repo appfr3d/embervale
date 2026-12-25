@@ -25,6 +25,7 @@ const HALL_UPGRADE=[60,40,25]
 const SITE_UPGRADE=[25,15,10]
 const WALL_UPGRADE=[15,10,5]
 const BUILDINGS={
+	"Bridge":{"timber":12,"sprite":11,"beds":0,"hp":180},
 	"Wall":{"timber":7,"sprite":11,"beds":0,"hp":220},
 	"Cottage":{"site":80,"timber":50,"sprite":25,"beds":4,"hp":190},
 	"Farm":{"site":81,"timber":40,"sprite":28,"beds":0,"hp":165},

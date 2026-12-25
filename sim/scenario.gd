@@ -61,7 +61,7 @@ static func validate(d:Variant)->String:
 				if not d.regions.has(name): return path+field+"."+str(name)+" unknown region"
 				if field=="groups":
 					if not party(items[name]): return path+field+"."+name+" expected 1..12 roster roles"
-				elif not items[name] is String or not Roster.BUILDINGS.has(items[name]) or items[name]=="Gate":
+				elif not items[name] is String or not Roster.BUILDINGS.has(items[name]) or items[name] in ["Gate","Bridge"]:
 					return path+field+"."+name+" unsupported building"
 		if not seat.get("sentries",[]) is Array or seat.get("sentries",[]).size()>24: return path+"sentries expected up to 24 towers"
 		var staffed:={}

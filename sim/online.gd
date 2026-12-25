@@ -46,7 +46,7 @@ func tick()->void:
 func checksum()->int:
 	var values:Array=[clock,root.map.nodes,root.crown,root.wolves]
 	for t in teams:
-		values.append([t.units,t.lines,t.health,t.levels,t.map.sites,t.bank,t.queues,t.next_ticket,t.studies,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
+		values.append([t.units,t.bridges,t.lines,t.health,t.levels,t.map.sites,t.bank,t.queues,t.next_ticket,t.studies,t.targets,t.garrison,t.upgrades,t.map.farms,t.tactics])
 	return hash(values)
 
 static func number(value:Variant,low:int,high:int)->bool:
@@ -93,13 +93,14 @@ func execute(seat:int,packet:Variant)->String:
 		"clear":
 			if s.fell.erase(p): return "Debris cleared"
 		"upgrade": return s.upgrade(p)
-		"wall","queue_wall":
+		"wall","queue_wall","bridge","queue_bridge":
 			if p==Sim.NONE or not aux is Array or aux.is_empty() or aux.size()>=Sim.WALL_POINTS: return ""
 			var points:=[p]
 			var width:=s.map.extent
 			for index in aux:
 				if not number(index,0,width*width-1): return ""
 				points.append(Vector2i(int(index)%width,int(index)/width))
+			if packet[0].ends_with("bridge"): return s.bridge(ids,points,packet[0]=="queue_bridge")
 			return s.fortify(ids,s.wall_path(points),packet[0]=="queue_wall")
 		"enqueue":
 			if arg=="Auto" and number(aux,0,2): return s.enqueue(ids,arg,p,int(aux))
