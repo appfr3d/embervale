@@ -22,6 +22,7 @@ with sync_playwright() as pw:
     tap(670,195)
     tap(600,330)
     tap(440,350)
+    tap(600,95)
     tap(240,210)
     page.mouse.move(317,225)
     page.mouse.down()
@@ -35,6 +36,7 @@ with sync_playwright() as pw:
     tap(780,350)
     shot("cancel")
     tap(440,350)
+    tap(600,95)
     tap(240,210)
     for p in [(317,225),(370,254),(317,284),(265,254),(317,225)]:
         tap(*p)

@@ -85,6 +85,11 @@ func run()->void:
 	for realm in 3:
 		s.faction=realm
 		s.side_color=Color(s.realm().color)
+		var wall:=Vector2i(19,16)
+		s.structures[wall]="Wall"
+		s.levels[wall]=1
+		s.map.sites[wall]=s.BUILD_TIME
+		s.health[wall]=s.capacity(wall)
 		s.bridges.clear()
 		for y in [16,20]:
 			var anchor:=Vector2i(21,y)
@@ -98,5 +103,16 @@ func run()->void:
 		g.update_view(0)
 		await process_frame
 		await RenderingServer.frame_post_draw
+		for x in [21,24]:
+			var hit:Variant=g.pick_at(g.project(Vector2(x,20)))
+			assert(hit!=null and hit[1]==Vector2i(21,20))
+		var deck:=g.actor_position(s.units[4].pos)
+		assert(deck.y==g.project(s.units[4].pos).y-11)
+		assert(g.actor_position(Vector2(20,16))==g.project(Vector2(20,16)))
+		var worker:Variant=g.pick_at(deck-Vector2(0,12))
+		assert(worker!=null and worker[2]==4)
 		root.get_texture().get_image().save_png("res://build/Bridge%d.png"%realm)
+	g.queue_free()
+	await process_frame
+	await process_frame
 	quit()

@@ -905,6 +905,10 @@ func command(key:String)->void:
 		preview_realm()
 		if hud.opponent==hud.faction: hud.opponent=(hud.faction+1)%3
 		return
+	if key.begins_with("category:"):
+		hud.category=key.trim_prefix("category:")
+		hud.lock_notice=""
+		return
 	if key.begins_with("locked:"):
 		hud.lock_notice=key.substr(7)+" needs Hall level "+str(Sim.BUILDINGS[key.substr(7)].hall)
 		return
@@ -1000,6 +1004,7 @@ func command(key:String)->void:
 				choose(crew)
 				queue_orders=keep_queue
 				hud.lock_notice=""
+				hud.category="Settlement"
 				hud.palette=true
 		"army":
 			if sim.troops(false).is_empty(): hud.say("Train soldiers at a barracks or range")

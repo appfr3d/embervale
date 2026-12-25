@@ -34,6 +34,12 @@ var setup:=false:
 		setup=value
 		if value: can_continue=career.Store.resumable("auto",career.data.matches)
 var home_page:=""
+const CATEGORIES={
+	"Settlement":["Cottage","Farm"],
+	"Military":["Barracks","Range","Stable","Forge"],
+	"Structures":["Wall","Gate","Bridge","Watchtower"]
+}
+var category:="Settlement"
 var palette:=false
 var demolition:=""
 var lock_notice:=""
@@ -831,7 +837,9 @@ func _draw()->void:
 	var fs:=bar-16
 	if not portrait:
 		frame(Rect2(left+8,y+8,fs,fs),World.INK,EDGE,5)
-		icon(face,left+10,y+9,fs-4)
+		if (game.placing and game.blueprint=="Bridge") or (not game.placing and title=="Bridge"):
+			bridge_icon(Vector2(left+8,y+8)+Vector2.ONE*fs*.5,fs-6)
+		else: icon(face,left+10,y+9,fs-4)
 	var start:=left+(10 if portrait else fs+19)
 	if s.heraldry and (game.selected or s.health.has(point)):
 		Marks.badge(self,Vector2(start+5,y+bar*.35),s.seat,5.,s.side_color)
@@ -1014,11 +1022,71 @@ func demolition_dialog(s:Sim,point:Vector2i)->void:
 static func stamp(ticks:int)->String:
 	return "%02d:%02d"%[ticks/1200,ticks/20%60]
 
+func bridge_icon(center:Vector2,side:float)->void:
+	var axis:=Vector2(32,18)
+	var base:=Transform2D(0,Vector2.ONE*side/114.,0,center+Vector2(-3,17)*side/114.)
+	for i in [1,2]: World.bridge_section(self,game.sim,axis*(i-1.5),axis,i,2,1.,base)
+
+func construction(s:Sim,box:Rect2)->void:
+	var x:=box.position.x+16
+	var y:=box.position.y+15
+	var width:=box.size.x-32
+	var gap:=7.
+	var tab_width:=(width-2*gap)/3
+	label(lock_notice if lock_notice else "Construction",x+6,y+21,width-94,21,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+	button("cancel",Rect2(box.end.x-96,y,80,43),"Back")
+	for i in CATEGORIES.size():
+		var group:String=CATEGORIES.keys()[i]
+		var tab:=Rect2(x+i*(tab_width+gap),y+51,tab_width,45)
+		var key:="category:"+group
+		zones[key]=tab
+		frame(tab,Color("285540") if group==category else (BUTTON.lightened(.14) if key==hover else BUTTON))
+		label(group,tab.position.x+9,tab.get_center().y,tab_width-18,16,TEXT)
+	var buildings:Array=CATEGORIES[category]
+	var columns:=ceili(buildings.size()/2.)
+	var area:=Rect2(x,y+106,width,box.size.y-137)
+	var cell:=(area.size-Vector2(gap*(columns-1),gap))/Vector2(columns,2)
+	for i in buildings.size():
+		var pos:=area.position+Vector2(i%columns,i/columns)*(cell+Vector2.ONE*gap)
+		building_card(s,buildings[i],Rect2(pos,cell))
+
+func building_card(s:Sim,kind:String,r:Rect2)->void:
+	var locked:=not s.unlocked(kind)
+	var key:=("locked:" if locked else "plan:")+kind
+	zones[key]=r
+	frame(r,STONE if locked else (OAK.lightened(.12) if key==hover else OAK))
+	var settlement:=category=="Settlement"
+	var stacked:=not settlement and r.size.y>=138
+	var mid:=r.get_center()
+	var side:=minf(100.,r.size.y-74 if stacked else minf(r.size.y-18,r.size.x*.39))
+	var center:=Vector2(mid.x,r.position.y+12+side*.5) if stacked else Vector2(r.position.x+10+side*.5,mid.y)
+	if kind=="Bridge": bridge_icon(center,side)
+	elif kind=="Wall": wall_icon(center,side,s.side_color)
+	else: icon(Sim.BUILDINGS[kind].sprite,center.x-side/2,center.y-side/2,side)
+	var left:=r.position.x+8 if stacked else center.x+side*.5+3
+	var width:=r.end.x-left-8
+	var line:=r.end.y-47 if stacked else mid.y-14
+	if settlement:
+		line=mid.y-minf(30.,r.size.y*.27)
+		var benefit:="+%d beds"%Sim.BUILDINGS.Cottage.beds if kind=="Cottage" else "+%d food every %ds"%[Sim.YIELD_FOOD,10 if s.conquest else 5]
+		label(benefit,left,mid.y+(mid.y-line),width,15,MUTED)
+	label(kind,left,line,width,18,MUTED if locked else TEXT)
+	var price:=Vector2(left+width*.5,mid.y if settlement else line+25)
+	var unit:=kind in ["Bridge","Wall"]
+	costs(building_price(kind),price-Vector2(19 if unit else 0,0),width,22)
+	if unit: label("/ tile",price.x+2,price.y,40,13,GOLD)
+	if locked:
+		var badge:=Vector2(center.x,center.y+side*.34)
+		draw_rect(Rect2(badge-Vector2(26,10),Vector2(52,20)),Color("211911"))
+		label("Hall "+str(Sim.BUILDINGS[kind].hall),badge.x-26,badge.y,52,13,GOLD)
+
 func dialog(s:Sim)->void:
 	zones.clear()
 	var screen:=size
 	var w:=minf(screen.x-20,566.)
 	var h:=minf(screen.y-14,376.)
+	if palette:
+		h=minf(screen.y-14,492. if w<470 else 432.)
 	var x:float=roundf((screen.x-w)*.5)
 	var y:float=roundf((screen.y-h)*.5)
 	var unit:=h/376.
@@ -1026,41 +1094,7 @@ func dialog(s:Sim)->void:
 	frame(Rect2(x,y,w,h),Color("241e1b"))
 	frame(Rect2(x+7,y+7,w-14,h-14),Color("22242a"))
 	if palette:
-		label(lock_notice if lock_notice else "Construction",x+18,y+36*unit,w-220,18,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
-		button("plan:Bridge",Rect2(x+w-198,y+13*unit,96,43*unit),"Bridge","12 wood/tile")
-		button("cancel",Rect2(x+w-96,y+13*unit,80,43*unit),"Back")
-		var list:=["Cottage","Farm","Barracks","Wall","Gate","Watchtower","Range","Stable","Forge"]
-		var cell:=(w-28)/3.
-		for i in list.size():
-			var kind:String=list[i]
-			var def:Dictionary=Sim.BUILDINGS[kind]
-			var r:=Rect2(x+16+(i%3)*cell,y+(64+(i/3)*100)*unit,cell-5,94*unit)
-			var locked:=not s.unlocked(kind)
-			frame(r,STONE if locked else OAK)
-			var compact:=r.size.x<149
-			var side:=minf(61.,r.size.y*(.43 if compact else .74))
-			var center:=Vector2(r.get_center().x,r.position.y+r.size.y*.23) if compact else Vector2(r.position.x+side*.5+7,r.get_center().y)
-			if kind=="Wall": wall_icon(center,side,s.side_color)
-			else: icon(def.sprite,center.x-side/2,center.y-side/2,side)
-			var left:float=r.position.x+(4 if compact else side+7)
-			var space:=r.end.x-left-4
-			var mid:=Vector2(left+space/2,r.get_center().y)
-			label(kind,left,mid.y+(.035 if compact else -.14)*r.size.y,space,16,MUTED if locked else TEXT)
-			costs(building_price(kind),mid+Vector2(0,r.size.y*(.29 if compact else .15)),space,20 if compact else 23)
-			if locked:
-				if not compact:
-					var lock_pos:=center-Vector2(0,8)
-					draw_rect(Rect2(lock_pos-Vector2(16,16),Vector2(32,32)),Color("231916e0"))
-					draw_rect(Rect2(lock_pos-Vector2(6,11),Vector2(12,12)),GOLD,false,3)
-					draw_rect(Rect2(lock_pos-Vector2(10,3),Vector2(20,14)),GOLD)
-					draw_rect(Rect2(lock_pos-Vector2(2,0),Vector2(4,7)),STONE)
-				var anchor:=r.position.x+4
-				var lock_y:=r.position.y+r.size.y*(.21 if compact else .84)
-				var width:=r.size.x-8. if compact else side
-				draw_rect(Rect2(anchor,lock_y-9,width,18),Color("191312ef"))
-				label("Hall "+str(def.hall),anchor,lock_y,width,13,GOLD)
-				zones["locked:"+kind]=r
-			else: zones["plan:"+kind]=r
+		construction(s,Rect2(x,y,w,h))
 	elif setup and crown_open:
 		label("Crown of Embervale",x+10,y+39*unit,w-20,25,GOLD)
 		var span:=minf(131.*unit,w*.36)
