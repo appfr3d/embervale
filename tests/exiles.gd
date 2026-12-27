@@ -70,7 +70,8 @@ func play(early:bool)->void:
 			s.step()
 			assert(s.rival.next_id==before)
 			continue
-		if early and t==7900:
+		# Save 5.5 seconds before the population goal for the browser pause check.
+		if early and t==7120:
 			assert(c.save())
 			var file:=FileAccess.open("res://build/exiles.save",FileAccess.WRITE)
 			file.store_buffer(FileAccess.get_file_as_bytes(c.path))

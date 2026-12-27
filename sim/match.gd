@@ -240,6 +240,7 @@ const Scenario=preload("res://sim/scenario.gd")
 var scenario:={}
 var river:={}
 var guided:=false
+var lesson_seen:=-1
 var razed:=0
 var tactics:={}
 var conquest:=false
@@ -896,8 +897,11 @@ func battle_ticks()->int:
 
 func advance_scenario()->void:
 	Scenario.advance(self)
-	if guided and river:
-		Chronicles.advance(self)
+	if guided:
+		if river: Chronicles.advance(self)
+		elif scenario.outcome=="complete" and not won:
+			won=true
+			event="The crossing is safe • Lesson complete"
 	elif scenario.outcome!="":
 		won=scenario.outcome=="complete"
 		result="Victory" if won else "Defeat"

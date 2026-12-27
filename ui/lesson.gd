@@ -1,17 +1,113 @@
 extends RefCounted
-# Guidance observes the current settlement. It never injects resources or
-# assumes a particular sequence of button presses.
+const Mission=preload("res://ui/mission.gd")
+const Scenario=Mission.Scenario
+const TASKS={
+	"timber":"Deliver %d timber to the Hall",
+	"food":"Harvest %d food from a Farm",
+	"beds":"Finish a Cottage",
+	"people":"Grow to %d people",
+	"scout":"Reach the marked ford",
+	"supply":"Deliver %d gold from the mine",
+	"barracks":"Finish a Barracks",
+	"escort":"Field %d soldiers",
+	"camp":"Destroy the enemy barracks"
+}
+
+static func title(s:RefCounted)->String:
+	if s.river: return "Beyond the River"
+	return "Reclaim the Ford" if s.scenario else "A New Home"
+
+static func completed(s:RefCounted)->int:
+	if s.scenario: return s.scenario.done.size()
+	var count:=0
+	for item in checklist(s):
+		if item.done: count+=1
+	return count
+
+static func task(rule:Dictionary)->String:
+	var text:String=TASKS[rule.id]
+	return text%rule.amount if rule.has("amount") else text
+
+static func checklist(s:RefCounted)->Array[Dictionary]:
+	if s.scenario:
+		var tasks:={}
+		for rule in s.scenario.definition.objectives: tasks[rule.id]=task(rule)
+		return Mission.checklist(s,tasks)
+	# Standalone settlement saves predate the scenario runner.
+	var beds:bool=s.levels.keys().any(func(p:Vector2i)->bool: return s.kind_at(p)=="Cottage")
+	return [Mission.row("Harvest food",s.earned[3]>0),Mission.row("Deliver timber",s.earned[0]>0),
+		Mission.row("Finish a Cottage",beds),Mission.row("Train two recruits",s.trained>=2)]
+
+static func delivery(s:RefCounted,goal:int,cache:Vector2i,clock:String="")->Array:
+	var delivered:int=s.scenario.delivered.get(cache,0)
+	var loads:=ceili(float(goal-delivered)/s.carry_limit())
+	var assigned:bool=s.units.values().any(func(u:Dictionary)->bool: return u.job=="Gather" and u.goal==cache)
+	return ["%d/%d gold delivered"%[delivered,goal]+clock,
+		"Leave the miner gathering. Trips repeat." if assigned else "Select a steward. Locate the mine and tap gold.",
+		"%d trip%s left • Up to %d gold per load to the Hall"%[loads,"s" if loads!=1 else "",s.carry_limit()],"Skip"]
+
+static func finished(s:RefCounted,kind:String)->bool:
+	for p in s.levels:
+		if s.kind_at(p)==kind: return true
+	return false
+
+static func build(s:RefCounted,kind:String)->Array:
+	if s.structures.values().has(kind) and not finished(s,kind):
+		return ["Finish the "+kind,"If work stops, select a steward and tap the site.","The foundation alone does not count.","Skip"]
+	var price:int=s.BUILDINGS[kind].timber
+	if s.bank[0]<price:
+		return ["%s • %d/%d timber"%[kind,s.bank[0],price],"Select a steward and tap a tree.","Leave them gathering until you have enough.","Skip"]
+	var tab:="Military" if kind=="Barracks" else "Settlement"
+	return ["Build a %s • %d timber"%[kind,price],"Select a steward. Tap Build, %s, then %s."%[tab,kind],"Choose open ground and confirm Build.","Skip"]
+
+# Read quantities from the saved rules, including when resuming an older target.
+static func crossing(s:RefCounted)->Array:
+	var state:Dictionary=s.scenario
+	var done:Dictionary=state.done
+	if state.outcome=="complete":
+		return ["The ford is safe • Complete","Your caravan can cross. The valley is yours.","Choose Free play in the menu to keep building.","Free play"]
+	var targets:={}
+	for rule in state.definition.objectives:
+		if rule.has("amount"): targets[rule.id]=int(rule.amount)
+	if not done.has("timber"):
+		return ["%d/%d timber delivered"%[s.earned[0],targets.timber],"Select a steward, then tap a tree.","They return automatically. Keep them logging.","Skip"]
+	if not done.has("food") or (not done.has("escort") and not finished(s,"Farm")):
+		if not finished(s,"Farm"): return build(s,"Farm")
+		return ["Wait for the harvest","A finished Farm produces food every 10 seconds.","Tap Idle to find a free steward for the next task.","Skip"]
+	if not done.has("beds") or (not done.has("people") and s.cap<targets.people): return build(s,"Cottage")
+	if not done.has("people"):
+		if s.units.size()+s.queued>=targets.people:
+			return ["%d/%d people • Training"%[s.units.size(),targets.people],"Wait for recruits to leave the Hall.","Only people in the field count.","Skip"]
+		return ["%d/%d people • Train stewards"%[s.units.size(),targets.people],"Tap the Hall, then Steward. Each costs 30 food.","%d food ready • %d in training"%[s.bank[3],s.queued] if s.bank[3]>=30 else "Wait for the Farm • %d/30 food ready"%s.bank[3],"Skip"]
+	if not done.has("scout"):
+		return ["Scout the ford","Select a steward. Open Mission and tap Locate.","Tap the mint ring to reach the crossing.","Skip"]
+	if not done.has("supply"): return delivery(s,targets.supply,state.cells.mine)
+	if not done.has("barracks"): return build(s,"Barracks")
+	if not done.has("escort") or s.troops(false).is_empty():
+		if s.units.size()+s.queued>=s.cap and not s.queued: return build(s,"Cottage")
+		if not finished(s,"Barracks"): return build(s,"Barracks")
+		var waiting:=0
+		for queue in s.queues.values(): waiting+=queue.roles.count("Guard")
+		if Scenario.soldiers(s)+waiting>=targets.escort:
+			return ["Training the escort","Wait for the Guards to leave the Barracks.","%d in the field • %d in training"%[Scenario.soldiers(s),waiting],"Skip"]
+		if s.bank[2]<s.ROLES.Guard.cost[2]:
+			return ["Gather gold for the escort","Send a steward back to the mine.","Each Guard costs 5 gold and 35 food.","Skip"]
+		return ["%d/%d soldiers • Train Guards"%[Scenario.soldiers(s),targets.escort],"Tap your Barracks, then Guard • 35 food, 5 gold.","The gold you brought home pays for the escort." if s.bank[3]>=35 else "Wait for the Farm • %d/35 food ready"%s.bank[3],"Skip"]
+	return ["Clear the crossing","Tap Army, open Mission and tap Locate.","Move beside the ring. Tap the barracks to attack.","Skip"]
+
 static func lesson(s:RefCounted)->Array:
+	if s.scenario and not s.river: return crossing(s)
 	if s.river:
 		var r:Dictionary=s.river
 		if r.outcome=="complete":
-			return ["Beyond the River • Complete","The embers and supplies are safe.","The Long Night • unlocked, coming soon" if s.Chronicles.unlocked(s)==3 else "Standalone run complete.","Free play"]
+			return ["Beyond the River • Complete","The embers and supplies are safe.","Choose Free play in the menu to keep building.","Free play"]
 		if r.outcome=="failed":
-			return ["Route lost • time expired","The caravan left without its supplies.","Menu → Restart lesson to try again.","Free play"]
-		var progress:="%d/%d gold • %ds"%[s.scenario.delivered.get(r.rules.cache,0),r.rules.goal,ceili((r.rules.limit-s.ticks)/20.)]
+			return ["Route lost • time expired","The caravan left without its supplies.","Choose Restart lesson in the menu to try again.","Free play"]
+		var progress:="%ds"%ceili((r.rules.limit-s.ticks)/20.)
 		if not r.scouted:
 			return ["Scout the ford • "+progress,"Pan up from the Hall to the mint ring.","Send a steward onto the dry crossing.","Skip"]
-		return ["Supply run • "+progress,"Follow the ford up-right. Tap gold with a steward.","Keep the path clear for deliveries to the Hall.","Skip"]
+		return delivery(s,r.rules.goal,r.rules.cache," • "+progress)
+	# Legacy A New Home saves keep the peaceful settlement controls.
 	var farm:=false
 	var beds:=false
 	var house:=false

@@ -14,8 +14,10 @@ Version 1 supports two built-in map references at revision 1. Both use default R
 | sites, ruins | Each seat can name up to 24 regions for finished structures and 24 for abandoned structures. Map each name to an existing building kind other than Gate. Cells must be open and distinct. Farms start with an empty harvest clock. |
 | groups, sentries | Add up to 24 groups keyed by region. Each lists 1–12 roles deployed nearby in order. Sentries names the seat’s occupied watchtowers. Each starts with one archer. |
 | regions | Up to 64 named [x,y] cells in the 60×60 map. A name can be reused across rules. |
-| deadline | Last playable tick, from 1 to 144000 at 20 Hz. |
+| deadline | Last playable tick, from 1 to 144000 at 20 Hz. Use `null` for an untimed mission. Scheduled ticks and waves still have a maximum tick of 144000. |
 | objectives | One to 32 one-shot rules, with at least one required. Set optional to true for bonus goals. Each has a unique id. An empty after field activates immediately. Otherwise name an earlier completed required objective to reveal and activate this one. |
+| earn | Accumulate `amount` of `resource` (0 timber, 1 stone, 2 gold, 3 food) from deliveries or harvests. Starting supplies do not count. Spending does not reduce progress. |
+| build | Have a finished structure of the specified `building` kind when active. |
 | enter | Complete when a player unit occupies a cell within 1.5 cells of the region while active. |
 | deliver | Complete when cumulative physical deliveries from the exact deposit reach amount. Count each harvested portion at friendly drop-off, even for mixed loads. Credit persists through spending and can accrue before activation. |
 | tick | Complete on or after the absolute tick when active. |
@@ -26,7 +28,7 @@ Version 1 supports two built-in map references at revision 1. Both use default R
 
 After combat and economy, player Hall destruction takes precedence. Otherwise process due waves in array order, then objectives in array order. Later objectives can activate in the same tick. Completing all required goals wins, including on the deadline. Otherwise reaching the deadline loses. No re-entry, loops or rescheduling. Eliminating the rival alone never awards victory.
 
-Inspect `scenario.done` and `scenario.fired` for trigger ticks by id, `delivered` for counts by cell and `outcome` for the terminal state. Match saves pin the definition and these fields together with the clock and per-worker cargo origins. Only the guided lesson adapter translates this state into legacy UI and unlocks. Old guided saves infer historical credit from earned gold because their map had one gold source.
+Inspect `scenario.done` and `scenario.fired` for trigger ticks by id, `delivered` for counts by cell and `outcome` for the terminal state. Match saves pin the definition and these fields together with the clock and per-worker cargo origins. The campaign and [Reclaim the Ford](../scenarios/crossing.json) use these same rules for the checklist, progress and map markers. Set `after` to an earlier required ID to hide a row behind `????` and withhold its Locate action. Several rows can depend on the same ID, as the mine and barracks do after scouting. Old guided saves infer historical credit from earned gold because their map had one gold source.
 
 Validation checks references and bounds. It does not prove reachability or balance. A future file picker should cap input bytes before parsing and keep community playtests outside normal autosaves, history and progression. Do not import gameplay saves as scenario definitions.
 

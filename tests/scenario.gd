@@ -28,6 +28,13 @@ func finish(s:Sim,copy:Sim)->void:
 
 func _init()->void:
 	var ford:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Rules.FORD))
+	var crossing:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Sim.Chronicles.CROSSING))
+	assert(Rules.validate(crossing)=="")
+	crossing.objectives[0].resource=4
+	assert("resource" in Rules.validate(crossing))
+	crossing.objectives[0].resource=0
+	crossing.objectives[2].building="Unknown"
+	assert("building" in Rules.validate(crossing))
 	var hold:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(Rules.HOLD))
 	for edit in [{"version":2},{"map_revision":2},{"objectives":[]},{"script":"run"},{"waves":hold.waves},{"deadline":0}]:
 		var bad:=ford.duplicate(true)

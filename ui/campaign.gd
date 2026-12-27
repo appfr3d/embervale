@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Only this local controller can grant progress. Scenarios never receive the profile.
+const Mission=preload("res://ui/mission.gd")
 const Store=preload("res://sim/storage.gd")
 const Sim=Store.Sim
 const MANIFEST="res://scenarios/fall.json"
@@ -141,9 +142,7 @@ func mark_read()->void:
 	seen_completed=active.scenario.done.size()
 
 func mission_badge()->String:
-	var unread:int=active.scenario.done.size()-maxi(0,seen_completed)
-	if unread>0: return str(unread)
-	return "!" if seen_completed<0 else ""
+	return Mission.badge(active.scenario.done.size(),seen_completed)
 
 func raid_notice()->String:
 	var state:=active.scenario
@@ -185,24 +184,4 @@ func bonus_status()->String:
 # The simulation latches headcount milestones even if the army later takes losses.
 func checklist()->Array[Dictionary]:
 	var m:Dictionary=book.missions[selected]
-	var state:=active.scenario
-	var rows:Array[Dictionary]=[]
-	for rule in state.definition.objectives:
-		var done:bool=state.done.has(rule.id)
-		var row:={"title":m.get("tasks",{}).get(rule.id,m.goals.get(rule.id,rule.id)),
-			"optional":rule.get("optional",false),"done":done,"failed":false,
-			"status":"Complete" if done else "Pending","region":""}
-		if not done:
-			match rule.when:
-				"population": row.status="%d / %d"%[active.units.size(),rule.amount]
-				"army": row.status="%d / %d"%[Sim.Scenario.soldiers(active),rule.amount]
-				"deliver": row.status="%d / %d"%[state.delivered.get(state.cells[rule.region],0),rule.amount]
-				"raze":
-					row.region=rule.region
-					row.status="Locate"
-				"preserve":
-					row.failed=not Sim.Scenario.preserved(active,rule)
-					row.status="Lost" if row.failed else "Alive"
-				"tick": row.status="%ds left"%ceili((rule.tick-active.ticks)/20.)
-		rows.append(row)
-	return rows
+	return Mission.checklist(active,m.get("tasks",{}),m.goals)

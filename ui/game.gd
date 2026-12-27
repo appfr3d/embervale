@@ -359,6 +359,9 @@ func _process(delta:float)->void:
 	if not hud.menu and not hud.mission_open and not hud.setup and not hud.palette:
 		if not drill: camera+=Input.get_vector("ui_left","ui_right","ui_up","ui_down")*delta*550/zoom
 		if not online and not hud.paused and sim.result=="":
+			var lesson_active:=sim.guided and sim.river.is_empty() and not sim.scenario.is_empty()
+			var previous_count:int=sim.scenario.done.size() if lesson_active else 0
+			var previous_tick:=sim.ticks
 			elapsed+=minf(delta,.25)*(Drill.SPEED if drill else 12 if demo else hud.speed)
 			while elapsed+1e-9>=.05:
 				var previously_won:=sim.won
@@ -368,9 +371,8 @@ func _process(delta:float)->void:
 				else:
 					var before:=Time.get_ticks_usec() if profiler else 0
 					sim.step()
-					if sim.guided: check_chapter()
 					if profiler and profiler.sample(sim,before): profiler=null
-				if sim.won and not previously_won and not hud.in_campaign(): print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
+				if sim.won and not previously_won and not has_mission(): print("Victory by Crown" if sim.crown and sim.crown.winner>=0 else "Victory by conquest" if sim.conquest else "Valley settled!")
 				if sim.result!="":
 					record_result()
 					refresh_hud=true
@@ -382,6 +384,15 @@ func _process(delta:float)->void:
 				elapsed=maxf(0.,elapsed-.05)
 				if not drill and not testing and not demo and sim.ticks%(TOUCH_AUTOSAVE if touch_screen else DESKTOP_AUTOSAVE)==0:
 					if not autosave(): hud.say(SAVE_FAILED)
+			if lesson_active and sim.scenario.done.size()>previous_count:
+				if sim.won:
+					hud.goal_open=true
+					if not autosave(): sim.event=SAVE_FAILED
+				else:
+					for rule in sim.scenario.definition.objectives:
+						if sim.scenario.done.get(rule.id,-1)>previous_tick:
+							sim.event="Complete • "+Hud.Lesson.task(rule)
+							break
 			if demo and demo.launched and sim.result=="":
 				var army:=sim.troops(false)
 				if army.size():
@@ -529,28 +540,15 @@ func use_group(n:int,mode:String)->void:
 				for id in selected: centre+=project(sim.units[id].pos)
 				camera=centre/selected.size()
 
-func chapter()->int:
-	return settings.get_value("campaign","chapter",1)
-
-func check_chapter()->void:
-	var next:=Sim.Chronicles.unlocked(sim)
-	if next>chapter():
-		settings.set_value("campaign","chapter",next)
-		settings.save("user://preferences.cfg")
-		hud.goal_open=true
-		hud.say("Beyond the River unlocked • Learn to Play" if next==2 else "The Long Night unlocked • coming soon")
-
-func start_lesson(river:=false)->void:
+func start_lesson()->void:
 	var home:=Sim.new(73)
-	home.guided=true
-	if river: Sim.Chronicles.prepare(home)
-	home.faction=hud.faction
-	home.side_color=Color(home.realm().color)
-	home.health[home.home]=home.hall_hp()
-	home.refresh()
+	var error:=Sim.Chronicles.begin(home,hud.faction)
+	if error:
+		hud.say(error)
+		return
 	reset(home)
 	hud.speed=1
-	hud.say("Tap the goal for help • Menu to skip or restart")
+	hud.say("Tap Mission for objectives • Menu to skip or restart")
 
 # Fit both ends of an order above the controls, including on portrait phones.
 func frame_drill(delta:float)->void:
@@ -600,6 +598,9 @@ func show_report()->void:
 	}))
 
 
+func has_mission()->bool:
+	return sim.guided or hud.in_campaign()
+
 func campaign_command(key:String)->bool:
 	if hud.setup and key=="campaigns":
 		hud.campaign=Hud.Campaign.new()
@@ -607,6 +608,28 @@ func campaign_command(key:String)->bool:
 		hud.timeout=0.
 		hud.queue_redraw()
 		return true
+	if not hud.setup and has_mission():
+		if hud.mission_open:
+			if key.begins_with("locate:"):
+				var region:=key.get_slice(":",1)
+				var rows:=Hud.Lesson.checklist(sim) if sim.guided else hud.campaign.checklist()
+				if not region or not rows.any(func(row:Dictionary)->bool: return row.region==region): return true
+				camera=project(sim.scenario.cells[region])
+			elif key not in ["mission_close","mission"]: return true
+			hud.mission_open=false
+			redraw_needed=true
+			hud.queue_redraw()
+			return true
+		if key=="raid_notice": return true
+		if key in ["mission","goods"] and not sim.result:
+			hud.read_mission()
+			hud.mission_open=true
+			hud.queue_redraw()
+			return true
+		if sim.guided and key=="detail":
+			hud.goal_open=false
+			hud.queue_redraw()
+			return true
 	if not hud.campaign: return false
 	var c:=hud.campaign
 	var state:Sim
@@ -618,20 +641,6 @@ func campaign_command(key:String)->bool:
 			"mission_begin","mission_continue": state=c.launch(key=="mission_continue")
 			_: return false
 	elif hud.in_campaign():
-		if hud.mission_open:
-			if key.begins_with("locate:"):
-				camera=project(sim.scenario.cells[key.get_slice(":",1)])
-			elif key not in ["mission_close","mission"]: return true
-			hud.mission_open=false
-			redraw_needed=true
-			hud.queue_redraw()
-			return true
-		if key=="raid_notice": return true
-		if key in ["mission","goods"] and not sim.result:
-			c.mark_read()
-			hud.mission_open=true
-			hud.queue_redraw()
-			return true
 		match key:
 			"mission_retry": state=c.retry()
 			"mission_exit","mission_next":
@@ -689,15 +698,17 @@ func command(key:String)->void:
 		return
 	if sim.guided and key=="skip_lesson":
 		sim.scenario={}
+		sim.river={}
 		sim.guided=false
+		sim.won=false
 		hud.goal_open=false
 		hud.menu=false
 		restart_lesson=false
 		new_pending=false
-		hud.say("Free Settlement • keep building")
+		hud.say("Free play • keep building")
 		return
 	if sim.guided and key=="restart_lesson":
-		if restart_lesson: start_lesson(not sim.river.is_empty())
+		if restart_lesson: start_lesson()
 		else: restart_lesson=true
 		return
 	restart_lesson=false
@@ -796,10 +807,6 @@ func command(key:String)->void:
 		hud.queue_redraw()
 		return
 	chime(493)
-	if hud.setup and key=="river":
-		if chapter()>=2: start_lesson(true)
-		else: hud.say("Complete A New Home to unlock")
-		return
 	if hud.setup and hud.career_command(key): return
 	if hud.setup and key in ["learn","settings","home_page","skirmish","practice"]:
 		hud.timeout=0.
@@ -1580,7 +1587,7 @@ func _input(e:InputEvent)->void:
 		elif not hud.menu and not hud.mission_open and not hud.setup and not hud.palette:
 			match e.keycode:
 				KEY_M:
-					if hud.in_campaign(): command("mission")
+					if has_mission(): command("mission")
 				KEY_SPACE: command("pause")
 				KEY_H: command("hall")
 				KEY_I: command("idle")
