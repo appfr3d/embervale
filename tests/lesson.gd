@@ -43,6 +43,7 @@ func _init()->void:
 	assert(Lesson.lesson(s)[3]=="Free play")
 	assert(Sim.Chronicles.unlocked(s)==2)
 	river_test()
+	crossing_test()
 	var g:=Game.new()
 	g.hud.game=g
 	g.sim=s
@@ -54,7 +55,7 @@ func _init()->void:
 	g.hud.free()
 	g.mixer.free()
 	g.free()
-	print("A New Home ALL PASSED")
+	print("Reclaim the Ford and legacy lessons ALL PASSED")
 	quit()
 
 func river_test()->void:
@@ -88,3 +89,65 @@ func river_test()->void:
 	assert(s.ticks==0 and not s.river.scouted and s.earned[2]==0)
 	for i in rules.limit: s.step()
 	assert(s.river.outcome=="failed" and Sim.Chronicles.unlocked(s)==1)
+
+func fixture(s:Sim,name:String)->void:
+	assert(Save.save(s,"lesson_fixture"))
+	var file:=FileAccess.open("res://build/"+name+".save",FileAccess.WRITE)
+	file.store_buffer(FileAccess.get_file_as_bytes("user://lesson_fixture"))
+	file.close()
+
+func crossing_test()->void:
+	var s:=Sim.new(73)
+	var error:=Sim.Chronicles.begin(s)
+	assert(error=="",error)
+	var rows:=Lesson.checklist(s)
+	assert(rows.size()==9 and rows[0].status=="0 / 20" and rows[1].status=="0 / 10")
+	for i in range(2,9): assert(rows[i].title=="????" and rows[i].region=="")
+	assert(s.bank[3]==0 and s.train()!="Steward queued")
+	assert(s.order([2],"Gather",Sim.Valley.START[0]))
+	assert(s.build([4],FARM,"Farm")=="Foundation placed")
+	while not s.levels.has(FARM) and s.ticks<500:
+		assert(s.bank[3]==0 and s.train()!="Steward queued")
+		s.step()
+	for i in 500: s.step()
+	assert(s.scenario.done.has_all(["timber","food"]))
+	assert(s.build([1],BEDS)=="Foundation placed")
+	for i in 1000: s.step()
+	assert(Lesson.checklist(s)[3].status=="4 / 6")
+	s.lesson_seen=Lesson.completed(s)
+	assert(s.lesson_seen==3 and Save.save(s,"crossing_test"))
+	s=Save.load_slot("crossing_test")
+	assert(s.guided and s.lesson_seen==3)
+	assert(s.train()=="Steward queued" and s.train()=="Steward queued")
+	for i in 140: s.step()
+	assert(Lesson.checklist(s)[3].status=="5 / 6")
+	for i in 140: s.step()
+	assert(Lesson.Mission.badge(Lesson.completed(s),s.lesson_seen)=="1")
+	rows=Lesson.checklist(s)
+	assert(rows[4].region=="ford" and rows[5].title=="????")
+	assert(s.order([1],"Move",s.scenario.cells.ford))
+	for i in 350: s.step()
+	assert(Lesson.checklist(s)[5].region=="mine" and Lesson.checklist(s)[5].status=="0 / 30" and "3 trips" in Lesson.lesson(s)[2])
+	fixture(s,"ford")
+	assert(s.order([1],"Gather",s.scenario.cells.mine))
+	for count in [10,20,30]:
+		for i in 1000:
+			s.step()
+			if s.earned[2]>=count: break
+		assert(s.earned[2]==count)
+		if count<30: assert(Lesson.checklist(s)[5].status=="%d / 30"%count)
+	var at:=Vector2i(22,17)
+	assert(s.build([3],at,"Barracks")=="Foundation placed")
+	for i in 500: s.step()
+	assert(s.train("Guard",at)=="Guard queued" and s.train("Guard",at)=="Guard queued")
+	for i in 500: s.step()
+	assert(Lesson.checklist(s)[8].region=="camp")
+	fixture(s,"escort")
+	var camp:Vector2i=s.scenario.cells.camp
+	s.order(s.troops(false),"Move",camp+Vector2i(1,1))
+	for i in 500: s.step()
+	assert(s.map.visible.has(camp))
+	Sim.War.attack(s,s.rival,s.troops(false),camp)
+	for i in 500: s.step()
+	assert(s.won and s.scenario.outcome=="complete" and Lesson.completed(s)==9)
+	assert(Lesson.lesson(s)[3]=="Free play" and not s.result)

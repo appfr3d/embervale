@@ -1,5 +1,4 @@
 """Check guided restart, skip and free play."""
-from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sys
 
@@ -25,11 +24,12 @@ with sync_playwright() as pw:
         page.wait_for_timeout(550)
     start()
     tap(590,140)
-    capture("chapters")
-    tap(590,145)
-    capture("locked")
+    capture("intro")
     tap(660,300)
     capture("start")
+    tap(75,84)
+    capture("objectives")
+    tap(610,49)
     tap(30,30)
     capture("pause")
     tap(520,230)
@@ -40,8 +40,10 @@ with sync_playwright() as pw:
     tap(520,275)
     capture("free")
     start()
-    tap(590,140)
-    tap(590,245)
+    tap(670,195)
+    tap(422,330)
+    capture("crown")
+    tap(422,330)
     # Let the camera settle. Tapping the destination first or empty ground
     # after selection must leave the intended order available.
     for phase, delay, unit, target in [

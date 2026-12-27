@@ -33,7 +33,8 @@ static func validate(d:Variant)->String:
 	if not number(d.revision,1,1000000): return "revision expected positive integer"
 	if d.map not in ["river-73","valley-73"]: return "map unknown"
 	if not number(d.map_revision,1,1): return "map_revision must be 1"
-	if not number(d.deadline,1,144000): return "deadline expected 1..144000 ticks"
+	if d.deadline!=null and not number(d.deadline,1,144000): return "deadline expected 1..144000 ticks or null"
+	var horizon:int=144000 if d.deadline==null else int(d.deadline)
 	if not d.seats is Array or d.seats.size() not in [1,2]: return "seats expected 1 or 2"
 	if not d.regions is Dictionary or d.regions.size()>64: return "regions expected up to 64 cells"
 	for key in d.regions:
@@ -76,7 +77,7 @@ static func validate(d:Variant)->String:
 	for i in d.objectives.size():
 		var path:="objectives[%d]"%i
 		var rule:Variant=d.objectives[i]
-		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver","population","army","raze","preserve"]: return path+".when unknown"
+		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver","population","army","raze","preserve","earn","build"]: return path+".when unknown"
 		var keys:=["id","when","after"]
 		match rule.when:
 			"tick": keys.append("tick")
@@ -85,6 +86,8 @@ static func validate(d:Variant)->String:
 			"raze": keys.append_array(["seat","region"])
 			"deliver": keys.append_array(["region","amount"])
 			"enter": keys.append("region")
+			"earn": keys.append_array(["resource","amount"])
+			"build": keys.append("building")
 		error=shape(rule,keys,path,["optional"])
 		if error: return error
 		if not identifier(rule.id) or ids.has(rule.id): return path+".id invalid or repeated"
@@ -100,8 +103,13 @@ static func validate(d:Variant)->String:
 				if not number(id,1,d.seats[0].units.size()): return path+".units unknown starting unit"
 		elif rule.when in ["population","army"]:
 			if not number(rule.amount,1,100): return path+".amount expected 1..100"
+		elif rule.when=="earn":
+			if not number(rule.resource,0,3): return path+".resource unknown"
+			if not number(rule.amount,1,10000): return path+".amount expected 1..10000"
+		elif rule.when=="build":
+			if not rule.building is String or not Roster.BUILDINGS.has(rule.building): return path+".building unknown"
 		elif rule.when=="tick":
-			if not number(rule.tick,1,d.deadline): return path+".tick outside deadline"
+			if not number(rule.tick,1,horizon): return path+".tick outside deadline"
 		elif not rule.region is String or not d.regions.has(rule.region): return path+".region unknown"
 		if rule.when=="deliver" and not number(rule.amount,1,10000): return path+".amount expected 1..10000"
 		if rule.when=="raze":
@@ -116,7 +124,7 @@ static func validate(d:Variant)->String:
 		if not identifier(wave.id) or ids.has(wave.id): return path+".id invalid or repeated"
 		ids[wave.id]=true
 		if not number(wave.seat,1,d.seats.size()-1): return path+".seat unknown rival"
-		if not number(wave.tick,1,d.deadline): return path+".tick outside deadline"
+		if not number(wave.tick,1,horizon): return path+".tick outside deadline"
 		if wave.has("party"):
 			if wave.has("role") or not party(wave.party): return path+".party expected 1..12 roster roles instead of role"
 		elif not wave.get("role") is String or not Roster.ROLES.has(wave.role): return path+".role unknown"
@@ -208,6 +216,9 @@ static func entered(s:RefCounted,p:Vector2i)->bool:
 		if s.cell(u).distance_to(p)<=1.5: return true
 	return false
 
+static func locked(done:Dictionary,rule:Dictionary)->bool:
+	return rule.after!="" and not done.has(rule.after)
+
 static func advance(s:RefCounted)->void:
 	var state:Dictionary=s.scenario
 	if state.outcome!="": return
@@ -234,8 +245,12 @@ static func advance(s:RefCounted)->void:
 	for rule in d.objectives:
 		if rule.when=="preserve": continue
 		if not rule.get("optional",false) and not state.done.has(rule.id): remaining+=1
-		if state.done.has(rule.id) or (rule.after!="" and not state.done.has(rule.after)): continue
+		if state.done.has(rule.id) or locked(state.done,rule): continue
 		match rule.when:
+			"earn":
+				if s.earned[int(rule.resource)]<rule.amount: continue
+			"build":
+				if not s.levels.keys().any(func(p:Vector2i)->bool: return s.kind_at(p)==rule.building): continue
 			"population":
 				if s.units.size()<rule.amount: continue
 			"army":
@@ -255,7 +270,7 @@ static func advance(s:RefCounted)->void:
 		for rule in d.objectives:
 			if rule.when=="preserve" and preserved(s,rule): state.done[rule.id]=s.ticks
 		state.outcome="complete"
-	elif s.ticks>=d.deadline: state.outcome="failed"
+	elif d.deadline!=null and s.ticks>=d.deadline: state.outcome="failed"
 
 static func supplied(state:Dictionary,side:RefCounted,wave:Dictionary)->bool:
 	return not wave.has("source") or side.structures.has(state.cells[wave.source])

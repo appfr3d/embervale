@@ -5,6 +5,7 @@ const MAP_FIELDS=["sites","farms","explored"]
 
 static func pack(s:RefCounted)->Dictionary:
 	var data:={"bridges":s.bridges,"hall_warning_until":s.hall_warning_until,"eliminated":s.eliminated,"owners":s.memory_owner,"restoring":s.restoring,"gate_motion":s.gate_motion,"scenario":s.scenario,"river":s.river,"guided":s.guided,"stone_walls":true,"studies":s.studies,"next_ticket":s.next_ticket,"queues":s.queues,"rallies":s.rallies}
+	if s.guided: data.lesson_seen=s.lesson_seen
 	for key in FIELDS: data[key]=s.get(key)
 	for key in MAP_FIELDS: data[key]=s.map.get(key)
 	return data
@@ -125,6 +126,7 @@ static func restore(s:RefCounted,data:Dictionary)->void:
 		if s.fell[p] is int: s.fell[p]={"kind":"Rubble","tick":s.fell[p],"flip":false,"level":1}
 	s.river=data.get("river",{})
 	s.guided=data.get("guided",false)
+	s.lesson_seen=data.get("lesson_seen",-1)
 	s.scenario=data.get("scenario",{})
 	if s.guided and s.river and not s.scenario: Sim.Chronicles.migrate(s)
 	s.studies=data.get("studies",{"active":-1,"ticks":0,"done":[]})

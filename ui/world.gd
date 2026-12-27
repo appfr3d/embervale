@@ -628,9 +628,9 @@ func _draw()->void:
 			var known:int=22 if sim.memory[p]=="Hall" else Sim.BUILDINGS[sim.memory[p]].sprite
 			sprite(frame_id(known,owner.faction),project(p)+Vector2(0,12),WIDTHS[known],height(known,owner.faction),Color(.42,.34,.32,.65))
 	if sim.crown: crown_marker(time)
-	if sim.scenario and not sim.guided and sim.result=="":
+	if sim.scenario and not sim.river and sim.result=="":
 		for rule in sim.scenario.definition.objectives:
-			if sim.scenario.done.has(rule.id): continue
+			if sim.scenario.done.has(rule.id) or Sim.Scenario.locked(sim.scenario.done,rule): continue
 			if rule.when=="raze":
 				var target:Vector2i=sim.scenario.cells[rule.region]
 				ellipse(project(target),34,INK,6)

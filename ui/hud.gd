@@ -1,4 +1,5 @@
 extends Control
+const Mission=preload("res://ui/mission.gd")
 const Lesson=preload("res://ui/lesson.gd")
 const Mixer=preload("res://ui/mixer.gd")
 const World=preload("res://ui/world.gd")
@@ -17,6 +18,10 @@ var campaign:Campaign
 
 func in_campaign()->bool:
 	return campaign!=null and campaign.active!=null and campaign.active==game.sim
+
+func read_mission()->void:
+	if game.sim.guided: game.sim.lesson_seen=Lesson.completed(game.sim)
+	else: campaign.mark_read()
 
 var zones:Dictionary={}
 var choices:Array=[]
@@ -334,20 +339,20 @@ func title_screen()->void:
 	elif home_page=="career":
 		history_panel(left,y,cell)
 	elif home_page=="learn":
-		var chapter:int=game.call("chapter")
-		label("The Embervale Chronicles",x,y+35,w,22,GOLD)
-		label("Carry the embers of the lost capital.",x+14,y+72,w-28,16)
-		button("river",Rect2(left,y+86,w-36,50),"Beyond the River","Scout the ford" if chapter>=2 else "Finish A New Home first",chapter==2)
-		label("The Long Night • "+("Unlocked, coming soon" if chapter>=3 else "Locked"),x,y+158,w,15)
-		button("siege_lesson",Rect2(left,y+183,w-36,50),"First Siege","Crown practice")
+		label("Learn to Play",x,y+35,w,24,GOLD)
+		label("Reclaim the Ford",x+14,y+85,w-28,20,GOLD)
+		label("Our caravan needs a safe road home.",x+14,y+118,w-28,16)
+		label("Settle the valley and clear the crossing.",x+14,y+141,w-28,16)
+		label("Tap Mission to pause and check your goals.",x+14,y+189,w-28,15)
+		label("Complete objectives to reveal the next steps.",x+14,y+211,w-28,15,MUTED)
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
-		button("practice",Rect2(right,y+243,cell,50),"Begin","A New Home",true)
+		button("practice",Rect2(right,y+243,cell,50),"Begin lesson","",true)
 	else:
 		icon(79,left,y+18,42,faction)
 		label("EMBERVALE",left+44,y+39,w-206,21,GOLD)
 		button("campaigns",Rect2(x+w-142,y+16,124,48),"Campaigns","The Exiles")
 		var saved:=can_continue
-		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Lessons & siege",true)
+		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Reclaim the Ford",true)
 		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
@@ -444,11 +449,11 @@ func _draw()->void:
 		if home_page: title_screen()
 		else: dialog(game.sim)
 		return
-	if game.get("drill"):
-		draw_drill(game.get("drill"))
-		return
 	if mission_open:
 		mission_sheet()
+		return
+	if game.get("drill"):
+		draw_drill(game.get("drill"))
 		return
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))
@@ -562,10 +567,9 @@ func _draw()->void:
 		if s.result!="": goal=s.result+"  •  Results"
 	var lesson:Array=Lesson.lesson(s) if s.guided else []
 
-	if lesson: goal=lesson[0]
 	var gr:=Rect2(gx,y,gw,top if portrait else 39)
-	if in_campaign():
-		mission_button(gr,portrait)
+	if in_campaign() or lesson:
+		mission_button(gr,portrait,lesson)
 	elif s.hall_warning:
 		frame(gr,Color("80271e"),GOLD)
 		label("!  Hall under attack",gx+5,gr.get_center().y,gw-10,16,TEXT)
@@ -590,14 +594,14 @@ func _draw()->void:
 			draw_rect(Rect2(pos+Vector2(36,34),Vector2((tile.size.x-45)*Sim.Crown.seconds(s.crown)/60.,2)),GOLD)
 		zones["beacon"]=tile
 	if goal_open and lesson and not game.placing:
-		if portrait: gr.position.y+=46
-		var help_width:=minf(w-pad*2,362.)
+		gr.position.y+=52 if portrait else 13
+		var help_x:=pad+101 if s.conquest and not portrait and h<390 else pad
+		var help_width:=minf(w-help_x-pad-(103 if portrait and s.conquest else 0),362.)
 		var help_y:=gr.end.y+4
-		zones["detail"]=Rect2(pad,help_y,help_width,70)
+		zones["detail"]=Rect2(help_x,help_y,help_width,50)
 		frame(zones["detail"])
-		label(lesson[1],pad+6,help_y+15,help_width-12,14)
-		label(lesson[2],pad+6,help_y+35,help_width-12,14)
-		label("Tap goal to hide • Menu to restart or skip",pad+6,help_y+55,help_width-12,13,GOLD)
+		label(lesson[1],help_x+6,help_y+15,help_width-12,14)
+		label(lesson[2],help_x+6,help_y+35,help_width-12,14)
 	elif goal_open and not s.hall_warning and not lesson and not in_campaign():
 		if portrait: gr.position.y+=46
 		zones["detail"]=Rect2(pad,gr.end.y+4,minf(w-pad*2,355),83)
@@ -644,9 +648,9 @@ func _draw()->void:
 			Marks.disc(self,mark,10.,bearer.side_color)
 		Marks.disc(self,mark,8,Color("39163a"))
 		draw_texture_rect(World.CROWN,Rect2(mark-Vector2(8,6),Vector2(17,13)),false)
-	if in_campaign():
+	if in_campaign() or (s.guided and s.scenario):
 		for rule in s.scenario.definition.objectives:
-			if rule.when!="raze" or s.scenario.done.has(rule.id): continue
+			if rule.when!="raze" or s.scenario.done.has(rule.id) or Sim.Scenario.locked(s.scenario.done,rule): continue
 			var cell:Vector2i=s.scenario.cells[rule.region]
 			var pin:=origin+Vector2(cell)*f
 			Marks.disc(self,pin,5,Color("ffdb85"))
@@ -655,7 +659,7 @@ func _draw()->void:
 				var center:=to_panel(game.screen*.5+(game.project(cell)-game.camera)*game.zoom)
 				if center.y>165 and center.y<h-bar-18 and center.x>145 and center.x<w-100:
 					frame(Rect2(center.x-78,center.y-74,156,48),Color("45281d"))
-					label(campaign.book.missions[campaign.selected].goals[rule.id],center.x-74,center.y-60,148,16,GOLD)
+					label("Enemy camp" if s.guided else campaign.book.missions[campaign.selected].goals[rule.id],center.x-74,center.y-60,148,16,GOLD)
 					label("Unscouted",center.x-74,center.y-39,148,14)
 					draw_line(center-Vector2(0,26),center-Vector2(0,6),GOLD,2.0)
 	if s.hall_warning: warning_ring(origin+Vector2(s.home)*f)
@@ -1103,8 +1107,10 @@ func dialog(s:Sim)->void:
 		label("Escort the bearer home. Everyone can track it.",x+12,y+230*unit,w-24,16)
 		label("Hold for 5 minutes or destroy all rival Halls.",x+12,y+257*unit,w-24,16,GOLD)
 		label("Leave the Hall unguarded and raiders can steal it in 8s.",x+12,y+280*unit,w-24,13,MUTED)
-		button("back_crown",Rect2(x+20,y+297*unit,w*.31,54*unit),"Back")
-		button("royal",Rect2(x+28+w*.31,y+297*unit,w*.69-48,54*unit),"Start Crown","%d rival%s"%[foes,"s" if foes>1 else ""],true)
+		var cell:=(w-56)/3.
+		button("back_crown",Rect2(x+20,y+297*unit,cell,54*unit),"Back")
+		button("siege_lesson",Rect2(x+28+cell,y+297*unit,cell,54*unit),"Practice","First Siege")
+		button("royal",Rect2(x+36+2*cell,y+297*unit,cell,54*unit),"Start Crown","%d rival%s"%[foes,"s" if foes>1 else ""],true)
 	elif setup and atlas_open:
 		map_dialog(x,y,w,unit)
 	elif setup:
@@ -1357,16 +1363,13 @@ func campaign_result(s:Sim)->void:
 	elif not s.won or c.replay:
 		button("mission_retry",Rect2(x+25+cell,y+202,cell,52),"Retry" if not s.won else "Replay","",true)
 
-func mission_button(slot:Rect2,portrait:bool)->void:
-	var alert:=game.sim.hall_warning
-	var r:=Rect2(slot.position,Vector2(slot.size.x if portrait else 136.,48))
+func mission_icon(r:Rect2,badge:String)->void:
 	zones["mission"]=r
 	frame(r,Color("336884") if hover=="mission" else Color("204e6a"),GOLD)
 	var x:=r.get_center().x
 	var y:=r.get_center().y
 	draw_texture_rect(Marks.scroll(),Rect2(x-60,y-19,38,38),false)
 	label("Mission",x-20,y,78,18,TEXT)
-	var badge:=campaign.mission_badge()
 	if badge:
 		zones["mission"]=r.grow_individual(0,6,5,0)
 		var center:=Vector2(r.end.x-8,r.position.y+7)
@@ -1374,6 +1377,20 @@ func mission_button(slot:Rect2,portrait:bool)->void:
 		Marks.disc(self,center,11.5,GOLD)
 		Marks.disc(self,center,10,Color("b52b26"))
 		label(badge,center.x-9,center.y,18,16,TEXT)
+
+func mission_button(slot:Rect2,portrait:bool,lesson:Array)->void:
+	var s:=game.sim
+	var alert:=s.hall_warning
+	var r:=Rect2(slot.position,Vector2(slot.size.x if portrait else 136.,48))
+	if lesson:
+		mission_icon(r,Mission.badge(Lesson.completed(s),s.lesson_seen))
+		var hint:=Rect2(r.end.x+8,r.position.y,264,48)
+		if portrait: hint=Rect2(r.position.x+36,r.end.y+6,size.x-r.position.x-(146 if s.conquest else 46),40)
+		frame(hint,Color("162834e9"))
+		label(lesson[0],hint.position.x+6,hint.get_center().y,hint.size.x-12,16,GOLD)
+		zones["goal"]=hint
+		return
+	mission_icon(r,campaign.mission_badge())
 	var warning:="Hall under attack" if alert else campaign.raid_notice()
 	if not warning: return
 	var notice:=Rect2(r.end.x+8,r.position.y,264,48)
@@ -1384,8 +1401,14 @@ func mission_button(slot:Rect2,portrait:bool)->void:
 
 func mission_sheet()->void:
 	var s:=game.sim
-	var mission:Dictionary=campaign.book.missions[campaign.selected]
-	var rows:=campaign.checklist()
+	var title:String=Lesson.title(s) if s.guided else campaign.book.missions[campaign.selected].title
+	var rows:=Lesson.checklist(s) if s.guided else campaign.checklist()
+	var subtitle:="Paused"
+	if s.scenario:
+		if s.scenario.outcome=="failed": subtitle+="  •  Time expired"
+		elif s.scenario.outcome=="complete": subtitle+="  •  Complete"
+		elif s.scenario.definition.deadline!=null: subtitle+="  •  %s left"%stamp(maxi(0,s.scenario.definition.deadline-s.ticks))
+		else: subtitle+="  •  No time limit"
 	var total:=0
 	var complete:=0
 	for row in rows:
@@ -1400,23 +1423,24 @@ func mission_sheet()->void:
 	var links:=0
 	for row in rows:
 		if row.region: links+=1
-	var height:=floorf((h-124)/rows.size())
+	var available:=h-(100 if s.guided else 124)
+	var height:=floorf(available/rows.size())
 	var link_height:=maxf(48.,height)
 	if links>0 and links<rows.size():
-		height=floorf((h-124-links*link_height)/(rows.size()-links))
+		height=floorf((available-links*link_height)/(rows.size()-links))
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.015,.035,.07,.72))
 	var panel:=Rect2(x,y,w,h)
 	frame(panel,Color("211d1d"))
 	draw_rect(Rect2(x+6,y+7,w-12,55),Color("193446"))
 	draw_texture_rect(Marks.scroll(),Rect2(x+13,y+11,46,46),false)
-	label(mission.title,x+65,y+24,w-163,21,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
-	label("Paused  •  %s left"%stamp(s.scenario.definition.deadline-s.ticks),x+65,y+47,w-163,14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+	label(title,x+65,y+24,w-163,21,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
+	label(subtitle,x+65,y+47,w-163,14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
 	button("mission_close",Rect2(x+w-89,y+11,76,46),"Close")
 	var top:=y+62
-	for optional in [false,true]:
+	for optional in ([false,true] if in_campaign() else [false]):
 		var heading:="Optional" if optional else "Objectives  •  %d / %d"%[complete,total]
 		label(heading,x+18,top+14,w-36,16,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
-		if not optional: label("Protect your Hall",x+w-164,top+14,146,14,MUTED,HORIZONTAL_ALIGNMENT_RIGHT)
+		if in_campaign() and not optional: label("Protect your Hall",x+w-164,top+14,146,14,MUTED,HORIZONTAL_ALIGNMENT_RIGHT)
 		top+=27
 		for row in rows:
 			if row.optional!=optional: continue
@@ -1437,13 +1461,15 @@ func mission_row(row:Dictionary,r:Rect2)->void:
 		draw_line(mark+Vector2(-1,4),mark+Vector2(6,-5),ink,2.5)
 	elif row.failed:
 		for dx in [-4,4]: draw_line(mark+Vector2(dx,-4),mark+Vector2(-dx,4),ink,2.)
-	label(row.title,at.x+33,y,r.size.x-120,16 if r.size.x>375 else 14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+	var progress:bool=row.region!="" and row.status!="Locate"
+	label(row.title,at.x+33,y-9 if progress else y,r.size.x-120,16 if r.size.x>375 else 14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
+	if progress: label(row.status+" delivered",at.x+33,y+10,r.size.x-120,14,MUTED,HORIZONTAL_ALIGNMENT_LEFT)
 	if row.region:
 		var key:String="locate:"+row.region
 		zones[key]=r
 		var chip:=Rect2(r.end.x-79,y-14,72,28)
 		draw_rect(chip,Color("396b83") if hover==key else Color("234c61"))
 		draw_rect(chip,EDGE,false,1)
-		label(row.status,chip.position.x,y,chip.size.x,15,GOLD)
+		label("Locate",chip.position.x,y,chip.size.x,15,GOLD)
 	else:
 		label(row.status,r.end.x-85,y,75,14,ink,HORIZONTAL_ALIGNMENT_RIGHT)
