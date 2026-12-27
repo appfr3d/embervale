@@ -339,7 +339,21 @@ func inspect_fog()->void:
 		else: vision_nodes.erase(p)
 
 const HARVEST_TICKS:=100
-const YIELD_FOOD:=10
+func harvest_ticks()->int:
+	return HARVEST_TICKS*(2 if conquest else 1)
+
+func harvest_amount(kind:String,level:int)->int:
+	var def:Dictionary=BUILDINGS[kind]
+	var amount:int=def.base+def.gain*(level-1)
+	match kind:
+		"Farm":
+			if Research.CROPS in studies.done: amount+=3
+		"Gold Mine":
+			if Research.SHAFTS in studies.done: amount+=2
+		"Sawmill":
+			if Research.SAWS in studies.done: amount+=4
+	return amount*3/2 if Research.GUILD in studies.done else amount
+
 const TRAIN_COST:=30
 const BUILD_TIME:=160.0
 const TRAIN_TIME:=140
@@ -424,6 +438,9 @@ func refresh()->void:
 	for u in units.values():
 		var radius:int=ROLES[u.role].sight
 		var night:=ceili(radius*.5)+int(u.role=="Explorer")
+		if u.role=="Steward" and Research.PATHFINDERS in studies.done:
+			radius+=2
+			night+=2
 		sources.append([cell(u),Night.sight(radius,night,shade)+realm().sight])
 	for p in map.sites:
 		if map.sites[p]>=BUILD_TIME:
@@ -494,7 +511,9 @@ func train_ticks(at:Vector2i=NONE)->int:
 	return role_ticks(at,role)
 
 func role_ticks(at:Vector2i,role:String)->int:
-	if role=="Steward": return TRAIN_TIME-(levels[home]-1)*20
+	if role=="Steward":
+		var ticks_needed:int=TRAIN_TIME-(levels[home]-1)*20
+		return ticks_needed*3/4 if Research.APPRENTICES in studies.done else ticks_needed
 	var duration:int=ROLES[role].time*(2 if conquest else 1)-8*(levels[at]-1)
 	if role=="Windrider" and Research.REMOUNTS in studies.done: return duration*3/4
 	return duration
@@ -640,7 +659,7 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false,append_or
 	var price:int=cost[0]
 	if ids.any(func(id:int)->bool:return not units.has(id) or units[id].role!="Steward"): return "Select stewards"
 	if append_order and ids.any(func(id:int)->bool:return units[id].get("pending",[]).size()>=ORDER_LIMIT): return "Order queue full"
-	if not unlocked(kind): return "Upgrade the hall to level 2"
+	if not unlocked(kind): return "Upgrade the hall to level %d"%BUILDINGS[kind].hall
 	if not valid(p,kind) or ids.is_empty(): return "Choose open, visible ground"
 	if bank[0]<price: return "Need %d timber"%price
 	var stone:int=cost[1]
@@ -664,7 +683,7 @@ func build(ids:Array,p:Vector2i,kind:String="Cottage",repairing:=false,append_or
 	structures[p]=kind
 	health[p]=capacity(p)
 	bank[0]-=price
-	if kind=="Farm": map.farms[p]=0
+	if BUILDINGS[kind].has("output"): map.farms[p]=0
 	map.sites[p]=0.0
 	for u in units.values():
 		if p in u.route:
@@ -853,6 +872,7 @@ func gather(u:Dictionary)->void:
 	u.clock+=1
 	var interval:int=9 if conquest else 6
 	if u.kind==0: interval=roundi(interval*realm().timber/9.)
+	if u.kind in [1,2] and Research.PICKS in studies.done: interval-=2
 	if u.clock<interval: return
 	u.clock=0
 	var node:Dictionary=map.nodes[u.goal]
@@ -958,12 +978,14 @@ func economy()->void:
 	for p in map.farms:
 		if map.sites[p]<BUILD_TIME: continue
 		map.farms[p]+=1
-		if map.farms[p]>=(200 if conquest else HARVEST_TICKS):
+		if map.farms[p]>=harvest_ticks():
 			map.farms[p]=0
-			var amount:int=YIELD_FOOD+5*(levels[p]-1)
-			bank[3]+=amount
-			earned[3]+=amount
-			event="+%d food from farm"%amount
+			var kind:=kind_at(p)
+			var resource:int=BUILDINGS[kind].output
+			var amount:=harvest_amount(kind,levels[p])
+			bank[resource]+=amount
+			earned[resource]+=amount
+			event="+%d %s from %s"%[amount,Valley.NAMES[resource].to_lower(),kind.to_lower()]
 	var dirty:=produce() or darkness!=shade
 	var crews:={}
 	var traffic:={}

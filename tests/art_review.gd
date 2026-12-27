@@ -14,7 +14,7 @@ func run()->void:
 	g.selected=[]
 	s.units[4].pos=Vector2(21,15)
 	s.units[4].prev=s.units[4].pos
-	for type in ["StoneWall","StoneGate","StoneOpenGate","RowanWall","SaffronWall","Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall","Gate","QuarterGate","HalfGate","OpenGate","LeftGate","LeftOpenGate","GateSite","WallSite","LeftWallSite","EarlyWallSite","LateWallSite","CottageSite","FarmSite","RangeSite","BarracksSite","StableSite","WatchtowerSite","ForgeSite"]:
+	for type in ["Stone Quarry","Stone QuarrySite","Sawmill","Gold Mine","SawmillSite","Gold MineSite","StoneWall","StoneGate","StoneOpenGate","RowanWall","SaffronWall","Barracks","Range","Stable","Forge","Watchtower","Occupied","Wall","Gate","QuarterGate","HalfGate","OpenGate","LeftGate","LeftOpenGate","GateSite","WallSite","LeftWallSite","EarlyWallSite","LateWallSite","CottageSite","FarmSite","RangeSite","BarracksSite","StableSite","WatchtowerSite","ForgeSite"]:
 		s.faction=1 if type=="RowanWall" else (2 if type=="SaffronWall" else 0)
 		s.units[3].pos=Vector2(20,18)
 		s.units[3].prev=s.units[3].pos
@@ -44,7 +44,7 @@ func run()->void:
 			if type.ends_with("Wall"): s.structures[p]="Wall"
 			if "Gate" in type or type.ends_with("WallSite"):
 				s.structures[p]="Gate" if "Gate" in type and p==ps[0] else "Wall"
-			if type=="FarmSite": s.map.farms[p]=0
+			if s.BUILDINGS[s.structures[p]].has("output"): s.map.farms[p]=0
 			if type=="Occupied": s.garrison[p]=5
 			s.health[p]=s.capacity(p)
 			if type.ends_with("Site") and (p==ps[0] or type.ends_with("WallSite")):
@@ -54,7 +54,7 @@ func run()->void:
 				s.health[p]=s.capacity(p)
 				s.map.sites[p]=s.BUILD_TIME
 		g.camera=g.project(Vector2(19,18))
-		g.zoom=2
+		g.zoom=1.25 if s.structures[ps[0]] in ["Gold Mine","Sawmill","Stone Quarry"] else 2.
 		g.update_view(0)
 		await process_frame
 		await RenderingServer.frame_post_draw

@@ -109,6 +109,11 @@ Tap the hall and choose Upgrade. The resource icons show the price. Level two co
 | Watchtower | 50 | 25 |
 | Stable | 80 | 10 |
 | Forge | 90 | 25 |
+| Sawmill (Hall 3) | 75 | 25 |
+| Stone Quarry (Hall 3) | 85 | 0 |
+| Gold Mine (Hall 3) | 90 | 35 |
+
+In free Settlement, **Build → Settlement** replaces the Farm and Cottage shortcuts at Hall 2. At Hall 3, place Sawmills, Stone Quarries and Gold Mines on clear ground. Finished buildings work automatically every five game seconds in Settlement or ten in Conquest and Crown. Sawmills produce 8 timber plus 4 per upgrade. Stone Quarries produce 6 stone plus 3 per upgrade. Gold Mines produce 4 gold plus 2 per upgrade. Each building can reach the current Hall level, up to four.
 
 ## Capture promotional footage
 See [the shot-list guide](docs/CINEMA.md) for JSON camera keyframes, scripted real orders, preflight, Movie Maker and an original audio score. The settlement sample uses additional starting materials. The siege sample uses the starting bank of a normal conquest.
@@ -122,7 +127,14 @@ Select a damaged, finished building and tap **Repair** to send an idle steward o
 
 Select a busy Hall or military building and open **Queue**. The panel shows how long that building needs to finish its orders, the beds reserved there and the refund for each recruit. **Cancel** immediately returns the full listed cost and frees one bed. Canceling an active recruit loses its training progress. Waiting cancellations leave the active recruit alone.
 
-Open **Research** at the Hall. The Hall level unlocks each independent study. You can study one at a time while training and upgrading continue. Goods are paid upfront. Pack frames let stewards carry 12, Iron hinges reduce gate damage by 2 per hit (minimum 1), Honed blades add 2 to Guard hits against units, and Siege heads add 20 to Ram strikes against buildings. Effects apply once across your realm to existing and future units and buildings.
+Open **Research** at the Hall. Tap any level to preview the choices. **Starting a study permanently rules out its two alternatives for that match.** You can return to an earlier level if you skipped it. Pay up front and study one at a time while training and upgrades continue.
+
+| Hall | Choice 1 | Choice 2 | Choice 3 |
+| --- | --- | --- | --- |
+| 1 | Pack frames • carry 12 | Crop rotation • +3 food per harvest | Pathfinders • +2 steward sight |
+| 2 | Iron hinges • gates take 2 less damage per hit | Steel picks • 0.1s faster per stone or gold | Apprentices • 25% shorter steward training, or Remounts for Saffron |
+| 3 | Honed blades • Guards deal +2 to troops | Deep shafts • +2 gold per Mine | Twin saws • +4 timber per Sawmill |
+| 4 | Siege heads • Rams deal +20 to buildings | Guild charter • +50% to all building yields, rounded down | Fletching • bows deal +3 to troops |
 
 **Slate Concord** can train an Iron Warden at the Barracks after **Iron hinges**. Move beside a finished friendly palisade and choose **Hold**. A gold clasp marks the wall taking 30% less damage. Each Warden braces one neighboring segment, checking north, east, south then west. Extra Wardens cannot stack protection on that segment. Move, stop or defeat the Warden to end Keystone.
 

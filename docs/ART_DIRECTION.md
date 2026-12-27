@@ -40,3 +40,7 @@ Six arrangements share 16 bars at 90 BPM so the mixer can start the new arrangem
 The map and Construction menu share the bridge renderer in ui/world.gd. It reuses the project's art/ramparts.png palisade atlas for grain, rails, masonry, iron bands and heraldic posts. Slate uses iron fittings and blue shields, Rowan has vine-covered rails and green shields, and Saffron uses rope lashings, lantern posts and red shields. The flags carry the builder's seat colour. No new external assets or licences.
 
 Keep bridge joint heights in logical screen pixels. The bank joint sits 3 pixels above the water and the interior rises to 11. A single water tile has a level 5-pixel deck. Keep the transverse axis horizontal in map space and carry piers down to the waterline. Actor positions interpolate between tile centres independently of camera zoom.
+
+## Hall 3 industry
+
+art/industry_source.png and art/quarry_source.png are original OpenAI image generations for Embervale. No external art or third-party license applies. The magenta masters stay out of Web exports. scripts/atlas.gd packs the Gold Mine, Sawmill and Stone Quarry in cells 89, 90 and 91. scripts/realms.gd recolors the pennant and roof for Rowan and Saffron. Rebuild livery after both atlases. These buildings reuse the existing forge, cottage and barracks scaffolds, matching forge, stable and barracks debris, and harvest sparkles. Each keeps its silhouette across all four levels.

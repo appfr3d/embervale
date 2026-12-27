@@ -361,6 +361,7 @@ static func advance(s:RefCounted,primary:RefCounted)->void:
 			elif u.role in ["Archer","Thornbow"]:
 				if role=="Guard": damage*=1.5
 				if u.pos.distance_to(pos)<2.: damage*=.75
+				if s.Research.FLETCHING in s.studies.done: damage+=3.
 			if u.role=="Guard" and s.Research.BLADES in s.studies.done: damage+=2.
 		u.cool=stats.delay
 		hit(s,e,u.pos,target,roundi(damage),u.role)

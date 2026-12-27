@@ -20,7 +20,7 @@ func place(s:Sim,p:Vector2i,kind:String,level:int=1)->void:
 	s.map.grid.set_point_solid(p)
 	if kind=="Cottage": s.cap+=4+(level-1)*2
 	if kind=="Gate": s.map.gates[p]=true
-	if kind=="Farm": s.map.farms[p]=0
+	if Sim.BUILDINGS[kind].has("output"): s.map.farms[p]=0
 
 func wreck(s:Sim,p:Vector2i)->void:
 	War.hit(s.rival,s,Vector2(p),p,s.capacity(p))
@@ -63,7 +63,7 @@ func rebuild()->void:
 		if kind=="Bridge": continue # Permanent terrain. Construction and demolition are covered in bridges.gd.
 		var t:=Sim.new()
 		t.start_war(0,2)
-		t.levels[t.home]=2
+		t.levels[t.home]=3
 		t.bank=[500,500,500,0]
 		place(t,SITE,kind,2)
 		wreck(t,SITE)
@@ -172,7 +172,7 @@ func casualties()->void:
 
 func _init()->void:
 	for realm in [1,2]:
-		for i in [0,1,6,8,22,23,24,25,26,27,28,29,30,87,88]+range(48,80)+range(80,87)+range(92,108):
+		for i in [0,1,6,8,22,23,24,25,26,27,28,29,30,87,88,89,90,91]+range(48,80)+range(80,87)+range(92,108):
 			if i==78: continue
 			var frame:=Game.frame_id(i,realm)
 			var box:=Game.region(frame)

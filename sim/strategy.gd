@@ -141,6 +141,9 @@ static func economy(s:RefCounted,difficulty:int)->void:
 	elif s.faction==2 and s.levels[s.home]>1 and not count.has("Stable") and s.bank[1]>=10: needed="Stable"
 	elif count.Farm<3 and s.ticks>3450: needed="Farm"
 	elif count.get("Watchtower",0)<2 and s.bank[1]>=25 and s.levels[s.home]>1 and count.get("Wall",0)>=8: needed="Watchtower"
+	elif s.unlocked("Stone Quarry") and not count.has("Stone Quarry"): needed="Stone Quarry"
+	elif s.unlocked("Gold Mine") and not count.has("Gold Mine") and s.bank[1]>=R.BUILDINGS["Gold Mine"].stone: needed="Gold Mine"
+	elif s.unlocked("Sawmill") and not count.has("Sawmill") and s.bank[1]>=R.BUILDINGS.Sawmill.stone: needed="Sawmill"
 	var hand:=builder(s,workers)
 	if hand>=0 and s.bank[0]>=5 and not workers.any(func(id:int)->bool: return s.units[id].job=="Mend"):
 		for site in s.levels:
@@ -163,13 +166,18 @@ static func economy(s:RefCounted,difficulty:int)->void:
 			if s.valid(p,needed) and s.build([hand],p,needed)=="Foundation placed": break
 	elif needed=="" and assigned.is_empty() and s.ticks%100==0:
 		fortify(s,workers)
+	# Save for later Halls once the opening army is established.
+	var expand:bool=s.ticks>7200 and s.levels[s.home] in [2,3]
+	var price:Array=s.price(s.home)
+	var stone_target:int=price[1]+25 if expand else 75
+	var gold_target:int=price[2]+40 if expand else 60
 	for index in workers.size():
 		var id:int=workers[index]
 		var u:Dictionary=s.units[id]
 		if u.job!="Idle": continue
 		var want:=0
-		if index==1 and s.bank[1]<75: want=1
-		if index==2 and s.bank[2]<60: want=2
+		if index==1 and s.bank[1]<stone_target: want=1
+		if index==2 and s.bank[2]<gold_target: want=2
 		var best:=INF
 		var source:=NONE
 		for p in s.map.visible:
@@ -180,6 +188,8 @@ static func economy(s:RefCounted,difficulty:int)->void:
 				source=p
 		if source!=NONE: s.order([id],"Gather",source)
 	if s.ticks>2400 and s.levels[s.home]<2: s.upgrade(s.home)
+	elif expand and needed=="" and s.bank[0]>=price[0]+60 and s.bank[1]>=stone_target and s.bank[2]>=gold_target:
+		s.upgrade(s.home)
 	var delay:int=[460,320,210,150,100][difficulty]
 	var rams:=0
 	var archers:=0

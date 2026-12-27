@@ -587,7 +587,7 @@ func frame_drill(delta:float)->void:
 func show_report()->void:
 	var farms:=0
 	for tile:Vector2i in sim.map.farms:
-		if sim.map.sites.get(tile,0)>=Sim.BUILD_TIME: farms+=1
+		if sim.kind_at(tile)=="Farm" and sim.map.sites.get(tile,0)>=Sim.BUILD_TIME: farms+=1
 	var mode:="Crown" if sim.crown else "Conquest" if sim.conquest else "Settlement"
 	if sim.guided: mode="Lesson / "+mode
 	if online: mode="Online / "+mode
@@ -702,11 +702,14 @@ func command(key:String)->void:
 		return
 	restart_lesson=false
 	if key=="research":
+		hud.study_tier=Sim.Research.level(sim.studies.active) if sim.studies.active>=0 else sim.levels[sim.home]
 		hud.group_mode="Research"
 		hud.queue_redraw()
 		return
 	if hud.group_mode=="Research":
-		if key.begins_with("study:"):
+		if key.begins_with("tier:"):
+			hud.study_tier=int(key.get_slice(":",1))
+		elif key.begins_with("study:"):
 			var i:=int(key.get_slice(":",1))
 			if online: submit("study",sim.home,"",i)
 			else: hud.say(Sim.Research.start(sim,i))
@@ -1584,7 +1587,7 @@ func _input(e:InputEvent)->void:
 				KEY_F:
 					if selected.size(): command("farm")
 				KEY_B:
-					if selected.size(): command("build" if sim.conquest else "house")
+					if selected.size(): command("build" if sim.conquest or (sim.levels[sim.home]>=2 and not sim.guided) else "house")
 				KEY_F3: command("debug")
 				KEY_D: command("deliver")
 				KEY_L: command("auto")
