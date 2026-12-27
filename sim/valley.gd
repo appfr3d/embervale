@@ -32,7 +32,7 @@ var grid := AStarGrid2D.new()
 var visible := {}
 var explored := {}
 var sites := {}
-var farms := {} # Site cell to ticks since last harvest
+var farms := {} # Legacy save key for all producing sites, in ticks since harvest
 var flowers := {}
 
 func river(x: float) -> float:

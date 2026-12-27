@@ -28,6 +28,10 @@ Only completed farms provide food. This supersedes wild gathering, hunting and f
 ## Building progression
 The initially humble timber hall progresses through a belfry hall and stone keep to a realm-specific high hall. Each eight-second upgrade is paid in advance and lets the building function throughout. Multiply the current level by 60 timber, 40 stone and 25 gold for the Hall, 15 timber, 10 stone and 5 gold for a wall segment, or 25 timber, 15 stone and 10 gold for other buildings. A building can never exceed the level of the hall. Each hall level gives one tile of sight and shortens training by one second. A farm adds five food per harvest per additional level. A cottage adds two beds per additional level.
 
+Hall 3 opens automatic material production in Build → Settlement. Each Sawmill produces 8 timber, each Stone Quarry 6 stone and each Gold Mine 4 gold per Farm interval after construction. Each upgrade adds half the original yield. A Quarry costs only timber so players who spent their stone on the Hall can recover.
+
+The Hall offers three studies per level. Paying for one excludes its two peers for the rest of the match. Higher levels never require a previous study. The [choice table](../README.md#progress-the-settlement) lists all four tiers and the Saffron substitution.
+
 ## Recruitment
 Each producer trains one recruit at a time and has a personal rally point. The Hall handles both stewards and explorers. Additional military buildings trade a larger investment for simultaneous training. Pay each cost and reserve one bed on order. Destroying the building releases its reservations and loses its paid orders. A destroyed cottage blocks new orders above capacity while existing recruits finish. The active producer shows a gold progress bar. Upgrades keep their own timer.
 

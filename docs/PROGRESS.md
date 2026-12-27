@@ -33,7 +33,7 @@ Idle shows free/total stewards. Gather assigns the nearest visible reachable tim
 | 3 | Playable subset | Four seeded layouts, three sizes, generated thumbnails, random choice, protected crossings, independent returning fog, resource snapshots and last-seen structures. Home regions are fixed per size and opponent count. |
 | 4 | Playable subset | Explorers, guards, archers, riders, rams, counters, group advance and hold, drag palisades, towers staffed by archers, destruction. Animated friendly gates and steward defense are playable. Stone walls unlock at Hall 3. Projectile travel damage remains open. |
 | 5 | Playable | One to four NPCs. Seeded scouting, escorted siege waves, reserves, perimeter gates and staffed towers. Conquest requires the last standing Hall. Scouts score unexplored approaches around public starting regions. Square defenses remain predictable. |
-| 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Four independent studies unlock with Hall levels. Multiplayer remains free-for-all, including duplicate realms. |
+| 6 | Partial | Three factions and five recruitment and attack timings. Four hall levels gate building upgrades. Free-for-all shares one difficulty setting. Each Hall level offers a permanent choice of one of three studies. Multiplayer remains free-for-all, including duplicate realms. |
 | 7 | Partial | Realm, map, size and opponent setup, persistent preferences, three saves and autosave, results, a fully revealed post-match map and a replay. Persistent four-channel mixer with master mute. Extra settings and score history pending. |
 | 8 | Early | Automated seed, defense, conquest, replay, mobile pacing and browser checks. Replaced per-frame WebGL mesh churn in a 36-unit archer raid. No physical iPad sign-off. |
 | 9 | Pending | Web is the only configured export. |
@@ -124,9 +124,13 @@ A damaged structure shows remaining HP, the current cost in timber and crew coun
 
 The Queue panel lists three recruits per page with progress, total remaining game time at current levels and full refunds. Stable order IDs survive saves. Legacy queues receive IDs on load. A stale or duplicate cancellation cannot affect a replacement. Tests cover parallel barracks, cottage loss, zero opening food, active and waiting cancellations and two-client agreement. Run scripts/recruits_web.py for a paused Hall with four orders.
 
-## Hall research
+## Hall research and production
 
-One study per Hall level, no prior study required. Each uses the same stock as building upgrades. The AI studies when it has spare materials at its current level, retaining a reserve for buildings and troops. Its usual build order only targets Hall level two. Tests cover four level gates, payment, duplicates, the farm-only opening, mid-study saves, old saves, two clients, carrying and actual combat. Run scripts/research_web.py to inspect the Hall in Chromium. Costs and times are prototype values pending balance playtests.
+All four Hall levels have three choices each. Starting a study commits that level. Earlier levels can be chosen later. Original study IDs and paid bonuses survive loading, including old Saffron games with both Iron hinges and Remounts. New Saffron games offer Remounts in place of Apprentices. Pack frames and Iron hinges still gate the Rowan and Slate specialists.
+
+Hall 3 unlocks Sawmills, Stone Quarries and Gold Mines in Build → Settlement. They share the Farm timer and increase output through four building levels. Only finished Farms produce food. Rival planners can spend surplus resources on later Halls, industry and studies. Costs, yields and study times need human balance playtests.
+
+All 45 headless suites, both cinema preflights and the web export passed. Chromium showed the Hall requirement, payment and excluded choices at 844×390 and all five cards at 390×844. The three independent building reviews passed after raising construction progress bars above scenery. See [testing](TESTING.md#hall-choices-and-passive-production) and [asset reviews](ASSET_REVIEWS.md#hall-3-production). Physical phones, Safari and cross-network play remain unverified.
 
 ## Slate Concord playtest
 
@@ -138,7 +142,7 @@ Thornbows reuse the Archer poses with a procedurally drawn longbow and seat-colo
 
 ## Saffron Host playtest
 
-Windriders reuse Rider poses with an original streaming seat-colored pennant drawn in ui/world.gd. No external assets. Remounts is an optional Saffron study alongside the four shared studies. Run scripts/wind_web.py after tests for opposing pennants and the Stable and Hall prices. The [reinforcement comparison](TESTING.md#windrider-reinforcement) covers timing and defensive counterplay.
+Windriders reuse Rider poses with an original streaming seat-colored pennant drawn in ui/world.gd. No external assets. Remounts is a Saffron choice at Hall 2. Run scripts/wind_web.py after tests for opposing pennants and the Stable and Hall prices. The [reinforcement comparison](TESTING.md#windrider-reinforcement) covers timing and defensive counterplay.
 
 ## Rival plans
 

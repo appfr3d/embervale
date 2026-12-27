@@ -2,6 +2,10 @@
 
 For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. The Exiles is playable. Next build M2, Beyond the River. Keep [engine fixtures](SCENARIOS.md) in tests and preserve M1 progress.
 
+## Hall progression
+
+Hall 3 unlocks Sawmills, Stone Quarries and Gold Mines. Each Hall level offers one permanent pick from three studies. See README for yields and choices. Run scripts/verify.py focus industry research realms demolition and scripts/verify.py release menu research industry opening wind realms. Check pacing and the permanent choice warning with players on physical phones.
+
 ## Sequential orders
 
 Use Queue above the selection panel for movement, Advance, attacks, construction, walls and harvesting. Test with scripts/verify.py focus orders idle online and scripts/verify.py release idle opening. Check the control on physical phones too.

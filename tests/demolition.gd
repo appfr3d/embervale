@@ -15,7 +15,7 @@ func town()->Sim:
 	var s:=Sim.new()
 	s.start_war(0,1)
 	s.bank=[600,600,600,600]
-	s.levels[s.home]=2
+	s.levels[s.home]=3
 	return s
 
 func build(s:Sim,kind:String)->void:

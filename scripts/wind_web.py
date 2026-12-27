@@ -44,6 +44,6 @@ with sync_playwright() as pw:
     page.wait_for_timeout(700)
     tap(776,286)
     capture("research")
-    tap(615,315)
+    tap(615,305)
     capture("paid")
     browser.close()

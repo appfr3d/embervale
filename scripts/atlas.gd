@@ -9,6 +9,7 @@ func _init()->void:
 	var tiers:=Image.load_from_file("res://art/tiers.png")
 	var sites:=Image.load_from_file("res://art/sites.png")
 	var strikes:=Image.load_from_file("res://art/strikes.png")
+	var industry:=Image.load_from_file("res://art/industry_source.png")
 	var regions:Array=[]
 	var sheet:=Image.create(1280,2240,false,Image.FORMAT_RGBA8)
 	for i in 108:
@@ -24,9 +25,11 @@ func _init()->void:
 			lo=Vector2i(cols[n%4],rows[n/4])
 			hi=Vector2i(cols[n%4+1],rows[n/4+1])
 			tile=strikes.get_region(Rect2i(lo,hi-lo))
-		elif i>=89:
-			regions.append(Rect2i())
-			continue
+		elif i in [89,90]:
+			var half:=industry.get_width()/2
+			tile=industry.get_region(Rect2i((i-89)*half,0,half,industry.get_height()))
+		elif i==91:
+			tile=Image.load_from_file("res://art/quarry_source.png")
 		elif i>=80:
 			tile=sites.get_region(Rect2i((i-80)%3*418,(i-80)/3*418,418,418))
 		elif i>=32:

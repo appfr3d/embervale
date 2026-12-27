@@ -6,7 +6,7 @@ const REALMS=preload("res://art/realms.png")
 const CLOTH=preload("res://art/livery.png")
 const Dye=preload("res://art/livery.gd")
 const FRAMES=preload("res://art/realm_cells.gd").CELLS
-const RUINS={"Hall":0,"Cottage":1,"Farm":2,"Barracks":3,"Range":4,"Stable":5,"Forge":6,"Watchtower":7,"Wall":8,"Gate":9,"Rubble":13}
+const RUINS={"Hall":0,"Cottage":1,"Farm":2,"Barracks":3,"Range":4,"Stable":5,"Forge":6,"Watchtower":7,"Wall":8,"Gate":9,"Stone Quarry":3,"Gold Mine":6,"Sawmill":5,"Rubble":13}
 const SPANS=[135.,86.,92.,105.,98.,103.,95.,66.,41.,59.,135.,135.,70.,60.]
 const WOOD=[Color("a55e2a"),Color("826329"),Color("bf5221")]
 const BARK=[Color("e19948"),Color("d6b767"),Color("f3ae58")]
@@ -31,7 +31,7 @@ const CELLS=preload("res://art/regions.gd").CELLS
 # One logical width per sprite. Preserve the source aspect ratio at every zoom.
 const WIDTHS=[188,101,87,68,66,68,112,16,20,28,26,94,18,18,18,18,
 	64,83,93,67,78,75,157,165,175,93,107,114,106,116,123,0,
-	87,78,94,79,90,72,84,76,60,63,74,58,73,52,62,77]+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]+[124,115,90,116,24,30,27,51,25,35,34,54,57,105,145,40,94,106,124,115,84,116,105,65,65,0,0,0]
+	87,78,94,79,90,72,84,76,60,63,74,58,73,52,62,77]+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]+[124,115,90,116,24,30,27,51,25,35,34,54,57,105,145,40,94,106,124,115,84,116,105,65,65,100,100,96]
 
 func height(i:int,realm:int=0)->float:
 	var size:=region(frame_id(i,realm)).size
@@ -328,6 +328,7 @@ func _draw()->void:
 			selected_positions.append(actor_position(sim.units[id].pos))
 			if sim.units[id].job=="Build": work_sites.append(project(sim.units[id].goal))
 	var meters:Array=[]
+	var construction_bars:Array=[]
 	for u in sim.units.values():
 		if u.route.is_empty() and u.job in ["Gather","Build"]: active[u.goal]=u.id
 	# Allow tall sprites to extend up from below the window, without
@@ -563,7 +564,7 @@ func _draw()->void:
 				Motion.chips(self,base-Vector2(0,10),phase,debris)
 			if not simple_effects and i==5: Motion.sparkle(self,base-Vector2(9,20),maxf(0.,sin(time*.08+p.x)*8.-7.))
 			if not simple_effects and i in [1,26,27]: Motion.smoke(self,base-Vector2(w*.29,h-20),time)
-			if i in [6,28,29,30]: Motion.harvest(self,base-Vector2(0,12),side.map.farms[p])
+			if item.size()>6 and not site and side.map.farms.has(p): Motion.harvest(self,base-Vector2(0,12),side.map.farms[p])
 			if p==sim.home:
 				var glow:=.25+sin(time*.37)*.08
 				Marks.disc(self,base-Vector2(5,10),10,Color(1.,.56,.14,glow))
@@ -594,8 +595,7 @@ func _draw()->void:
 		if site:
 			var half:=14 if wall else 29
 			var track:=base-Vector2(half,50 if wall else 1)
-			draw_rect(Rect2(track,Vector2(2*half,6)),INK)
-			draw_rect(Rect2(track+Vector2.ONE,Vector2((2*half-2)*side.map.sites[p]/Sim.BUILD_TIME,4)),GOLD)
+			construction_bars.append([track,2*half,side.map.sites[p]/Sim.BUILD_TIME])
 		if sim.conquest and item.size()>6:
 			var life:float=actor.hp if id else side.health[p]
 			var maximum:float=actor.max_hp if id else side.capacity(p)
@@ -604,6 +604,9 @@ func _draw()->void:
 			if side.heraldry or hostile or life<maximum or (id and actor.role!="Steward") or p==side.home:
 				meters.append([start,length,life/maximum,side.side_color,side.seat if side.heraldry else -1])
 	# Keep the atlas bound through a group of units. Draw their bars together.
+	for bar in construction_bars:
+		draw_rect(Rect2(bar[0],Vector2(bar[1],6)),INK)
+		draw_rect(Rect2(bar[0]+Vector2.ONE,Vector2((bar[1]-2)*bar[2],4)),GOLD)
 	for bar in meters:
 		if bar[4]>=0: Marks.badge(self,bar[0]+Vector2(-6.,1.5),bar[4],4.,bar[3])
 		draw_rect(Rect2(bar[0]-Vector2.ONE,Vector2(bar[1]+2,5)),INK)

@@ -244,3 +244,11 @@ See [the scenario matrix and replay instructions](BALANCE.md). The long comparis
 ## Shipped notices and release footage
 
 Run `scripts/verify.py release credits menu opening`. Export fails on an unreviewed import, changed browser dependency, incomplete notice or missing link. The credits check follows the four links from Settings and checks Host and Join before connection. Verify readability in build/credits.png and both build/privacy-*.png. Check the private captures and terminal checksum against [the Crown shot list](CINEMA.md#crown-match-for-review-48). Keep all renders outside build/web.
+
+## Hall choices and passive production
+
+Run `scripts/verify.py focus industry research realms demolition`. The industry test raises a Hall from level 2, builds each producer in peaceful play and Conquest, saves one tick before payout, checks all four levels and demolishes each site. Two clients place a Mine, study Deep shafts and compare earnings and checksums. The research suite covers mutually exclusive choices across all realms, out-of-order studies, specialist requirements, mid-study persistence, faster gathering and training, increased vision, harvest bonuses and combat damage. Existing realms and demolition cases cover restoration and cleanup.
+
+Use `scripts/verify.py release industry research menu` to export and inspect the new cards and Hall panel in Chromium. Check build/industry-quarry-landscape.png and build/industry-clear-portrait.png for five Settlement cards. The research check uses the idle fixture, inspects the Hall requirement, previews a future level, pays for a study and verifies that trying another choice leaves the stock unchanged.
+
+After adding the three producers, `tests/rivals.gd` completed Expert duels on seeds 73, 42 and 109 in 439, 680 and 463 game seconds. Both sides earned all four resources. Wildwood 117 ended at 917 seconds with 7, 7 and 6 waves. These four results check for stalls. Human balance and physical-device readability still need playtesting.

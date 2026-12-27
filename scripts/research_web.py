@@ -32,16 +32,25 @@ with sync_playwright() as pw:
         with Image.open(path) as img:
             return img.crop((180,8,234,48)).tobytes()
 
+    page.keyboard.press("b")
+    page.wait_for_timeout(800)
+    tap(420,305)
+    capture("hall-required")
+    tap(643,43)
     page.keyboard.press("h")
     page.wait_for_timeout(800)
     tap(774,283)
     initial=capture("panel")
-    tap(615,184)
+    tap(360,120)
+    tap(615,181)
     assert capture("locked")==initial
-    page.mouse.click(615,126)
+    tap(235,120)
+    page.mouse.click(615,181)
     page.wait_for_timeout(900)
     paid=capture("started")
     assert paid!=initial
-    tap(615,126)
+    tap(615,240)
+    assert capture("excluded")==paid
+    tap(615,181)
     assert capture("duplicate")==paid
     browser.close()

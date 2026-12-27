@@ -165,7 +165,7 @@ static func prepare(s:RefCounted,input:Variant)->String:
 				side.levels[point]=1
 				side.map.sites[point]=side.BUILD_TIME
 				side.map.block(point)
-				if kind=="Farm": side.map.farms[point]=0
+				if side.BUILDINGS[kind].has("output"): side.map.farms[point]=0
 				side.cap+=Roster.BUILDINGS[kind].beds
 	for wave in d.waves:
 		if s.map.blocked(cells[wave.region]): return "regions."+wave.region+" blocked spawn"

@@ -35,7 +35,7 @@ var setup:=false:
 		if value: can_continue=career.Store.resumable("auto",career.data.matches)
 var home_page:=""
 const CATEGORIES={
-	"Settlement":["Cottage","Farm"],
+	"Settlement":["Cottage","Farm","Sawmill","Stone Quarry","Gold Mine"],
 	"Military":["Barracks","Range","Stable","Forge"],
 	"Structures":["Wall","Gate","Bridge","Watchtower"]
 }
@@ -151,25 +151,38 @@ func warning_ring(at:Vector2)->void:
 	Marks.disc(self,at,10,Color("ff4839"),1.,3.)
 	Marks.disc(self,at,12,GOLD,1.,1.)
 
+var study_tier:=1
+
 func study_panel(s:Sim)->void:
 	zones.clear()
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.55))
-	var w:=minf(500.,size.x-16.)
-	var at:=((size-Vector2(w,302.))*.5).round()
-	frame(Rect2(at,Vector2(w,302.)))
+	var w:=minf(510.,size.x-16.)
+	var at:=((size-Vector2(w,306.))*.5).round()
+	frame(Rect2(at,Vector2(w,306.)))
 	label("Hall %d • Research"%s.levels[s.home],at.x+8,at.y+20,w-104,18,GOLD)
-	label("Realm-wide • current and future",at.x+8,at.y+40,w-104,14)
+	label("Choose one per level • Permanent",at.x+8,at.y+41,w-104,14)
 	button("close_groups",Rect2(at.x+w-88,8+at.y,80,44),"Close")
-	var special:=s.faction==2
-	for i in (Sim.Research.OPTIONS.size() if special else Sim.Research.REMOUNTS):
+	var span:=(w-16)/4.
+	for tier in range(1,5):
+		var state:="Locked" if tier>s.levels[s.home] else "Open"
+		for option in Sim.Research.choices(tier,s.faction):
+			if option in s.studies.done: state="Learned"
+			if option==s.studies.active: state="Studying"
+		button("tier:%d"%tier,Rect2(at.x+10+(tier-1)*span,at.y+57,span-4,47),"Hall %d"%tier,state,tier==study_tier)
+	var y:=at.y+113
+	for i in Sim.Research.choices(study_tier,s.faction):
 		var row:Dictionary=Sim.Research.OPTIONS[i]
-		var y:=at.y+57+i*(48 if special else 60)
 		var why:=Sim.Research.reason(s,i)
-		label("Hall %d • %s • %ds"%[Sim.Research.level(i),row.name,row.seconds],at.x+8,y+13,w-108,16,GOLD)
-		label(row.effect,at.x+8,y+36,w-108,14)
-		var r:=Rect2(at.x+w-100,y-2,92,45 if special else 52)
-		button("study:"+str(i),r,why if why else "Study"," ",why=="")
+		var effect:String=row.effect
+		if i==Sim.Research.PACKS and s.faction==1: effect="Carry 12 • Thornbows at Hall 2"
+		if i==Sim.Research.HINGES and s.faction==0: effect="Gates take −2 • Unlock Wardens"
+		var ink:=MUTED if why=="Excluded" else GOLD
+		label("%s • %ds"%[row.name,row.seconds],at.x+8,y+13,w-112,16,ink)
+		label(effect,at.x+8,y+37,w-112,14,MUTED if why=="Excluded" else TEXT)
+		var r:=Rect2(at.x+w-104,y,94,52)
+		button("study:"+str(i),r,why if why else "Study"," ",why=="" or why=="Learned")
 		costs(row.cost,r.get_center()+Vector2(0,11),86.,16.)
+		y+=62
 
 func recruit_panel(s:Sim,p:Vector2i)->void:
 	zones.clear()
@@ -546,13 +559,14 @@ func _draw()->void:
 		label(Sim.Night.stage(s.ticks)+" %d:%02d"%[s.ticks/1200,s.ticks/20%60],pad+4,small.get_center().y,77,13,GOLD)
 		zones["time"]=small
 	var goal:="%d/6 stewards    •    %d/20 each"%[mini(s.units.size(),6),mini(s.earned.min(),20)]
-	if s.map.farms.is_empty(): goal="Tap Farm, then choose open ground"
+	var has_farm:=s.structures.values().has("Farm")
+	if not has_farm: goal="Build a farm for food"
 	elif s.cap==4: goal="Build a cottage for four more beds"
 	elif s.units.size()+s.queued<6 and s.bank[3]>=30: goal="Train at the hall   •   30 food"
 	if s.won: goal="Valley settled!   •   Continue freely"
 	if s.conquest:
 		goal="Scout for rival halls" if s.opponents.size()>=2 else "Find the rival Hall"
-		if s.map.farms.is_empty(): goal="Build a farm for food"
+		if not has_farm: goal="Build a farm for food"
 		elif s.cap==5: goal="Build a cottage for beds" if s.bank[0]>=Sim.BUILDINGS.Cottage.timber else "Cut timber for a cottage"
 		elif not s.structures.values().has("Barracks"): goal="Build your barracks"
 		elif s.levels[s.home]==1: goal="Upgrade your hall to unlock rams"
@@ -753,7 +767,7 @@ func _draw()->void:
 		if u.role=="Steward":
 			var resource: String=V.NAMES[u.auto_kind] if u.job=="Gather" and u.has("auto_kind") else ""
 			var gather:=["gather_menu","Gather",resource if resource!="" else "Auto"]
-			if s.conquest:
+			if s.conquest or (s.levels[s.home]>=2 and not s.guided):
 				cmds=[["build","Build","Structures"],gather,["all","Workers","Select all"]]
 			else:
 				cmds=[["farm","Farm",building_price("Farm")],["house","Cottage",building_price("Cottage")]]
@@ -780,10 +794,8 @@ func _draw()->void:
 			if s.restoring.has(point):
 				title+=" Lv %d"%s.restoring[point]
 				status="Rebuilding %d%%"%int(100*s.map.sites[point]/Sim.BUILD_TIME)
-			if title=="Farm" and s.map.sites[point]>=Sim.BUILD_TIME:
-				status="+10 food in %ds"%ceili((Sim.HARVEST_TICKS-s.map.farms[point])/20.)
 		elif point==s.home:
-			status="Tap land to set rally" if s.bank[3]>=30 else ("Farms give 10 food every 10s" if s.conquest else "Farms give 10 food every 5s")
+			status="Tap land to set rally" if s.bank[3]>=30 else "Farm • "+yield_text(s,"Farm",1)
 		cmds=[["train","Train",Sim.ROLES.Steward.cost],["idle","Idle",str(idle)+" free"],["all","All","Stewards"]]
 		if s.levels.has(point):
 			var level:int=s.levels[point]
@@ -803,7 +815,8 @@ func _draw()->void:
 				title=("Hall" if point==s.home else title)+" Lv %d"%level
 			else: title+="  •  Lv %d"%level
 			face=s.art_at(point)
-			if s.kind_at(point)=="Farm": status="+%d food every %ds"%[10+(level-1)*5,10 if s.conquest else 5]
+			if s.map.farms.has(point): status=yield_text(s,s.kind_at(point),level)
+			if point==s.home and level==2: status="Hall 3 unlocks timber, stone and gold production"
 			if s.kind_at(point)=="Gate": status="Friendly passage only"
 			if s.kind_at(point)=="Cottage": status="+%d beds"%(4+(level-1)*2)
 			if s.upgrades.has(point): status="Upgrading %d%%"%int(100*(1.-float(s.upgrades[point])/Sim.UPGRADE_TIME))
@@ -1011,7 +1024,7 @@ func demolition_dialog(s:Sim,point:Vector2i)->void:
 		detail="Lose %d training order%s."%[count,"s" if count!=1 else ""]
 	elif s.garrison.has(point): detail="The archer will leave the tower safely."
 	elif demolition=="Cottage": detail="Lose %d beds. Everyone stays alive."%(4+2*(s.levels[point]-1))
-	elif demolition=="Farm": detail="This farm will stop producing food."
+	elif s.map.farms.has(point): detail="This will stop producing "+V.NAMES[Sim.BUILDINGS[demolition].output].to_lower()+"."
 	elif demolition in ["Gate","Wall"]: detail="Enemies can pass through the gap."
 	elif demolition=="Watchtower": detail="You will lose this tower’s vision."
 	label(detail,x+17,y+95,w-34,16)
@@ -1027,28 +1040,39 @@ func bridge_icon(center:Vector2,side:float)->void:
 	var base:=Transform2D(0,Vector2.ONE*side/114.,0,center+Vector2(-3,17)*side/114.)
 	for i in [1,2]: World.bridge_section(self,game.sim,axis*(i-1.5),axis,i,2,1.,base)
 
+func yield_text(s:Sim,kind:String,level:int)->String:
+	var resource:String=V.NAMES[Sim.BUILDINGS[kind].output]
+	return "+%d %s every %ds"%[s.harvest_amount(kind,level),resource.to_lower(),s.harvest_ticks()/20]
+
 func construction(s:Sim,box:Rect2)->void:
 	var x:=box.position.x+16
 	var y:=box.position.y+15
 	var width:=box.size.x-32
 	var gap:=7.
-	var tab_width:=(width-2*gap)/3
+	var groups:=CATEGORIES.keys() if s.conquest else ["Settlement"]
+	var tab_width:=(width-(groups.size()-1)*gap)/groups.size()
 	label(lock_notice if lock_notice else "Construction",x+6,y+21,width-94,21,GOLD,HORIZONTAL_ALIGNMENT_LEFT)
 	button("cancel",Rect2(box.end.x-96,y,80,43),"Back")
-	for i in CATEGORIES.size():
-		var group:String=CATEGORIES.keys()[i]
+	for i in groups.size():
+		var group:String=groups[i]
 		var tab:=Rect2(x+i*(tab_width+gap),y+51,tab_width,45)
 		var key:="category:"+group
 		zones[key]=tab
 		frame(tab,Color("285540") if group==category else (BUTTON.lightened(.14) if key==hover else BUTTON))
 		label(group,tab.position.x+9,tab.get_center().y,tab_width-18,16,TEXT)
 	var buildings:Array=CATEGORIES[category]
-	var columns:=ceili(buildings.size()/2.)
-	var area:=Rect2(x,y+106,width,box.size.y-137)
-	var cell:=(area.size-Vector2(gap*(columns-1),gap))/Vector2(columns,2)
-	for i in buildings.size():
-		var pos:=area.position+Vector2(i%columns,i/columns)*(cell+Vector2.ONE*gap)
-		building_card(s,buildings[i],Rect2(pos,cell))
+	var rows:=[2,2]
+	if category=="Settlement": rows=[1,2,2] if width<450 else [2,3]
+	var row_height:=(box.size.y-137-gap*(rows.size()-1))/rows.size()
+	var index:=0
+	y+=106
+	for columns:int in rows:
+		var cell_width:=(width-gap*(columns-1))/columns
+		for column in columns:
+			var cell:=Rect2(x+column*(cell_width+gap),y,cell_width,row_height)
+			building_card(s,buildings[index],cell)
+			index+=1
+		y+=row_height+gap
 
 func building_card(s:Sim,kind:String,r:Rect2)->void:
 	var locked:=not s.unlocked(kind)
@@ -1057,9 +1081,11 @@ func building_card(s:Sim,kind:String,r:Rect2)->void:
 	frame(r,STONE if locked else (OAK.lightened(.12) if key==hover else OAK))
 	var settlement:=category=="Settlement"
 	var stacked:=not settlement and r.size.y>=138
+	var compact:=settlement and r.size.x<210
 	var mid:=r.get_center()
 	var side:=minf(100.,r.size.y-74 if stacked else minf(r.size.y-18,r.size.x*.39))
 	var center:=Vector2(mid.x,r.position.y+12+side*.5) if stacked else Vector2(r.position.x+10+side*.5,mid.y)
+	if compact: center.y-=r.size.y*.10
 	if kind=="Bridge": bridge_icon(center,side)
 	elif kind=="Wall": wall_icon(center,side,s.side_color)
 	else: icon(Sim.BUILDINGS[kind].sprite,center.x-side/2,center.y-side/2,side)
@@ -1068,8 +1094,9 @@ func building_card(s:Sim,kind:String,r:Rect2)->void:
 	var line:=r.end.y-47 if stacked else mid.y-14
 	if settlement:
 		line=mid.y-minf(30.,r.size.y*.27)
-		var benefit:="+%d beds"%Sim.BUILDINGS.Cottage.beds if kind=="Cottage" else "+%d food every %ds"%[Sim.YIELD_FOOD,10 if s.conquest else 5]
-		label(benefit,left,mid.y+(mid.y-line),width,15,MUTED)
+		var benefit:="+%d beds"%Sim.BUILDINGS.Cottage.beds if kind=="Cottage" else yield_text(s,kind,1)
+		if compact: label(benefit,r.position.x+6,r.end.y-18,r.size.x-12,14,MUTED)
+		else: label(benefit,left,mid.y+(mid.y-line),width,15,MUTED)
 	label(kind,left,line,width,18,MUTED if locked else TEXT)
 	var price:=Vector2(left+width*.5,mid.y if settlement else line+25)
 	var unit:=kind in ["Bridge","Wall"]
