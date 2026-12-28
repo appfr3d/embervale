@@ -77,18 +77,19 @@ static func validate(d:Variant)->String:
 	for i in d.objectives.size():
 		var path:="objectives[%d]"%i
 		var rule:Variant=d.objectives[i]
-		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver","population","army","raze","preserve","earn","build"]: return path+".when unknown"
+		if not rule is Dictionary or rule.get("when") not in ["tick","enter","deliver","population","army","raze","preserve","earn","build","muster"]: return path+".when unknown"
 		var keys:=["id","when","after"]
 		match rule.when:
 			"tick": keys.append("tick")
 			"population","army": keys.append("amount")
 			"preserve": keys.append("units")
+			"muster": keys.append("party")
 			"raze": keys.append_array(["seat","region"])
 			"deliver": keys.append_array(["region","amount"])
 			"enter": keys.append("region")
 			"earn": keys.append_array(["resource","amount"])
 			"build": keys.append("building")
-		error=shape(rule,keys,path,["optional"])
+		error=shape(rule,keys,path,["optional","clear"] if rule.when=="raze" else ["optional"])
 		if error: return error
 		if not identifier(rule.id) or ids.has(rule.id): return path+".id invalid or repeated"
 		if not rule.after is String or (rule.after!="" and not ids.has(rule.after)): return path+".after expected earlier objective"
@@ -103,6 +104,8 @@ static func validate(d:Variant)->String:
 				if not number(id,1,d.seats[0].units.size()): return path+".units unknown starting unit"
 		elif rule.when in ["population","army"]:
 			if not number(rule.amount,1,100): return path+".amount expected 1..100"
+		elif rule.when=="muster":
+			if not party(rule.party): return path+".party expected 1..12 roster roles"
 		elif rule.when=="earn":
 			if not number(rule.resource,0,3): return path+".resource unknown"
 			if not number(rule.amount,1,10000): return path+".amount expected 1..10000"
@@ -113,6 +116,7 @@ static func validate(d:Variant)->String:
 		elif not rule.region is String or not d.regions.has(rule.region): return path+".region unknown"
 		if rule.when=="deliver" and not number(rule.amount,1,10000): return path+".amount expected 1..10000"
 		if rule.when=="raze":
+			if not rule.get("clear",false) is bool: return path+".clear expected boolean"
 			if not number(rule.seat,1,d.seats.size()-1): return path+".seat unknown rival"
 			if not d.seats[int(rule.seat)].get("sites",{}).has(rule.region): return path+".region missing rival site"
 	if required==0: return "objectives need a required goal"
@@ -253,11 +257,14 @@ static func advance(s:RefCounted)->void:
 				if not s.levels.keys().any(func(p:Vector2i)->bool: return s.kind_at(p)==rule.building): continue
 			"population":
 				if s.units.size()<rule.amount: continue
+			"muster":
+				if needed(s,rule.party): continue
 			"army":
 				if soldiers(s)<rule.amount: continue
 			"raze":
 				var owner:RefCounted=s.sides()[int(rule.seat)]
 				if owner.structures.has(state.cells[rule.region]): continue
+				if rule.get("clear",false) and owner.units: continue
 			"tick":
 				if s.ticks<rule.tick: continue
 			"enter":
@@ -274,6 +281,12 @@ static func advance(s:RefCounted)->void:
 
 static func supplied(state:Dictionary,side:RefCounted,wave:Dictionary)->bool:
 	return not wave.has("source") or side.structures.has(state.cells[wave.source])
+
+# Consume each requested role once per living unit. Queued recruits do not count.
+static func needed(s:RefCounted,party_roles:Array)->Array:
+	var missing:=party_roles.duplicate()
+	for u in s.units.values(): missing.erase(u.role)
+	return missing
 
 static func soldiers(s:RefCounted)->int:
 	var count:=0

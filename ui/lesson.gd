@@ -9,6 +9,8 @@ const TASKS={
 	"scout":"Reach the marked ford",
 	"supply":"Deliver %d gold from the mine",
 	"barracks":"Finish a Barracks",
+	"range":"Finish a Range",
+	"company":"Field 2 Guards and 2 Archers",
 	"escort":"Field %d soldiers",
 	"camp":"Destroy the enemy barracks"
 }
@@ -32,6 +34,7 @@ static func checklist(s:RefCounted)->Array[Dictionary]:
 	if s.scenario:
 		var tasks:={}
 		for rule in s.scenario.definition.objectives: tasks[rule.id]=task(rule)
+		if tasks.has("company"): tasks.camp="Defeat the Guards and raze their barracks"
 		return Mission.checklist(s,tasks)
 	# Standalone settlement saves predate the scenario runner.
 	var beds:bool=s.levels.keys().any(func(p:Vector2i)->bool: return s.kind_at(p)=="Cottage")
@@ -52,12 +55,12 @@ static func finished(s:RefCounted,kind:String)->bool:
 	return false
 
 static func build(s:RefCounted,kind:String)->Array:
-	if s.structures.values().has(kind) and not finished(s,kind):
+	if s.structures.keys().any(func(p:Vector2i)->bool: return s.kind_at(p)==kind and not s.levels.has(p)):
 		return ["Finish the "+kind,"If work stops, select a steward and tap the site.","The foundation alone does not count.","Skip"]
 	var price:int=s.BUILDINGS[kind].timber
 	if s.bank[0]<price:
 		return ["%s • %d/%d timber"%[kind,s.bank[0],price],"Select a steward and tap a tree.","Leave them gathering until you have enough.","Skip"]
-	var tab:="Military" if kind=="Barracks" else "Settlement"
+	var tab:="Military" if kind in ["Barracks","Range"] else "Settlement"
 	return ["Build a %s • %d timber"%[kind,price],"Select a steward. Tap Build, %s, then %s."%[tab,kind],"Choose open ground and confirm Build.","Skip"]
 
 # Read quantities from the saved rules, including when resuming an older target.
@@ -65,13 +68,15 @@ static func crossing(s:RefCounted)->Array:
 	var state:Dictionary=s.scenario
 	var done:Dictionary=state.done
 	if state.outcome=="complete":
-		return ["The ford is safe • Complete","Your caravan can cross. The valley is yours.","Choose Free play in the menu to keep building.","Free play"]
+		return ["The ford is safe • Complete","Your settlement is safe.","Choose Free play in the menu to keep building.","Free play"]
+	var party:Array=[]
 	var targets:={}
 	for rule in state.definition.objectives:
+		if rule.when=="muster": party=rule.party
 		if rule.has("amount"): targets[rule.id]=int(rule.amount)
 	if not done.has("timber"):
 		return ["%d/%d timber delivered"%[s.earned[0],targets.timber],"Select a steward, then tap a tree.","They return automatically. Keep them logging.","Skip"]
-	if not done.has("food") or (not done.has("escort") and not finished(s,"Farm")):
+	if not done.has("food") or (not done.has("company") and not done.has("escort") and not finished(s,"Farm")):
 		if not finished(s,"Farm"): return build(s,"Farm")
 		return ["Wait for the harvest","A finished Farm produces food every 10 seconds.","Tap Idle to find a free steward for the next task.","Skip"]
 	if not done.has("beds") or (not done.has("people") and s.cap<targets.people): return build(s,"Cottage")
@@ -83,6 +88,13 @@ static func crossing(s:RefCounted)->Array:
 		return ["Scout the ford","Select a steward. Open Mission and tap Locate.","Tap the mint ring to reach the crossing.","Skip"]
 	if not done.has("supply"): return delivery(s,targets.supply,state.cells.mine)
 	if not done.has("barracks"): return build(s,"Barracks")
+	if party:
+		if not done.has("range"): return build(s,"Range")
+		if not done.has("company") or s.troops(false).is_empty(): return muster(s,party)
+		if not s.rival.units:
+			return ["Destroy the enemy barracks","Tap Army, open Mission and tap Locate.","Move close, then tap the barracks to attack.","Skip"]
+		var title:="Defeat the remaining Guards" if not s.rival.structures.has(state.cells.camp) else "Attack the outpost"
+		return [title,"Tap Army, then Mission and Locate.","Choose Advance and tap beside the outpost.","Skip"]
 	if not done.has("escort") or s.troops(false).is_empty():
 		if s.units.size()+s.queued>=s.cap and not s.queued: return build(s,"Cottage")
 		if not finished(s,"Barracks"): return build(s,"Barracks")
@@ -94,6 +106,24 @@ static func crossing(s:RefCounted)->Array:
 			return ["Gather gold for the escort","Send a steward back to the mine.","Each Guard costs 5 gold and 35 food.","Skip"]
 		return ["%d/%d soldiers • Train Guards"%[Scenario.soldiers(s),targets.escort],"Tap your Barracks, then Guard • 35 food, 5 gold.","The gold you brought home pays for the escort." if s.bank[3]>=35 else "Wait for the Farm • %d/35 food ready"%s.bank[3],"Skip"]
 	return ["Clear the crossing","Tap Army, open Mission and tap Locate.","Move beside the ring. Tap the barracks to attack.","Skip"]
+
+static func muster(s:RefCounted,party:Array)->Array:
+	var missing:=Scenario.needed(s,party)
+	var count:=missing.size()
+	for queue in s.queues.values():
+		for role in queue.roles: missing.erase(role)
+	if not missing:
+		return ["Training your army","Wait for the soldiers to finish training.","%d of %d ready"%[party.size()-count,party.size()],"Skip"]
+	if s.units.size()+s.queued>=s.cap: return build(s,"Cottage")
+	var role:String=missing.front()
+	var site:String=s.ROLES[role].from
+	if not finished(s,site): return build(s,site)
+	var cost:Array=s.ROLES[role].cost
+	var hint:="Each costs %d food and %d %s."%[cost[3],maxi(cost[0],cost[2]),"timber" if cost[0] else "gold"]
+	if s.bank[0]<cost[0]: hint="Gather timber • %d/%d ready"%[s.bank[0],cost[0]]
+	elif s.bank[2]<cost[2]: hint="Gather gold • %d/%d ready"%[s.bank[2],cost[2]]
+	elif s.bank[3]<cost[3]: hint="Wait for food • %d/%d ready"%[s.bank[3],cost[3]]
+	return ["Train %d more %s%s"%[missing.count(role),role,"s" if missing.count(role)>1 else ""],"Tap your %s, then %s."%[site,role],hint,"Skip"]
 
 static func lesson(s:RefCounted)->Array:
 	if s.scenario and not s.river: return crossing(s)

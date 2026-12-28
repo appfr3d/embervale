@@ -354,8 +354,8 @@ func title_screen()->void:
 	elif home_page=="learn":
 		label("Learn to Play",x,y+35,w,24,GOLD)
 		label("Reclaim the Ford",x+14,y+85,w-28,20,GOLD)
-		label("Our caravan needs a safe road home.",x+14,y+118,w-28,16)
-		label("Settle the valley and clear the crossing.",x+14,y+141,w-28,16)
+		label("Your people have settled by the ford.",x+14,y+118,w-28,16)
+		label("Raise an army to destroy the rival outpost.",x+14,y+141,w-28,16)
 		label("Tap Mission to pause and check your goals.",x+14,y+189,w-28,15)
 		label("Complete objectives to reveal the next steps.",x+14,y+211,w-28,15,MUTED)
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
@@ -463,7 +463,8 @@ func _draw()->void:
 		else: dialog(game.sim)
 		return
 	if mission_open:
-		mission_sheet()
+		if game.sim.guided and game.sim.won and game.sim.scenario: lesson_result()
+		else: mission_sheet()
 		return
 	if game.get("drill"):
 		draw_drill(game.get("drill"))
@@ -672,9 +673,13 @@ func _draw()->void:
 			if not s.map.explored.has(cell):
 				var center:=to_panel(game.screen*.5+(game.project(cell)-game.camera)*game.zoom)
 				if center.y>165 and center.y<h-bar-18 and center.x>145 and center.x<w-100:
-					frame(Rect2(center.x-78,center.y-74,156,48),Color("45281d"))
-					label("Enemy camp" if s.guided else campaign.book.missions[campaign.selected].goals[rule.id],center.x-74,center.y-60,148,16,GOLD)
-					label("Unscouted",center.x-74,center.y-39,148,14)
+					var tag:=Rect2(center.x-78,center.y-74,156,48)
+					if zones.has("detail") and tag.intersects(zones["detail"]):
+						tag.position.x=zones["detail"].end.x+5
+						if tag.position.x>center.x-5 or tag.end.x>w-105: continue
+					frame(tag,Color("45281d"))
+					label("Enemy camp" if s.guided else campaign.book.missions[campaign.selected].goals[rule.id],tag.position.x+4,center.y-60,148,16,GOLD)
+					label("Unscouted",tag.position.x+4,center.y-39,148,14)
 					draw_line(center-Vector2(0,26),center-Vector2(0,6),GOLD,2.0)
 	if s.hall_warning: warning_ring(origin+Vector2(s.home)*f)
 	if s.theft_warning and (not s.hall_warning or s.crown.pos!=s.home):
@@ -1426,6 +1431,22 @@ func mission_button(slot:Rect2,portrait:bool,lesson:Array)->void:
 	label(warning,notice.position.x+8,notice.get_center().y,notice.size.x-16,16,GOLD)
 	zones["hall_alarm" if alert else "raid_notice"]=notice
 
+func lesson_result()->void:
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.015,.035,.07,.75))
+	var w:=minf(430.,size.x-24)
+	var x:=(size.x-w)/2
+	var y:=(size.y-278)/2
+	frame(Rect2(x,y,w,278),Color("211d1d"))
+	draw_texture_rect(Marks.scroll(),Rect2(x+w/2-26,y+12,52,52),false)
+	label("Congratulations!",x+10,y+86,w-20,28,GOLD)
+	label("You’ve completed the tutorial.",x+12,y+120,w-24,19)
+	label("The outpost has fallen. Your settlement is safe.",x+12,y+149,w-24,15,MUTED)
+	label("What would you like to do next?",x+12,y+184,w-24,16,GOLD)
+	var cell:=(w-42)/2
+	button("lesson_free",Rect2(x+16,y+207,cell,54),"Continue free play","",true)
+	button("lesson_home",Rect2(x+26+cell,y+207,cell,54),"Main menu")
+	zones["block"]=Rect2(Vector2.ZERO,size)
+
 func mission_sheet()->void:
 	var s:=game.sim
 	var title:String=Lesson.title(s) if s.guided else campaign.book.missions[campaign.selected].title
@@ -1488,9 +1509,9 @@ func mission_row(row:Dictionary,r:Rect2)->void:
 		draw_line(mark+Vector2(-1,4),mark+Vector2(6,-5),ink,2.5)
 	elif row.failed:
 		for dx in [-4,4]: draw_line(mark+Vector2(dx,-4),mark+Vector2(-dx,4),ink,2.)
-	var progress:bool=row.region!="" and row.status!="Locate"
+	var progress:bool=row.has("detail") or (row.region!="" and row.status!="Locate")
 	label(row.title,at.x+33,y-9 if progress else y,r.size.x-120,16 if r.size.x>375 else 14,TEXT,HORIZONTAL_ALIGNMENT_LEFT)
-	if progress: label(row.status+" delivered",at.x+33,y+10,r.size.x-120,14,MUTED,HORIZONTAL_ALIGNMENT_LEFT)
+	if progress: label(row.get("detail",row.status+" delivered"),at.x+33,y+10,r.size.x-120,14,MUTED,HORIZONTAL_ALIGNMENT_LEFT)
 	if row.region:
 		var key:String="locate:"+row.region
 		zones[key]=r

@@ -22,7 +22,8 @@ Version 1 supports two built-in map references at revision 1. Both use default R
 | deliver | Complete when cumulative physical deliveries from the exact deposit reach amount. Count each harvested portion at friendly drop-off, even for mixed loads. Credit persists through spending and can accrue before activation. |
 | tick | Complete on or after the absolute tick when active. |
 | population, army | Latch when the living headcount reaches amount. Army excludes explorers and stewards. Garrisoned soldiers count, queued units do not. |
-| raze | Mark a rival seat and one of its starting sites by region. Complete on destruction. A defeated rival loses its remaining structures. A marked site is public objective information, while enemy units remain subject to fog. |
+| muster | Field the exact roles listed in `party`. Extra troops are allowed. Each living unit counts once and queued recruits do not count. |
+| raze | Mark a rival seat and one of its starting sites by region. Complete on destruction. Set `clear` to true to also require that the defending seat has no surviving units. Use this for a single isolated outpost. A defeated rival loses its remaining structures. A marked site is public objective information, while enemy units remain subject to fog. |
 | preserve | Optional only. List original unit IDs from the player’s ordered opening roster, starting at 1. Check survival when victory is resolved. Replacements have different IDs. |
 | waves | Up to 64 one-shot reinforcements. At tick, spawn one role for the rival seat at region and issue the ordinary March order toward target. Alternatively supply a party of 1–12 role names to march together. An optional source names a rival site. Destroying it cancels that wave and all later waves from it. A blocked spawn or eliminated seat consumes the event without spawning. |
 

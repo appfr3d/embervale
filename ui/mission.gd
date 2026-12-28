@@ -26,6 +26,8 @@ static func checklist(s:RefCounted,tasks:Dictionary,goals:Dictionary={})->Array[
 		match rule.when:
 			"earn": item.status="%d / %d"%[s.earned[int(rule.resource)],rule.amount]
 			"population": item.status="%d / %d"%[s.units.size(),rule.amount]
+			"muster":
+				item.status="%d / %d"%[rule.party.size()-Scenario.needed(s,rule.party).size(),rule.party.size()]
 			"army": item.status="%d / %d"%[Scenario.soldiers(s),rule.amount]
 			"deliver":
 				item.status="%d / %d"%[state.delivered.get(state.cells[rule.region],0),rule.amount]
@@ -37,6 +39,9 @@ static func checklist(s:RefCounted,tasks:Dictionary,goals:Dictionary={})->Array[
 			"raze":
 				item.region=rule.region
 				item.status="Locate"
+				if rule.get("clear",false):
+					var enemy:RefCounted=s.sides()[int(rule.seat)]
+					item.detail="%d defenders left • Barracks %s"%[enemy.units.size(),"standing" if enemy.structures.has(state.cells[rule.region]) else "destroyed"]
 			"preserve":
 				item.failed=not Scenario.preserved(s,rule)
 				item.status="Lost" if item.failed else "Alive"

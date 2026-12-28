@@ -386,7 +386,8 @@ func _process(delta:float)->void:
 					if not autosave(): hud.say(SAVE_FAILED)
 			if lesson_active and sim.scenario.done.size()>previous_count:
 				if sim.won:
-					hud.goal_open=true
+					hud.mission_open=true
+					refresh_hud=true
 					if not autosave(): sim.event=SAVE_FAILED
 				else:
 					for rule in sim.scenario.definition.objectives:
@@ -503,7 +504,7 @@ func reset(s:Sim)->void:
 	hud.atlas_open=false
 	hud.crown_open=false
 	hud.goal_open=s.guided
-	hud.mission_open=false
+	hud.mission_open=s.guided and s.won and not s.scenario.is_empty()
 	hud.palette=false
 	hud.ceremony=0.
 	hud.timeline_page=-1
@@ -610,6 +611,17 @@ func campaign_command(key:String)->bool:
 		return true
 	if not hud.setup and has_mission():
 		if hud.mission_open:
+			if sim.guided and sim.won and sim.scenario:
+				if key not in ["lesson_free","lesson_home"]: return true
+				hud.mission_open=false
+				command("skip_lesson")
+				var saved:=autosave()
+				if key=="lesson_home":
+					command("again")
+					hud.timeout=0.
+				if not saved: hud.say(SAVE_FAILED)
+				hud.queue_redraw()
+				return true
 			if key.begins_with("locate:"):
 				var region:=key.get_slice(":",1)
 				var rows:=Hud.Lesson.checklist(sim) if sim.guided else hud.campaign.checklist()
