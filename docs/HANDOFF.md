@@ -22,7 +22,7 @@ The idle button shows free/total stewards. Gather assigns a resource type, while
 
 ## Current checkpoint
 
-- Learn to Play starts Reclaim the Ford, one untimed scenario. Crown practice lives under Skirmish → Crown. Run `scripts/verify.py focus lesson mission scenario` and `scripts/verify.py release scenario lesson campaign menu`. Check a full newcomer playthrough on a physical phone.
+- Learn to Play starts Reclaim the Ford, one untimed scenario. Revision 2 ends with a mixed army assault and a choice between free play and the main menu. Crown practice lives under Skirmish → Crown. Run `scripts/verify.py focus lesson mission scenario` and `scripts/verify.py release scenario lesson campaign menu`. Check a full newcomer playthrough on a physical phone.
 - Next is #5 F6 (#55). Recheck live dependencies, then repeat affected qualification checks. R6 still needs devices and players, R7 newcomers. Keep R8 gated. See docs/BALANCE.md for R4 timeouts.
 - #41 and #42 still need physical Safari and cross-network checks, including pinch during wall placement. Retest Home Screen audio on iPad after quitting older copies once. Sustained performance and long-match catch-up remain unverified.
 - Update these three bullets in the batch PR with the work included, next candidate and outstanding evidence. Use issue comments for deployment results. Keep this file under 100 lines.
