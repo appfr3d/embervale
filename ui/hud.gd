@@ -361,17 +361,20 @@ func title_screen()->void:
 		button("home_page",Rect2(left,y+243,cell,50),"Back")
 		button("practice",Rect2(right,y+243,cell,50),"Begin lesson","",true)
 	else:
-		icon(79,left,y+18,42,faction)
-		label("EMBERVALE",left+44,y+39,w-206,21,GOLD)
-		button("campaigns",Rect2(x+w-142,y+16,124,48),"Campaigns","The Exiles")
-		var saved:=can_continue
-		button("auto" if saved else "learn",Rect2(left,y+78,w-36,48),"Continue" if saved else "Learn to Play","Autosave" if saved else "Reclaim the Ford",true)
-		button("learn" if saved else "peace",Rect2(left,y+134,cell,46),"Learn to Play" if saved else "Settlement","" if saved else "Free play")
+		if can_continue:
+			icon(79,left,y+18,42,faction)
+			label("EMBERVALE",left+44,y+39,w-206,21,GOLD)
+			button("auto",Rect2(x+w-142,y+16,124,48),"Continue","Autosave",true)
+		else:
+			icon(79,x+w*.5-114,y+15,48,faction)
+			label("EMBERVALE",x+w*.5-64,y+39,180,25,GOLD)
+		button("learn",Rect2(left,y+78,w-36,48),"Learn to Play","Reclaim the Ford",true)
+		button("peace",Rect2(left,y+134,cell,46),"Settlement","Free play")
 		button("skirmish",Rect2(right,y+134,cell,46),"Skirmish")
 		button("online",Rect2(left,y+188,cell,46),"Multiplayer")
-		button("editor",Rect2(right,y+188,cell,46),"Map Editor")
-		button("settings",Rect2(left,y+242,cell,46),"Settings","Local history")
-		button("watch",Rect2(right,y+242,cell,46),"Watch Siege")
+		button("campaigns",Rect2(right,y+188,cell,46),"Campaign","The Exiles")
+		button("editor",Rect2(left,y+242,cell,46),"Map Editor")
+		button("settings",Rect2(right,y+242,cell,46),"Settings","Local history")
 	if timeout>0:
 		frame(Rect2(x+12,y+10,w-24,48))
 		label(toast,x+16,y+34,w-32,15,GOLD)

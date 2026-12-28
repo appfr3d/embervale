@@ -42,7 +42,7 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width":390,"height":844})
             shot("portrait",1200)
         else:
-            tap(590,140)
+            tap(686,78)
             shot("night",1400)
             tap(790,81)
             shot("army")

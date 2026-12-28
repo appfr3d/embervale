@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(5000)
         return page.evaluate("window.peak")
 
-    tap(590,140)
+    tap(686,78)
     live = measure()
     tap(28,32)
     tap(300,230)

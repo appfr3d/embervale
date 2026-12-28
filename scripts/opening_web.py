@@ -60,7 +60,7 @@ def exercise(page, url):
     page.reload(timeout=90000)
     ready()
     capture("return")
-    tap(270, 500)
+    tap(291, 440)
     resumed = report("resume")
     assert resumed["Build"] == start["Build"] == grown["Build"]
     assert resumed["Finished farms"] == "1" and int(resumed["Food"]) >= 10

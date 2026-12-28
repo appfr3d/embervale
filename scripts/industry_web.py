@@ -16,7 +16,7 @@ def review(browser, stage):
     page.goto(url,timeout=90000)
     page.wait_for_selector("#status",state="hidden",timeout=90000)
     page.wait_for_timeout(2000)
-    page.touchscreen.tap(590,140)
+    page.touchscreen.tap(686,78)
     page.wait_for_timeout(1700)
     page.touchscreen.tap(815,28)
 

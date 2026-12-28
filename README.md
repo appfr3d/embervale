@@ -2,7 +2,7 @@
 
 [Play Embervale in your browser](https://appfr3d.github.io/embervale/) · [Build and deployment](https://github.com/appfr3d/embervale/actions/workflows/web.yml)
 
-A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against up to four rivals, play the peaceful settlement challenge, or tap **Watch Siege** for a 12× automated match. Watch runs real commands on seed 73 with the usual starting resources and never writes autosaves. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
+A mobile-first fantasy RTS built in Godot 4.7.2. Host a [multiplayer match](docs/MULTIPLAYER.md), start a solo conquest against up to four rivals, play the peaceful settlement challenge, or start **Campaign** to play The Exiles. The normal game starts at 1×. Realm, map, size, opponent and difficulty choices persist.
 
 ## Assign stewards
 **Idle 2/5** means two of your five stewards are free. Tap it to cycle through them. Select a steward and choose **Gather → Timber, Stone or Gold** to work the nearest visible, reachable source and move on when it runs out. Select the steward again to see the assignment. Tap a field directly to choose where to start. When it runs out, the steward picks the matching visible, reachable field closest to your Hall, then delivers the load before heading there. If no match is visible at depletion or drop-off, the steward goes idle.

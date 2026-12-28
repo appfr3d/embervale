@@ -140,7 +140,7 @@ Test a costly late upgrade on a timber perimeter with a corner and working gate.
 
 ### [29](https://github.com/appfr3d/embervale/issues/29) · First screen
 
-Let a returning player continue a save in one action. Give a newcomer a clear way to learn and an experienced player a direct route to skirmish settings. Surface multiplayer, the editor, settings, Watch Siege and earned achievements without asking everyone to choose a map first. A lightweight settlement backdrop can show what they are about to build.
+Let a returning player continue a save in one action. Give a newcomer a clear way to learn and an experienced player a direct route to skirmish settings. Surface multiplayer, Campaign, the editor, settings and earned achievements without asking everyone to choose a map first. A lightweight settlement backdrop can show what they are about to build.
 
 ### [30](https://github.com/appfr3d/embervale/issues/30) · A New Home
 

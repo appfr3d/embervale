@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(650)
     seed_save(page,url,Path("build/history.save").read_bytes())
     start()
-    tap(590,137)
+    tap(686,78)
     page.screenshot(path="build/history-ceremony.png")
     tap(422,324)
     page.wait_for_timeout(2500)
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         # The finished match now leads to Learn to Play. Return to Settings.
         tap(590,137)
         tap(510,304)
-        tap(510,304)
+        tap(670,304)
         tap(670,308)
     history()
     tap(495,74)

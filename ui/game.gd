@@ -237,6 +237,7 @@ func _ready()->void:
 			var requested:=int(rooms.seed())
 			if requested>0: fresh_seed=requested
 		if rooms and rooms.invited(): lobby()
+		elif JavaScriptBridge.eval("window.EmberSiegeReplay === true"): command("watch")
 	hud.scale_index=clampi(settings.get_value("game","hud_scale",1),0,2)
 	hud.layout()
 	get_viewport().size_changed.connect(hud.layout)

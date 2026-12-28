@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         page.touchscreen.tap(x,y)
         page.wait_for_timeout(800)
 
-    tap(510,304)
+    tap(670,304)
     tap(670,73)
     page.wait_for_selector("#credits[open]", timeout=10000)
     page.screenshot(path="build/credits.png")
