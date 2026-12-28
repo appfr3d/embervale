@@ -45,11 +45,11 @@ def run(browser, name, mode):
 
     start()
     if mode != "full":
-        tap(510,304)
+        tap(670,304)
         tap(675,128 if mode=="reduced" else 185)
         page.wait_for_timeout(2300)
         start()
-    tap(590,140)
+    tap(686,78)
     page.wait_for_function("window.result", timeout=120000)
     data = page.evaluate("result")
     data["memory"] = page.context.new_cdp_session(page).send("Runtime.getHeapUsage")

@@ -1,4 +1,4 @@
-"""Run the exported siege through the visible Watch button."""
+"""Run the exported siege using the internal replay flag."""
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path="/usr/bin/chromium",
@@ -7,10 +7,10 @@ with sync_playwright() as pw:
     errors, messages = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda msg: (errors if msg.type=="error" else messages).append(msg.text))
+    page.add_init_script("window.EmberSiegeReplay = true")
     page.goto("http://127.0.0.1:3000")
     page.wait_for_selector("#status",state="hidden",timeout=60000)
     page.wait_for_timeout(2800)
-    page.touchscreen.tap(908,488)
     for i in range(120):
         page.wait_for_timeout(1000)
         if "Victory by conquest" in messages or errors:

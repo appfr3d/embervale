@@ -30,7 +30,7 @@ with sync_playwright() as pw:
             page.screenshot(path=f"build/campaign-{name}.png")
             assert not errors, errors[:4]
 
-        press(686,78)
+        press(670,250)
         capture("start" if touch else "resume")
         if touch:
             press(680,308)

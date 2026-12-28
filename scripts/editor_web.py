@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     for i in range(4): tap(488,266)
     shot("setup")
     tap(640,40)
-    tap(670,250)
+    tap(510,304)
     shot("library")
     tap(540,158)
     shot("blank")
@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_selector("#status",state="hidden",timeout=90000)
     page.wait_for_timeout(1600)
-    tap(670,250)
+    tap(510,304)
     shot("reload")
     for name,content in [("invalid",b"{"),("large",raw+b" "*32768),("preview",raw)]:
         with page.expect_file_chooser() as chooser:

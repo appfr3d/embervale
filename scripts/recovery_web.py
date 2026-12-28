@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     })""")
     page.close()
     page = start()
-    tap(590,140)
+    tap(686,78)
     page.screenshot(path='build/recovery-auto.png')
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)

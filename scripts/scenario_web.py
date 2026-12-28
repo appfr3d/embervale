@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(2000)
         press = page.touchscreen.tap if touch else page.mouse.click
         mode = "touch" if touch else "mouse"
-        press(590, 140)
+        press(686, 78)
         page.wait_for_timeout(2400)
         page.screenshot(path=f"build/{stage}-{mode}.png")
         if stage == "tutorial-complete":

@@ -14,7 +14,7 @@ The [Mission button](screenshots/mission-button.png) shows **!** at the start of
 
 Open the [checklist](screenshots/mission-progress.png) for objective progress and time remaining. The battle pauses until you close the panel or use Locate to center an outpost. Keyboard players can use M to toggle the panel and Escape to close it. Completed objectives stay checked after casualties. Optional goals have their own section and never block victory.
 
-Campaigns opens a settlement under pressure from two outposts. Expand to 25 living people, field 12 soldiers and raze both posts. Each stops sending raiders when destroyed. The old preview is retained for tests only. Learn to Play remains separate. See [campaign saves](SCENARIOS.md#campaign-preview-and-development-runs) and the [campaign queue](CAMPAIGN_HANDOFF.md) for M2 and remaining human balance checks.
+Campaign opens a settlement under pressure from two outposts. Expand to 25 living people, field 12 soldiers and raze both posts. Each stops sending raiders when destroyed. The old preview is retained for tests only. Learn to Play remains separate. See [campaign saves](SCENARIOS.md#campaign-preview-and-development-runs) and the [campaign queue](CAMPAIGN_HANDOFF.md) for M2 and remaining human balance checks.
 
 ## Campaign engine (E1)
 The [scenario runner](SCENARIOS.md) drives the existing ford lesson and a headless Hall defence fixture. Both use bounded JSON rules at 20 Hz with saved objective ticks, wave history and delivery origins.
@@ -157,7 +157,7 @@ Wall levels three and four use masonry. The existing upgrade adds 100 base HP be
 
 ## Opening screen
 
-The main menu uses the existing valley with a gentle camera drift and animated water, capped at twelve redraws per second. The preview does not tick the simulation. Skirmish keeps the map, opponents, size, realm and difficulty options. The opening screen exposes Watch Siege, Multiplayer, Settings, Map Editor and Learn to Play. Manual saves remain available through Settings. Run scripts/menu_web.py for first launch, editor return, setup, audio, portrait resume and invite handling. This is desktop Chromium touch emulation.
+The main menu uses the existing valley with a gentle camera drift and animated water, capped at twelve redraws per second. The preview does not tick the simulation. Skirmish keeps the map, opponents, size, realm and difficulty options. Learn to Play spans the first row. Settlement and Skirmish sit above Multiplayer and Campaign, with Map Editor and Settings on the bottom row. Continue appears beside the title when an autosave is available. The siege replay runs only through an internal check. Manual saves remain available through Settings. Verified Campaign, editor return, Settings and portrait resume in desktop Chromium touch emulation with scripts/menu_web.py. The internal replay reached victory. Physical phone testing remains open.
 
 ### A New Home (#30)
 The original settlement guide remains available to existing saves. Free Settlement remains available in Skirmish. Headless tests cover both opening orders and the zero-food gate. Local Chromium covered restart and skip in landscape. A physical phone playthrough remains outstanding.
