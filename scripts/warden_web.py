@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.mouse.up()
     page.wait_for_timeout(700)
     initial=capture("start")
-    tap(790,81)
+    tap(790,185)
     capture("army")
     tap(660,346)
     assert capture("stopped")!=initial

@@ -783,6 +783,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 	if chosen_field: job="Gather"
 	var success:=false
 	var spots:Array=War.arrivals(self,ids,p) if job=="Move" else []
+	if job=="Move": Formation.arrange(self,ids,p,spots)
 	for id in ids:
 		if not units.has(id): continue
 		var u:Dictionary=units[id]
@@ -807,6 +808,7 @@ func order(ids:Array,job:String,p:Vector2i)->bool:
 	return success
 
 func idle(u:Dictionary)->void:
+	u.erase("column")
 	u.erase("auto_kind")
 	u.job="Idle"
 	u.route=[]
@@ -992,6 +994,7 @@ func economy()->void:
 			event="+%d %s from %s"%[amount,Valley.NAMES[resource].to_lower(),kind.to_lower()]
 	var dirty:=produce() or darkness!=shade
 	var crews:={}
+	var bands:=Formation.progress(self)
 	var traffic:={}
 	for u in units.values():
 		if u.job not in ["Move","March"] or u.role=="Steward" or u.route.is_empty(): continue
@@ -1028,6 +1031,7 @@ func economy()->void:
 			if u.job=="March" and u.get("escort",false): speed=ROLES.Ram.speed
 			if u.job in ["Move","March"] and u.role!="Steward" and traffic.has(u.route[0]) and traffic[u.route[0]].size()>1:
 				speed*=War.pace(u,dest,traffic[u.route[0]])
+			if u.has("column"): speed=Formation.pace(u,bands,speed)
 			u.pos=u.pos.move_toward(dest,speed/20.0)
 			if u.pos==dest: u.route.pop_front()
 			if cell(u)!=before: dirty=true

@@ -3,9 +3,13 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 
 ## Mobile controls
 
+Idle and Army have traded positions. With troops selected, Formations shows the current marching order. Free restores independent speed. The other cards show larger left-facing troops with a gold chevron ahead of the leader. The front is on the left and the rear is on the right. Three types have six orders. Larger selections choose the lead type. Units remember their preference across selection changes and saves. Direct Move, Advance and Attack orders share a pace and relax near the destination. Queued orders still start per unit, and terrain or combat can split ranks.
+
+The 20-unit siege test checks the lead at six seconds, ram attacks and Hall destruction. Formation coverage also exercises save restoration and matching peer checksums. Chromium touch emulation at 844 × 390 showed the picker and selected order. Local room loopback passed. Physical phones and live network play remain unverified.
+
 Order queues live on units and advance on simulation ticks. Tests cover wall lines, delivery, expired targets, movement, combat, capacity, saves and multiplayer checksum agreement. The idle browser check exercises the toggle and replacement on a paused landscape layout. Physical phone and live peer playtests remain open.
 
-Resource taps cycle assigned stewards and a hold selects all. The steward panel omits Stop and Hall, and Gather opens just the three resources. Army controls are unchanged.
+Resource taps cycle assigned stewards and a hold selects all. The steward panel omits Stop and Hall, and Gather opens just the three resources.
 
 The resource bar tracks current assignments for timber, stone and gold. Focused idle and interface checks cover the counts and HUD. Physical device checks remain open.
 

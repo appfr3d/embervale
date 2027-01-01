@@ -651,9 +651,13 @@ func _draw()->void:
 				if u.job!="Garrison" and s.map.visible.has(foe.cell(u)): map_mark(origin+u.pos*f,foe,foe.side_color)
 		var military_row:=row+top+8 if portrait else y
 		if not watching:
-			var army_button:=Rect2(w-pad-94,military_row,94,44)
+			var army_button:=Rect2(w-pad-94,military_row+102,94,44)
 			if game.get("previous_army"): button("back_army",army_button,"Back","Army")
 			else: button("army",army_button,"Army %d"%s.troops(false).size())
+			var orders:=Sim.Formation.options(s,game.selected)
+			if orders.size()>1:
+				var active:=Sim.Formation.current(s,game.selected,orders)
+				button("formations",Rect2(w-pad-94,military_row+153,94,44),"Formations",order_title(active,orders),active!="Free")
 		if not watching: button("scout",Rect2(w-pad-94,military_row+51,94,44),"Scout")
 	var points:=PackedVector2Array()
 	for v in [Vector2.ZERO,Vector2(w,0),size,Vector2(0,h),Vector2.ZERO]:
@@ -707,7 +711,6 @@ func _draw()->void:
 	var idle_count:="%d/%d"%[idle,s.workers().size()]
 	if not watching and not s.eliminated:
 		var anchor_y:=row+top+(8. if portrait else 7.)
-		if not s.opponents.is_empty(): anchor_y+=102
 		button("idle_cycle",Rect2(w-pad-94,anchor_y,94,44),"Idle "+idle_count,"",idle>0)
 	if game.get("tactic")!="":
 		title=game.get("tactic")
@@ -886,19 +889,23 @@ func _draw()->void:
 		else: button(c[0],rect,c[1],c[2],i==0 and not c[0].begins_with("gather:"))
 	zones["panel"]=Rect2(left,y,bw,bar)
 	var show_queue:bool=game.selected.size()>0 and not game.placing and not game.get("gathering") and game.formation=="" and game.get("tactic")=="" and not game.get("drill") and not s.eliminated
+	# Leave the Formations button reachable on short landscape displays.
+	var queue_right:=left+bw
+	if zones.has("formations") and zones.formations.end.y>y-54:
+		queue_right=minf(queue_right,w-pad-100)
 	if show_queue:
 		var pending:=0
 		for id in game.selected:
 			pending=maxi(pending,s.units[id].get("pending",[]).size())
 		var enabled:bool=game.get("queue_orders")==true
-		button("queue_orders",Rect2(left+bw-111,y-50,105,44),"Queue "+("ON" if enabled else "off"),str(pending)+" waiting" if pending else "",enabled)
+		button("queue_orders",Rect2(queue_right-111,y-50,105,44),"Queue "+("ON" if enabled else "off"),str(pending)+" waiting" if pending else "",enabled)
 	if timeout>0 or paused:
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"
 		var length:=minf(w-16,maxf(140,font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+40))
 		var center:=w/2
 		if show_queue:
 			var l:=chart.end.x+4
-			var r:=left+bw-116
+			var r:=queue_right-116
 			center=(l+r)/2
 			length=minf(length,r-l)
 		frame(Rect2(center-length/2,y-51,length,38))
@@ -930,6 +937,9 @@ func _draw()->void:
 		var shift:=111 if s.queues.has(point) else 0
 		var study:="Research" if s.studies.active<0 else "Study %ds"%ceili(s.studies.ticks/20.)
 		button("research",Rect2(left+bw-111-shift,y-50,105,44),study)
+	if group_mode=="Formations":
+		formation_panel(s)
+		return
 	if group_mode=="Research":
 		study_panel(s)
 		return
@@ -1524,3 +1534,46 @@ func mission_row(row:Dictionary,r:Rect2)->void:
 		label("Locate",chip.position.x,y,chip.size.x,15,GOLD)
 	else:
 		label(row.status,r.end.x-85,y,75,14,ink,HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func order_title(key:String,orders:Dictionary)->String:
+	if key=="Free": return "Free"
+	var roles:Array=orders[key]
+	if roles.size()==3: return roles[0]+" · "+roles[1]
+	return roles[0]+" first"
+
+func formation_panel(s:Sim)->void:
+	zones.clear()
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.05,.09,.6))
+	var orders:=Sim.Formation.options(s,game.selected)
+	var active:=Sim.Formation.current(s,game.selected,orders)
+	var cols:=mini(3,orders.size())
+	var rows:=ceili(float(orders.size())/cols)
+	var w:=minf(size.x-16.,cols*192.+18.)
+	var h:=minf(size.y-16.,70.+rows*80.)
+	var at:=((size-Vector2(w,h))*.5).round()
+	frame(Rect2(at,Vector2(w,h)))
+	label("Formations",at.x+10,at.y+20,w-108,20,GOLD)
+	label("Front on the left  •  Rear on the right",at.x+10,at.y+43,w-108,14)
+	button("close_groups",Rect2(at.x+w-90,at.y+9,80,44),"Close")
+	var step:=Vector2((w-16.)/cols,(h-66.)/rows)
+	var i:=0
+	for key:String in orders:
+		var r:=Rect2(at+Vector2(8,58)+Vector2(i%cols,i/cols)*step,step).grow(-3)
+		i+=1
+		var roles:Array=orders[key]
+		if roles.is_empty():
+			button("priority:Free",r,"Free","Own pace",active==key)
+			continue
+		button("priority:"+key,r,"","",active==key)
+		label(order_title(key,orders),r.position.x+4,r.position.y+16,r.size.x-8,16,GOLD)
+		var stride:=minf(46.,(r.size.x-22)/roles.size())
+		var side:=minf(stride,r.size.y-27)
+		var front:=(r.get_center()+Vector2(7-(roles.size()-1)*.5*stride,11)).round()
+		var tip:=front-Vector2(side*.5+11,0)
+		draw_polyline(PackedVector2Array([tip+Vector2(6,-6),tip,tip+Vector2(6,6)]),GOLD,3.,true)
+		# Face the lead troop toward the left edge, including its heraldry.
+		for j in roles.size():
+			draw_set_transform((front+Vector2(j*stride,0)).round(),0.,Vector2(-1,1))
+			icon(Sim.ROLES[roles[j]].art,-side*.5,-side*.5,side)
+		draw_set_transform(Vector2.ZERO)

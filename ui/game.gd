@@ -754,6 +754,17 @@ func command(key:String)->void:
 		else: hud.group_mode=""
 		hud.queue_redraw()
 		return
+	if key=="formations":
+		hud.group_mode="Formations"
+		return
+	if hud.group_mode=="Formations":
+		if key.begins_with("priority:"):
+			var priority:=key.substr(9)
+			if online: submit("priority",Sim.NONE,priority)
+			else: Sim.Formation.select(sim,selected,priority)
+		hud.group_mode=""
+		hud.queue_redraw()
+		return
 	if key=="orders":
 		hud.group_mode="Orders"
 		return

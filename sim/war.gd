@@ -58,6 +58,7 @@ static func attack(s:RefCounted,enemy:RefCounted,ids:Array,key:Variant)->void:
 		s.units[id].erase("defense")
 		s.idle(s.units[id])
 		s.targets[id]=key
+	s.Formation.arrange(s,ids,cell,[])
 
 # Expand from the clicked ground cell through legal steps. A nearby tile
 # across a wall must not send a squad on a separate route around it.
@@ -99,6 +100,7 @@ static func pace(u:Dictionary,dest:Vector2,others:Array)->float:
 static func march(s:RefCounted,ids:Array,goal:Vector2i)->void:
 	var n:=0
 	var spots:=arrivals(s,ids,goal)
+	s.Formation.arrange(s,ids,goal,spots)
 	for id in ids:
 		if not s.units.has(id) or s.units[id].job=="Garrison": continue
 		var u:Dictionary=s.units[id]

@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(900)
     for name,tap in [("touch",page.touchscreen.tap),("mouse",page.mouse.click)]:
         shots=[]
-        for step,y in enumerate([81,185,185,81]):
+        for step,y in enumerate([185,81,81,185]):
             tap(790,y)
             page.wait_for_timeout(800)
             path=f"build/idle-{name}-{step}.png"

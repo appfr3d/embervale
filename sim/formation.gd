@@ -88,3 +88,98 @@ static func issue(s:RefCounted,ids:Array,goal:Vector2i,style:String,facing:int)-
 	for id in targets:
 		if s.order([id],"Move",targets[id]): moved+=1
 	return "No clear route" if moved==0 else "%s • %d moving"%[style,moved]
+
+# A doctrine belongs to the soldiers so that separate selections, saves and
+# network commands all use the same marching order.
+const PRIORITY:=["Warden","Guard","Rider","Windrider","Archer","Thornbow","Ram"]
+
+static func options(s:RefCounted,ids:Array)->Dictionary:
+	var roles:Array[String]=[]
+	for id in ids:
+		if not s.units.has(id): continue
+		var u:Dictionary=s.units[id]
+		if u.role in PRIORITY and u.job!="Garrison" and not s.Crown.carrying(s,id) and u.role not in roles:
+			roles.append(u.role)
+	roles.sort_custom(func(a:String,b:String)->bool: return PRIORITY.find(a)<PRIORITY.find(b))
+	var choices:={"Free":[]}
+	for role in roles:
+		var rest:=roles.duplicate()
+		rest.erase(role)
+		choices[role]=[role]+rest
+		if roles.size()==3:
+			rest.reverse()
+			choices[role+" reverse"]=[role]+rest
+	return choices
+
+static func current(s:RefCounted,ids:Array,choices:Dictionary)->String:
+	var votes:={}
+	var best:="Free"
+	for id in ids:
+		if not s.units.has(id): continue
+		var key:String=s.units[id].get("priority","Free")
+		if not choices.has(key): key=key.get_slice(" ",0)
+		if key=="Free" or not choices.has(key): continue
+		votes[key]=votes.get(key,0)+1
+		if votes[key]>votes.get(best,0): best=key
+	return best
+
+static func select(s:RefCounted,ids:Array,key:String)->void:
+	if not options(s,ids).has(key): return
+	for id in soldiers(s,ids):
+		var u:Dictionary=s.units[id]
+		if u.role not in PRIORITY: continue
+		u.erase("column")
+		if key=="Free": u.erase("priority")
+		else: u.priority=key
+
+# Keep the usual connected arrival cells, assigning the forward edge first.
+static func arrange(s:RefCounted,ids:Array,goal:Vector2i,spots:Array)->void:
+	var active:=false
+	for id in ids:
+		if not s.units.has(id): continue
+		s.units[id].erase("column")
+		if s.units[id].has("priority"): active=true
+	if not active or ids.size()<2: return
+	var choices:=options(s,ids)
+	var roles:Array=choices[current(s,ids,choices)]
+	if roles.is_empty(): return
+	var group:=soldiers(s,ids).filter(func(id:int)->bool: return s.units[id].role in roles)
+	if group.size()<2: return
+	group.sort_custom(func(a:int,b:int)->bool: return roles.find(s.units[a].role)<roles.find(s.units[b].role))
+	var token:=Vector2i(s.ticks,group[0])
+	var speed:=INF
+	for id in group: speed=minf(speed,s.ROLES[s.units[id].role].speed)
+	var forward:=Vector2(AXES[heading(s,group,goal)])
+	spots.sort_custom(func(a:Vector2i,b:Vector2i)->bool: return Vector2(a).dot(forward)>Vector2(b).dot(forward))
+	var assigned:={}
+	for id in group:
+		var u:Dictionary=s.units[id]
+		u.column={"token":token,"goal":goal,"rank":roles.find(u.role),"speed":speed}
+		if assigned.size()<spots.size(): assigned[id]=spots[assigned.size()]
+	if assigned.size()==spots.size():
+		spots.clear()
+		for id in ids:
+			if assigned.has(id): spots.append(assigned[id])
+
+# Measure progress once per tick before anyone moves. Let stragglers catch
+# up, and release the formation at contact for individual weapon ranges.
+static func progress(s:RefCounted)->Dictionary:
+	var bands:={}
+	for u in s.units.values():
+		if not u.has("column"): continue
+		if u.route.is_empty() or u.job not in ["Move","March","Approach","Chasing"]:
+			u.erase("column")
+			continue
+		var c:Dictionary=u.column
+		var d:float=u.pos.distance_to(Vector2(c.goal))
+		if not bands.has(c.token): bands[c.token]=Vector2(INF,-INF)
+		var span:Vector2=bands[c.token]
+		bands[c.token]=Vector2(minf(span.x,d),maxf(span.y,d-c.rank*1.25))
+	return bands
+
+static func pace(u:Dictionary,bands:Dictionary,speed:float)->float:
+	var c:Dictionary=u.column
+	var span:Vector2=bands[c.token]
+	if span.x<=3.: return speed
+	var gap:float=span.y+c.rank*1.25-u.pos.distance_to(Vector2(c.goal))
+	return minf(speed,c.speed*clampf(1.-gap,.18,1.))

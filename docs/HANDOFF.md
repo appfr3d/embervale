@@ -1,5 +1,7 @@
 # Embervale session handoff
 
+Army formations are available beneath Army. See [Mobile controls](PROGRESS.md#mobile-controls) for siege test results and queued order limitations.
+
 For campaign sessions, use the [Campaign handoff](CAMPAIGN_HANDOFF.md) and its dedicated work queue. The Exiles is playable. Next build M2, Beyond the River. Keep [engine fixtures](SCENARIOS.md) in tests and preserve M1 progress.
 
 ## Hall progression
