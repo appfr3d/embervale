@@ -125,6 +125,7 @@ func execute(seat:int,packet:Variant)->String:
 				if not number(aux,1,999999): return ""
 				aux=int(aux)
 			return Sim.Tactic.issue(s,ids,p,arg,aux)
+		"priority": Sim.Formation.select(s,ids,arg)
 		"formation":
 			if number(aux,0,3) and arg in Sim.Formation.STYLES and p!=Sim.NONE:
 				return Sim.Formation.issue(s,ids,p,arg,int(aux))

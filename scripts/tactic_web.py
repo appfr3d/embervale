@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         with Image.open(path) as img:
             return (img.crop((135,318,308,372)).tobytes(),img.crop((219,201,305,258)).tobytes())
 
-    tap(790,81)
+    tap(790,185)
     original=capture("guard")
     tap(50,210)
     tap(270,75)

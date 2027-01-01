@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         else:
             tap(686,78)
             shot("night",1400)
-            tap(790,81)
+            tap(790,185)
             shot("army")
             tap(770,350)
             page.wait_for_timeout(600)
