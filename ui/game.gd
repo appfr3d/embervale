@@ -64,6 +64,7 @@ var settings:=ConfigFile.new()
 func lobby()->void:
 	if not rooms: return
 	held.clear()
+	zone=""
 	waiting=true
 	rooms.open(JSON.stringify({"seed":fresh_seed,"realm":hud.faction,"map":hud.map_choice,"size":V.SIZES[hud.size_choice],"difficulty":hud.difficulty}))
 
@@ -290,6 +291,7 @@ func _notification(what:int)->void:
 			suspended=true
 			pending_delta=0.
 			held.clear()
+			zone=""
 			if placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
 			if editing: editor.end_stroke()
 			boxing=false
@@ -444,7 +446,7 @@ func _process(delta:float)->void:
 	if not battery_saver or urgent or view_clock+.0001>=.1:
 		update_view(view_clock)
 		view_clock=0.
-	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
+	preview_selection()
 	if refresh_hud:
 		hud_clock=0.
 		hud.queue_redraw()
@@ -1487,11 +1489,7 @@ func finish(point:Vector2,right:=false)->void:
 		extend_wall(tile(point),true)
 		return
 	if boxing and dragged:
-		var area:=Rect2(origin,point-origin).abs()
-		var ids:Array=[]
-		for id in sim.units:
-			var at:Vector2=(project(sim.units[id].pos)-camera-Vector2(0,18))*zoom+screen/2
-			if area.has_point(at): ids.append(id)
+		var ids:=area_members(point,0.)
 		if ids.size(): choose(ids)
 		hud.box_mode=false
 		boxing=false
@@ -1514,6 +1512,115 @@ func finish(point:Vector2,right:=false)->void:
 func can_zoom()->bool:
 	return not drill and not hud.setup and not hud.menu and not hud.mission_open and not hud.palette and not hud.demolition and not (editing and editor.panel)
 
+# Wait for both drag events before interpreting a parallel swipe as a box.
+# A single moving finger with a stationary anchor still zooms.
+const HOLD_MS:=450
+var pair_start:Dictionary={}
+var pair_motion:=-1
+var pair_updates:Dictionary={}
+
+func can_select_area()->bool:
+	return can_zoom() and not editing and not demo and not placing and not sim.eliminated and sim.result=="" and tactic=="" and formation=="" and not hud.group_mode and not hud.choices
+
+func resolve_pair()->void:
+	var keys:=held.keys()
+	var a:Vector2=held[keys[0]]
+	var b:Vector2=held[keys[1]]
+	var start_a:Vector2=pair_start[keys[0]]
+	var start_b:Vector2=pair_start[keys[1]]
+	var da:=a-start_a
+	var db:=b-start_b
+	if maxf(da.length(),db.length())<9.:
+		if pair_updates.size()==2: pair_updates.clear()
+		return
+	var now:=Time.get_ticks_msec()
+	if pair_motion<0: pair_motion=now
+	if now-pair_motion<70 and (pair_updates.size()<2 or minf(da.length(),db.length())<5.): return
+	var mid:=(a+b)*.5
+	var start_mid:=(start_a+start_b)*.5
+	var span:=maxf(1.,start_a.distance_to(start_b))
+	if da.dot(db)>0. and (da-db).length()<.58*mid.distance_to(start_mid):
+		zone="squad"
+		origin=start_mid
+		last=mid
+		boxing=true
+	else:
+		zone="pinch"
+		zoom_at(mid,maxf(1.,a.distance_to(b))/span,start_mid)
+
+func grow_selection()->void:
+	if held.size()!=1 or zone!="" or dragged or boxing or not can_select_area(): return
+	if Time.get_ticks_msec()-press_started<HOLD_MS: return
+	# Keep the precise picker for workers, structures and resources.
+	var options:=options_at((origin-screen/2)/zoom+camera)
+	if options and not options.any(func(item:Array)->bool:
+		return item[2]!=0 and sim.units[item[2]].role!="Steward"):
+		return
+	zone="circle"
+
+func selection_radius()->float:
+	var seconds:=maxi(0,Time.get_ticks_msec()-press_started-HOLD_MS)*.001
+	return minf(screen.length(),(28.+seconds*90.)*hud.scale.x)
+
+func unit_center(id:int)->Vector2:
+	return (project(sim.units[id].pos)-camera-Vector2(0,18))*zoom+screen/2
+
+func area_members(end:Vector2,radius:float)->Array:
+	var rect:=Rect2(origin,end-origin).abs()
+	var troops:Array=[]
+	var workers:Array=[]
+	var scouts:Array=[]
+	for id in sim.units:
+		var u:Dictionary=sim.units[id]
+		if u.job=="Garrison": continue
+		var at:=unit_center(id)
+		if radius>0.:
+			if origin.distance_squared_to(at)>radius*radius: continue
+		elif not rect.has_point(at): continue
+		# Match Army when a drag also covers the workers and scout at home.
+		if zone in ["circle","squad"]:
+			if u.role=="Steward":
+				workers.append(id)
+				continue
+			if u.role=="Explorer":
+				scouts.append(id)
+				continue
+		troops.append(id)
+	if troops: return troops
+	return scouts if scouts else workers
+
+func preview_selection()->void:
+	if zone=="pair" and held.size()==2: resolve_pair()
+	grow_selection()
+	hud.box=Rect2(hud.to_panel(origin),(last-origin)/hud.scale).abs() if boxing else Rect2()
+	hud.select_radius=0.
+	hud.select_marks.clear()
+	if zone!="circle" and not boxing: return
+	var radius:=selection_radius() if zone=="circle" else 0.
+	hud.select_center=hud.to_panel(origin)
+	hud.select_radius=radius/hud.scale.x
+	for id in area_members(last,radius):
+		hud.select_marks.append(hud.to_panel(unit_center(id)))
+
+func release_touch(e:InputEventScreenTouch)->void:
+	if not held.has(e.index): return
+	if not e.canceled: grow_selection()
+	held.erase(e.index)
+	if e.canceled:
+		if placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
+		if editing: editor.end_stroke()
+		boxing=false
+		zone="consumed"
+	elif zone in ["circle","squad"]:
+		if can_select_area():
+			var ids:=area_members(last,selection_radius() if zone=="circle" else 0.)
+			if ids: choose(ids)
+		boxing=false
+		hud.box_mode=false
+		zone="consumed"
+	elif zone=="pair": zone="consumed"
+	elif held.is_empty() and zone not in ["pinch","consumed"]: finish(e.position)
+
 func _input(e:InputEvent)->void:
 	if not score.unlocked and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.is_pressed():
 		score.unlock()
@@ -1529,16 +1636,24 @@ func _input(e:InputEvent)->void:
 				if editing:
 					editor.end_stroke()
 				if placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
-				zone="pinch"
+				if held.size()==2 and zone=="" and hud.action(e.position)=="" and can_select_area():
+					pair_start=held.duplicate()
+					pair_motion=-1
+					pair_updates.clear()
+					zone="pair"
+				else: zone="pinch"
 				dragged=true
 				boxing=false
-		else:
-			held.erase(e.index)
-			if e.canceled and placing and blueprint in ["Wall","Bridge"]: preview_wall(wall_points)
-			if held.is_empty() and not e.canceled and zone!="pinch": finish(e.position)
-			elif editing and e.canceled: editor.end_stroke()
+		else: release_touch(e)
 	elif e is InputEventScreenDrag and held.has(e.index):
-		if zone=="pinch":
+		if zone=="pair":
+			pair_updates[e.index]=true
+			held[e.index]=e.position
+			resolve_pair()
+		elif zone=="squad":
+			held[e.index]=e.position
+			last=(Vector2(held.values()[0])+Vector2(held.values()[1]))*.5
+		elif zone=="pinch":
 			if can_zoom():
 				var previous:Vector2=held[e.index]
 				if held.size()==2:
@@ -1548,7 +1663,9 @@ func _input(e:InputEvent)->void:
 				elif held.size()==1:
 					# Continue panning without restarting a wall, paint stroke or tap.
 					camera-=(e.position-previous)/zoom
-		elif held.size()==1: drag(e.position)
+		elif held.size()==1 and zone!="consumed":
+			grow_selection()
+			if zone!="circle": drag(e.position)
 		held[e.index]=e.position
 	elif e is InputEventMouse and e.device!=InputEvent.DEVICE_ID_EMULATION and held.is_empty():
 		if e is InputEventMouseButton:

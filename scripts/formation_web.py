@@ -32,6 +32,29 @@ with sync_playwright() as pw:
         with Image.open(path) as img:
             return (img.crop((391,323,483,371)).tobytes(),img.crop((455,125,645,260)).tobytes())
 
+    touch = page.context.new_cdp_session(page)
+    def gesture(kind, *points):
+        touch.send("Input.dispatchTouchEvent", {"type": "touch"+kind,
+            "touchPoints": [{"x": x, "y": y, "id": i} for i,(x,y) in enumerate(points)]})
+
+    gesture("Start",(310,210),(364,210))
+    gesture("Move",(350,238),(404,238))
+    gesture("Move",(380,269),(434,269))
+    page.wait_for_timeout(400)
+    capture("box")
+    gesture("End")
+    page.wait_for_timeout(650)
+    capture("squad")
+    tap(790,234)
+    capture("squad-orders")
+    tap(25,145)
+    gesture("Start",(369,232))
+    page.wait_for_timeout(850)
+    capture("circle")
+    gesture("End")
+    page.wait_for_timeout(650)
+    capture("circle-squad")
+
     tap(790,185)
     tap(790,234)
     capture("picker")

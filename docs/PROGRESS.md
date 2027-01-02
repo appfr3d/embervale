@@ -3,6 +3,8 @@ This file describes the current build. The [release plan](RELEASE_PLAN.md) maps 
 
 ## Mobile controls
 
+Two fingers moving together draw a box between the starting and current midpoints. Pinching still zooms. Hold on troops or open terrain for 450 ms to grow a circle. Gold rings and a live count preview the selection. Both gestures prioritize combat troops and pass the chosen IDs to the existing formation and order controls. Portrait and landscape input tests cover splitting a squad, advancing in formation and leaving a ram on Hold. Chromium touch emulation at 844 × 390 selected four of six soldiers by box and offered only Guard and Archer leads. The growing circle selected all six without the scout. Physical phone testing remains open.
+
 Idle and Army have traded positions. With troops selected, Formations shows the current marching order. Free restores independent speed. The other cards show larger left-facing troops with a gold chevron ahead of the leader. The front is on the left and the rear is on the right. Three types have six orders. Larger selections choose the lead type. Units remember their preference across selection changes and saves. Direct Move, Advance and Attack orders share a pace and relax near the destination. Queued orders still start per unit, and terrain or combat can split ranks.
 
 The 20-unit siege test checks the lead at six seconds, ram attacks and Hall destruction. Formation coverage also exercises save restoration and matching peer checksums. Chromium touch emulation at 844 × 390 showed the picker and selected order. Local room loopback passed. Physical phones and live network play remain unverified.
