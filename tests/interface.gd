@@ -34,6 +34,7 @@ func _init()->void:
 		for lift in 2: pinch(g,lift)
 		wheel(g)
 	wall_gesture(g)
+	squad_gestures(g)
 	g.hud.free()
 	g.mixer.free()
 	g.free()
@@ -114,3 +115,77 @@ func wall_gesture(g:Game)->void:
 	finger(g,1,start,false)
 	assert(g.wall_points==[a,b] and g.wall_line==g.sim.wall_cells(a,b))
 	assert(g.placing and g.sim.bank[0]==70)
+
+func squad_gestures(g:Game)->void:
+	g.mixer.muted=true
+	g.placing=false
+	g.hud.scale=Vector2.ONE
+	g.hud.position=Vector2.ZERO
+	var s:=g.sim
+	s.start_war(0,1)
+	s.units.clear()
+	var p:=Vector2i(20,20)
+	g.camera=g.project(p)-Vector2(0,18)
+	for role in ["Guard","Rider","Ram","Steward","Archer","Explorer"]:
+		s.spawn(p,role)
+	var ids:=s.units.keys()
+	s.units[ids[1]].pos+=Vector2(1,0)
+	s.units[ids[2]].pos+=Vector2(3,-1)
+	s.units[ids[2]].job="Hold"
+	s.units[ids[4]].job="Garrison"
+	var party:=ids.slice(0,2)
+	for viewport:Vector2 in [Vector2(844,390),Vector2(390,844)]:
+		g.screen=viewport
+		var center:=viewport/2
+		g.choose([])
+		finger(g,0,center,true)
+		g.press_started-=460
+		g.preview_selection()
+		assert(g.hud.select_marks.size()==1)
+		g.press_started-=500
+		g.preview_selection()
+		assert(g.hud.select_marks.size()==2)
+		finger(g,0,center,false)
+		assert(g.selected==party)
+		g.choose([])
+		var a:=center-Vector2(50,30)
+		var b:=center+Vector2(10,-30)
+		var delta:=Vector2(80,75)
+		var before:=g.camera
+		finger(g,2,a,true)
+		finger(g,4,b,true)
+		slide(g,2,a+Vector2(5,4))
+		slide(g,4,b+Vector2(5,4))
+		slide(g,2,a+delta)
+		slide(g,4,b+delta)
+		g.preview_selection()
+		assert(g.boxing and g.hud.select_marks.size()==2)
+		finger(g,4,b+delta,false)
+		slide(g,2,a)
+		finger(g,2,a,false)
+		assert(g.camera==before and g.selected==party and not g.boxing)
+		g.command("formations")
+		assert(g.hud.group_mode=="Formations")
+		assert(not Sim.Formation.options(s,g.selected).has("Ram"))
+		g.command("priority:Guard")
+		g.command("march")
+		g.tap(center+g.project(Vector2(4,3))+Vector2(0,18))
+		for id in party:
+			assert(s.units[id].priority=="Guard" and s.units[id].job=="March")
+		assert(s.units[ids[2]].job=="Hold" and not s.units[ids[2]].has("priority"))
+		assert(s.units[ids[3]].job=="Idle" and s.units[ids[5]].job=="Idle")
+		# Interrupted holds and empty circles must never issue a move.
+		finger(g,0,center+Vector2(128,-60),true)
+		g.press_started-=460
+		finger(g,0,center+Vector2(128,-60),false)
+		assert(g.selected==party and s.units[party[0]].job=="March")
+		finger(g,0,center,true)
+		g.press_started-=460
+		g.preview_selection()
+		var cancel:=InputEventScreenTouch.new()
+		cancel.index=0
+		cancel.position=center
+		cancel.canceled=true
+		g._input(cancel)
+		g.preview_selection()
+		assert(g.selected==party and g.held.is_empty() and g.hud.select_radius==0.)

@@ -69,6 +69,9 @@ var paused:=false
 var mixing:=false
 var styles:Dictionary={}
 var box:=Rect2()
+var select_radius:=0.
+var select_center:=Vector2.ZERO
+var select_marks:=PackedVector2Array()
 var box_mode:=false
 var hover:=""
 var goal_open:=false
@@ -475,6 +478,17 @@ func _draw()->void:
 	if box.has_area():
 		draw_rect(box,Color(GOLD,.13))
 		draw_rect(box,GOLD,false,2)
+	if select_radius>0.:
+		draw_circle(select_center,select_radius,Color(GOLD,.13))
+		draw_arc(select_center,select_radius,0.,TAU,96,GOLD,2.,true)
+	if select_radius>0. or box.has_area():
+		for at in select_marks:
+			draw_circle(at,13.,Color("272527"),false,4.,true)
+			draw_circle(at,13.,GOLD,false,2.,true)
+		var anchor:=select_center-Vector2(0,select_radius) if select_radius>0. else Vector2(box.get_center().x,box.position.y)
+		var badge:=Rect2(clampf(anchor.x-53,5,size.x-111),clampf(anchor.y-36,58,size.y-115),106,30)
+		frame(badge)
+		label("%d selected"%select_marks.size(),badge.position.x+3,badge.get_center().y,100,14,GOLD)
 	var s:=game.sim
 	var w:=size.x
 	var h:=size.y
@@ -899,7 +913,7 @@ func _draw()->void:
 			pending=maxi(pending,s.units[id].get("pending",[]).size())
 		var enabled:bool=game.get("queue_orders")==true
 		button("queue_orders",Rect2(queue_right-111,y-50,105,44),"Queue "+("ON" if enabled else "off"),str(pending)+" waiting" if pending else "",enabled)
-	if timeout>0 or paused:
+	if (timeout>0 or paused) and select_radius==0. and not box.has_area():
 		var msg:=toast if timeout>0 else "Paused   •   Orders enabled"
 		var length:=minf(w-16,maxf(140,font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+40))
 		var center:=w/2
